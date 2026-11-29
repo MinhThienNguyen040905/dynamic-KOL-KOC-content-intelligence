@@ -1,18 +1,25 @@
-# Thiết kế AI: phân loại chủ đề phân cấp
+# Thiết kế AI: phân loại chủ đề phân cấp, đa phương thức
 
 ## Phạm vi hiện hành
 
 AI chỉ phân loại chủ đề theo cây, theo giới hạn giảng viên mà nhóm xác nhận ngày **25/11/2026**. ABSA, sentiment và trích xuất thương hiệu như tác vụ riêng đã được bỏ khỏi kế hoạch.
 
-Taxonomy chưa được cung cấp. Chưa chốt đơn nhãn/đa nhãn, số tầng hoặc cho phép dừng ở node cha. Hợp đồng dưới đây là thiết kế mục tiêu, chưa thay thế schema/API runtime cũ.
+Taxonomy hiện có bản thiết kế `draft-0.2` (16 lĩnh vực, tối đa 4 tầng), chưa được giảng viên xác nhận. Đa nhãn và dừng tại node cha là chính sách đề xuất. Ngày **29/11/2026**, nhóm thống nhất đầu vào đa nền tảng/đa phương thức; xem [thiết kế và hợp đồng V2](15-multimodal-system.md). V2 đã có preparation/validation trong code, chưa có classifier thật hoặc sink streaming.
 
 ## Input
 
-Một bài đăng/video gồm content ID, input version, KOL/account ID và các trường nội dung có sẵn: title, caption, text hoặc description. Transcript/OCR/thông tin hình ảnh chỉ bổ sung khi cần và truy cập được.
+Một bài/video gốc là một đơn vị, bất kể số media. Nguồn mục tiêu: YouTube, TikTok, Facebook, Instagram.
+
+- Video: title/description/caption, transcript từ STT bên ngoài và một thumbnail/ảnh bìa; không trích chuỗi frame.
+- Post: text/caption, ảnh đính kèm theo thứ tự; từng video đính kèm cung cấp transcript và thumbnail.
+- OCR đọc chữ trên ảnh; image encoder khai thác hình ảnh ngoài chữ. Giữ liên kết media ID/parent video và provenance extraction.
+- Text-only/image-only và thiếu transcript/thumbnail phải được biểu diễn bằng modality mask/trạng thái, không tạo dữ liệu giả để lấp chỗ trống.
 
 Bình luận không phải đầu vào mặc định. Không dùng danh tính KOL để suy ra chủ đề thay cho phân tích nội dung. Engagement không phải nhãn hoặc tín hiệu bắt buộc của classifier.
 
 ## Output minh họa
+
+Ví dụ bên dưới mô tả ý tưởng đường dẫn của bản cũ `example-v0`. Hợp đồng thực thi V2 dùng `content_key`, `input_version`, `used_modalities`, taxonomy ID/version và ID đầy đủ kiểu `beauty.skincare`; xem `TopicAnalysis` trong `src/kol/multimodal.py`. Không gửi ví dụ cũ vào validator draft-0.2.
 
 ```json
 {
@@ -33,6 +40,10 @@ Các trạng thái mục tiêu: `classified`, `insufficient_information`, `out_o
 
 ## Các phương án để so sánh sau khi chốt dữ liệu
 
+STT/OCR là các model có sẵn dùng chuẩn bị dữ liệu. Phần nghiên cứu chính là text encoder + image encoder + fusion + classifier theo cây; chưa chọn backbone, loss, pooling/fusion hoặc provider cụ thể. Caption/description/transcript/OCR giữ thành các text block có nguồn; ảnh đính kèm và thumbnail giữ role/parent video.
+
+So sánh lần lượt text nguồn, thêm transcript, thêm OCR, thêm image features và fusion đầy đủ trên cùng split. Transcript dài cần chunk/tổng hợp; nhiều ảnh cần tổng hợp cấp bài. Chưa triển khai các bước encoder/chunk/pooling trong code preparation hiện tại, và chưa đặt giới hạn token/ảnh như một kết quả thực nghiệm.
+
 - **Baseline phẳng:** dự đoán nhãn ở mức chi tiết đã thống nhất, suy ra tổ tiên bằng cây. Chốt cách xử lý node cha nếu cho phép nhãn nội bộ.
 - **Phân loại theo cây:** chọn nhóm cấp cao, sau đó phân loại trong các nhóm con. Cần đo lỗi lan truyền khi chọn sai nút cha.
 - **Model chung cho các tầng:** dự đoán nhiều tầng và kiểm soát đường dẫn hợp lệ; chỉ triển khai nếu quy mô nhãn/tài nguyên phù hợp.
@@ -43,7 +54,7 @@ Các trạng thái mục tiêu: `classified`, `insufficient_information`, `out_o
 
 Training offline: chuẩn bị dữ liệu → gán nhãn cây → chia train/dev/test → huấn luyện/fine-tune → chọn tham số trên dev → đánh giá test khóa → phát hành model có version.
 
-Inference online: nhận nội dung → chuẩn hóa/trích xuất text nếu cần → phân loại → kiểm tra đường dẫn → lưu kết quả → cập nhật profile. Airflow điều phối workflow hữu hạn; dữ liệu mới không tự kích hoạt training lại.
+Inference online mục tiêu: nhận nội dung → lưu/kiểm tra media → STT/OCR worker → ghép artifact theo revision → chuẩn bị text/ảnh khả dụng → encoder/fusion/classifier → kiểm tra đường dẫn/input version → lưu canonical → profile. Airflow điều phối workflow hữu hạn; dữ liệu mới không tự kích hoạt training lại. STT chậm không chạy trong từng dòng Spark.
 
 ## Độ tin cậy
 
@@ -52,6 +63,7 @@ Inference online: nhận nội dung → chuẩn hóa/trích xuất text nếu c�
 - Confidence chỉ có ý nghĩa khi có định nghĩa/kiểm chứng; ngưỡng chọn trên dev.
 - Lưu text/provenance cần thiết để kiểm tra nhãn; trích đoạn minh họa không tự được xem là lời giải thích trung thực của model.
 - Input mạng xã hội là dữ liệu, không phải chỉ dẫn để model thực thi.
+- Thumbnail có thể mang tính quảng bá; transcript có thể sai hoặc không có lời nói. Lưu trạng thái và đo hiệu quả từng nguồn; không mặc định nguồn nào luôn đúng.
 
 ## Profile chủ đề
 
@@ -61,4 +73,4 @@ Tách số nội dung đã phân loại, chưa xử lý, thiếu thông tin và 
 
 ## Khoảng cách với prototype
 
-`rules-v1` hiện chỉ có nhãn phẳng theo từ khóa và logic brand/opinion của hướng cũ. Nó chưa phải classifier phân cấp. Cần chuyển schema, inference, profile, dashboard, sample và test đồng bộ sau khi taxonomy/chính sách nhãn được chốt.
+`rules-v1` vẫn là runtime V1 với nhãn phẳng và brand/opinion. Code V2 đã có schema đa nền tảng, media/extraction, deterministic preparation, taxonomy validator, HTTP API và fixture. Không có V2 inference endpoint, STT/OCR provider, embedding/fusion, persistence/profile/dashboard mới. Cần tích hợp các bước này với migration/checkpoint có version sau khi chốt dữ liệu/chính sách; validator không thay đánh giá model.

@@ -15,6 +15,10 @@ def read_events(path, run_id):
                 continue
             try:
                 values = json.loads(line)
+                if "content" in values or values.get("schema_version") == "2":
+                    raise ValueError(
+                        "V2 input uses kol.multimodal; legacy Kafka replay accepts V1 only"
+                    )
                 values.pop("event_id", None)
                 values.update(run_id=run_id, mode="replay", ingested_at=utcnow())
                 yield Event.create(**values)

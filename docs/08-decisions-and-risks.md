@@ -12,7 +12,7 @@ Cập nhật phạm vi ngày **25/11/2026**, theo thông tin mới từ nhóm v�
 | D-04 | Served AI qua worker và Kafka request/result | Đã có bộ khung local | Tái sử dụng cho classifier chủ đề phân cấp |
 | D-05 | PostgreSQL và archive raw Parquet | Đã có bộ khung local | Giữ version/idempotency khi đổi output |
 | D-06 | Dashboard theo thời gian | Prototype cần chỉnh | Chuyển sang cây chủ đề, phân bố và nội dung nguồn |
-| D-07 | Bắt đầu từ text, bổ sung media khi cần | Kế hoạch có điều kiện | Media chỉ phục vụ cùng tác vụ phân loại chủ đề |
+| D-07 | Bắt đầu từ text, bổ sung media khi cần | Được thay bằng D-15 cho thiết kế mục tiêu | Text-only vẫn là baseline ablation; sản phẩm mục tiêu đa phương thức |
 | D-08 | Không thêm RAG/recommendation/multi-agent | Giữ giới hạn | Không mở rộng AI ngoài chủ đề |
 | D-09 | Airflow 3.1.8 và metadata DB riêng | Đã chạy DAG replay | Giữ orchestration, cập nhật manifest/test khi đổi schema |
 | D-10 | AI chỉ phân loại chủ đề phân cấp | Phạm vi hiện hành | Theo chỉ đạo riêng cho đề tài mà nhóm xác nhận |
@@ -20,6 +20,10 @@ Cập nhật phạm vi ngày **25/11/2026**, theo thông tin mới từ nhóm v�
 | D-12 | Comment/engagement không bắt buộc cho AI | Giả định lập kế hoạch | Chưa có yêu cầu phân loại riêng bình luận; ưu tiên bài đăng/video |
 | D-13 | Pilot YouTube trên ba kênh, tối đa 70 mục uploads/kênh | Đã thu 206 video và audit ngày 29/11/2026 | Xem `12-youtube-pilot.md` và `13-pilot-findings.md`; cây/chính sách và nhãn vẫn chờ xác nhận |
 | D-14 | Mở rộng thiết kế taxonomy v0.2 theo yêu cầu nhóm ngày 29/11/2026 | Đề xuất 16 lĩnh vực, 279 node, tối đa 4 tầng; chưa duyệt/kích hoạt | Xem `14-topic-taxonomy-v0.2.md` và JSON; cây rộng không đồng nghĩa pilot đủ dữ liệu cho mọi nhánh |
+| D-15 | Video YouTube/TikTok, post Facebook/Instagram nhiều ảnh/video | Phạm vi nhóm thống nhất 29/11/2026 | Một bài gốc là một đơn vị; source access/collector phải kiểm chứng riêng |
+| D-16 | STT ngoài cho audio; hình ảnh video chỉ dùng thumbnail/ảnh bìa | Thiết kế hiện hành; chưa có provider chạy thật | Không dùng chuỗi frame/keyframe; ảnh bài viết vẫn được xử lý theo bài |
+| D-17 | Text/image encoder + fusion + classifier cây, OCR bổ trợ | Kiến trúc ứng viên, chưa chốt backbone/loss/fusion | So sánh từng modality trên cùng test, có xử lý thiếu nguồn |
+| D-18 | Hợp đồng V2 song song prototype V1 | Schema/preparation/validation và YouTube sidecar đã có | Chưa có V2 inference/streaming sink/profile; giữ V1 để tránh phá dữ liệu/checkpoint |
 
 ## Rủi ro
 
@@ -34,6 +38,10 @@ Cập nhật phạm vi ngày **25/11/2026**, theo thông tin mới từ nhóm v�
 | Đa nhãn bị đếm trùng tại tổ tiên | Phân bố chủ đề sai | Một content/node chỉ đóng góp một lần |
 | Giữ nhầm chức năng sentiment từ prototype | Sai phạm vi nghiệm thu | Chuyển schema/UI/test và loại khỏi luồng mục tiêu |
 | Quota, inference chậm, backlog | Dữ liệu chậm hoặc thiếu | Pilot nguồn và đo tải trước khi mở rộng |
+| Không lấy được audio/ảnh từ nguồn | STT hoặc fusion thiếu input | Kiểm chứng quyền truy cập; không coi URL/API key là có bytes media |
+| Thumbnail quảng bá, transcript/OCR sai hoặc footer lặp | Gán sai chủ đề | Giữ provenance, đo ablation/coverage và các ca mâu thuẫn |
+| Bài nhiều media bị đếm như nhiều bài | Sai profile và rò rỉ split | Đơn vị content gốc, hợp node duy nhất, group mọi attachment cùng bài |
+| Artifact muộn hoặc provider đổi | Kết quả/profile stale | Version input theo feature và extractor; sink canonical V2 cần kiểm thử trước triển khai |
 
 ## Chưa chốt
 

@@ -1,5 +1,6 @@
 import hashlib
 import json
+from pathlib import Path
 
 import httpx
 import pytest
@@ -59,15 +60,20 @@ def test_pagination_missing_video_and_replay_roundtrip(tmp_path):
             }
         return httpx.Response(200, json=body)
 
+    media_requests = []
     with mock_client(respond) as client:
-        events, channel = collect_channel(client, "@example", 3, "pilot-test")
+        events, channel = collect_channel(client, "@example", 3, "pilot-test", media_requests)
     assert pages == [None, "page2"]
     assert [event.source_id for event in events] == ["one", "two"]
     assert channel["unavailable_video_ids"] == ["missing"]
     output = tmp_path / "pilot"
-    manifest = write_pilot(output, events + events, [channel], 3)
+    manifest = write_pilot(output, events + events, [channel], 3, media_requests)
     assert manifest["events"] == 2
     assert manifest["missing_descriptions"] == 2
+    assert manifest["multimodal"]["records"] == 2
+    sidecar = output / "multimodal.jsonl"
+    assert manifest["multimodal"]["sha256"] == hashlib.sha256(sidecar.read_bytes()).hexdigest()
+    assert media_requests[0].content.source_revision == events[0].event_id
     content = output / "content.jsonl"
     assert manifest["sha256"] == hashlib.sha256(content.read_bytes()).hexdigest()
     replayed = list(read_events(content, "replayed"))
@@ -113,4 +119,20 @@ def test_empty_pilot_writes_nothing(tmp_path):
     output = tmp_path / "empty"
     with pytest.raises(CollectionError):
         write_pilot(output, [], [], 50)
+    assert not output.exists()
+
+
+def test_misaligned_v2_sidecar_is_rejected_before_writing(tmp_path):
+    from kol.collector_adapters import youtube_preparation
+    from kol.models import Event
+
+    event = next(read_events(Path(__file__).parents[1] / "data/samples/demo.jsonl", "sidecar"))
+    values = event.model_dump(exclude={"event_id"})
+    values["source"] = "youtube"
+    event = Event.create(**values)
+    request = youtube_preparation(event, {})
+    request.content.source_revision = "wrong-revision"
+    output = tmp_path / "invalid-sidecar"
+    with pytest.raises(ValueError, match="revisions"):
+        write_pilot(output, [event], [], 1, [request])
     assert not output.exists()

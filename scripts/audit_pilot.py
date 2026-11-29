@@ -8,6 +8,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from kol.models import Event
+from kol.multimodal import PreparationRequest
 
 
 def audit(directory):
@@ -27,6 +28,23 @@ def audit(directory):
     ]
     if len(annotations) != len(events) or {row["event_id"] for row in annotations} != ids:
         raise ValueError("Annotation records must correspond one-to-one with events")
+    multimodal = None
+    if "multimodal" in manifest:
+        sidecar = (directory / manifest["multimodal"]["file"]).read_bytes()
+        if hashlib.sha256(sidecar).hexdigest() != manifest["multimodal"]["sha256"]:
+            raise ValueError("Multimodal checksum does not match manifest")
+        requests = [
+            PreparationRequest.model_validate_json(line)
+            for line in sidecar.splitlines()
+            if line.strip()
+        ]
+        if len(requests) != manifest["multimodal"]["records"] or len(requests) != len(events):
+            raise ValueError("Multimodal count does not match manifest")
+        if {
+            (r.content.source, r.content.source_id, r.content.source_revision) for r in requests
+        } != {(event.source, event.source_id, event.event_id) for event in events}:
+            raise ValueError("Multimodal sidecar is not aligned with source revisions")
+        multimodal = {"records": len(requests), "schema_checksum_and_revisions_valid": True}
     grouped = defaultdict(list)
     source_ids = {event.source_id for event in events}
     descriptions = defaultdict(list)
@@ -54,6 +72,7 @@ def audit(directory):
         "input_sha256": manifest["sha256"],
         "events": len(events),
         "schema_checksum_and_annotation_ids_valid": True,
+        "multimodal": multimodal,
         "counts_by_creator": per_creator,
         "annotation_status_counts": dict(Counter(row["status"] for row in annotations)),
         "identical_nonempty_description_groups": [v for v in descriptions.values() if len(v) > 1],

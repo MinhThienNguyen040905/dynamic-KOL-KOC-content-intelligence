@@ -55,6 +55,8 @@ Lượt chạy khác phải dùng thư mục mới. Có thể thay `--channel` b
 - `manifest.json`: checksum nội dung, cấu hình lấy mẫu, thời điểm thu thập, số mẫu mỗi kênh, khoảng thời gian xuất bản, mô tả thiếu và video không lấy được.
 - `annotations.jsonl`: nội dung cùng ID nguồn, `status=unlabeled`, `taxonomy_version=null`, `topic_paths=[]`, người gán nhãn và ghi chú. Không có nhãn tự động suy từ tên kênh.
 
+**Từ cập nhật code đa phương thức 29/11/2026**, các lượt `kol.pilot` mới còn xuất `multimodal.jsonl` V2: một content/video với reference video và thumbnail được chọn từ snippet nếu có. Manifest ghi checksum/count riêng; `scripts/audit_pilot.py` kiểm tra cả sidecar khi có. Asset ở trạng thái pending, chưa tải ảnh/audio và chưa gọi STT/OCR. Pilot lần 01 đã thu trước cập nhật này không được sửa hoặc tự thêm sidecar; số liệu báo cáo cũ vẫn là metadata-only. Chi tiết ở [thiết kế V2](15-multimodal-system.md).
+
 Thư mục `data/raw/` đã được gitignore. Giữ bản gốc và manifest; khi gán nhãn, làm trên bản sao của annotations. Thống kê trùng ở đây dựa vào event ID; chưa phát hiện cross-post, video cắt lại hoặc trùng nội dung ngữ nghĩa. Chưa thu file media/transcript; trường hợp title/description không đủ cần ghi rõ.
 
 `content.jsonl` tương thích reader replay hiện tại. Muốn kiểm tra pipeline prototype local (không phải classifier cây), chạy khi stack đã sẵn sàng:
@@ -65,6 +67,8 @@ Thư mục `data/raw/` đã được gitignore. Giữ bản gốc và manifest; 
 ```
 
 Replay đổi mode sang `replay`, giữ timestamp nguồn và định danh nội dung. File lấy trên host không tự có trong image Docker; lệnh trên chạy producer host với Kafka ở localhost.
+
+Chỉ `content.jsonl` V1 dùng được với replay/DAG cũ. Sidecar `multimodal.jsonl` phải dùng `python -m kol.multimodal --file ... --output ...` hoặc `/v2/prepare`; V2 chưa được nối Kafka/sink/model.
 
 ## Quy trình khảo sát và gán thử
 

@@ -6,6 +6,8 @@ Ngày **25/11/2026**, nhóm xác nhận giảng viên giới hạn AI của đ�
 
 Taxonomy chưa được giảng viên cung cấp. Chưa chốt một nội dung có một hay nhiều đường dẫn nhãn, số tầng và khả năng dừng ở nút cha. Không xem cây minh họa là yêu cầu chính thức.
 
+**Cập nhật của nhóm 29/11/2026:** mục tiêu đầu vào là video YouTube/TikTok và bài Facebook/Instagram có nhiều media. Thiết kế cây v0.2 và chính sách đa nhãn/dừng tại cha vẫn là đề xuất. Hợp đồng V2 chuẩn bị đầu vào đã có; yêu cầu bên dưới chỉ hoàn thành khi có minh chứng tích hợp, không chỉ schema. Xem [thiết kế đa phương thức](15-multimodal-system.md).
+
 ## Yêu cầu chức năng mục tiêu
 
 Các ID dưới đây được giữ để tiện đối chiếu, nhưng nội dung FR-04/05/07 đã thay đổi theo phạm vi mới.
@@ -21,6 +23,11 @@ Các ID dưới đây được giữ để tiện đối chiếu, nhưng nội d
 | FR-07 | Lọc theo KOL, thời gian và nhánh chủ đề | Lọc nút cha truy xuất đúng các nội dung thuộc nhánh con |
 | FR-08 | Mở nội dung nguồn từ số liệu tổng hợp | Xem ID, link, văn bản nguồn và đường dẫn nhãn |
 | FR-09 | Replay để demo và kiểm tra tải | Run ID, mode và cấu hình replay được ghi nhận |
+| FR-10 | Chuẩn hóa nội dung từ bốn nền tảng mục tiêu | Adapter nguồn được kiểm chứng; phân biệt collector thật với fixture/nguồn chưa truy cập được |
+| FR-11 | Transcript từ model STT bên ngoài cho video có audio truy cập được | Provider/version/checksum và trạng thái; lỗi/không có lời nói được biểu diễn rõ |
+| FR-12 | Dùng ảnh đính kèm và thumbnail/ảnh bìa video, có thể thêm OCR | Giữ thứ tự ảnh, liên kết thumbnail với video; không lấy chuỗi frame; URL chưa tải không giả là ảnh ready |
+| FR-13 | Kết hợp đa phương thức và hoạt động khi thiếu nguồn | Báo modalities dùng/thiếu, kiểm thử text-only/image-only và từ chối khi không đủ thông tin |
+| FR-14 | Phân loại ở cấp nội dung gốc | Một album/bài nhiều video chỉ đóng góp tối đa một lần/content/node; artifact đến muộn thay input version |
 
 ## Yêu cầu phi chức năng
 
@@ -34,6 +41,8 @@ Các ID dưới đây được giữ để tiện đối chiếu, nhưng nội d
 | NFR-06 | Tái lập | Ghi code/model/taxonomy/data version, tham số và cấu hình |
 | NFR-07 | Quản lý secret | Biến môi trường; không commit credential |
 | NFR-08 | Tính hợp lệ phân cấp | Không chu trình, không node mồ côi; output không chứa đường dẫn không tồn tại |
+| NFR-09 | Provenance và tính đúng của media | Media ID, thứ tự, parent video, URI/checksum, extractor version và kết quả gắn đúng revision |
+| NFR-10 | Chi phí và độ trễ đa phương thức | Đo riêng download/STT/OCR/encoder/classifier; có giới hạn input được version hóa |
 
 ## Quy tắc hiển thị và tổng hợp
 
@@ -46,6 +55,6 @@ Các ID dưới đây được giữ để tiện đối chiếu, nhưng nội d
 
 ## Điều kiện hoàn thành MVP
 
-Cây và chính sách gán nhãn được chốt; có tập nhãn được kiểm tra, test set tách biệt, baseline và kết quả phân cấp. FR-01 đến FR-09 và NFR-01 đến NFR-08 có minh chứng phù hợp. Demo dữ liệu mới cập nhật nhánh chủ đề/profile; có báo cáo AI và hệ thống. Ngưỡng chất lượng/hiệu năng chốt sau pilot, trước đánh giá cuối.
+Cây và chính sách gán nhãn được chốt; có tập nhãn được kiểm tra, test set tách biệt, baseline và kết quả phân cấp. FR-01 đến FR-14 và NFR-01 đến NFR-10 có minh chứng theo phạm vi nguồn đã xác nhận; nguồn không truy cập được phải ghi rõ giới hạn và thống nhất lại phạm vi, không dùng fixture thay minh chứng thu thật. Demo dữ liệu mới cập nhật profile ở cấp bài gốc và thể hiện thiếu modality; có báo cáo AI và hệ thống. Ngưỡng chất lượng/hiệu năng chốt sau pilot, trước đánh giá cuối.
 
 Các test của prototype cũ chỉ chứng minh luồng tích hợp cũ; chưa nghiệm thu classifier phân cấp.

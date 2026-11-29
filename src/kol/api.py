@@ -5,10 +5,12 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 
 from kol.config import settings
+from kol.contracts_api import router as contracts_router
 from kol.db import connect, profile_rows
 from kol.profiles import summarize
 
 app = FastAPI(title="Dynamic KOL/KOC Content Intelligence", version="0.1.0")
+app.include_router(contracts_router)
 
 
 @app.get("/", include_in_schema=False)

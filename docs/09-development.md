@@ -2,6 +2,8 @@
 
 > **Phạm vi mới:** tài liệu mục tiêu đã chuyển sang phân loại chủ đề dạng cây theo chỉ đạo giảng viên. Runtime và các kết quả kiểm chứng bên dưới vẫn thuộc prototype `rules-v1` trước thay đổi; các trường brand/opinion/sentiment không còn là mục tiêu phát triển. Chưa có classifier phân cấp được triển khai hoặc đánh giá.
 
+> **Cập nhật 29/11/2026:** đầu vào mục tiêu đa phương thức trên YouTube/TikTok/Facebook/Instagram; video dùng STT + thumbnail, post dùng text và ảnh/media đính kèm. Code V2 đã có preparation/validation độc lập V1; chưa có provider STT/OCR, encoder/fusion hoặc V2 streaming sink. Xem [thiết kế và giới hạn](15-multimodal-system.md).
+
 ## Trạng thái hiện tại
 
 Đã có bộ khung Python, Docker Compose và luồng tích hợp dùng dữ liệu tổng hợp:
@@ -73,6 +75,10 @@ Remove-Item Env:RUN_DB_TESTS
 | Đường dẫn | Vai trò |
 | --- | --- |
 | `src/kol/models.py` | Schema, timestamp, định danh nguồn và xác thực bằng chứng |
+| `src/kol/multimodal.py` | Hợp đồng V2, chuẩn bị text/ảnh, hash input version và kiểm tra analysis khớp input |
+| `src/kol/taxonomy.py`, `src/kol/taxonomies/` | Load cây draft đóng gói, kiểm tra node/cha/con/path |
+| `src/kol/contracts_api.py` | `/v2/prepare`, `/v2/validate-analysis`, `/v2/taxonomy`, `/v2/capabilities` |
+| `src/kol/collector_adapters.py` | Chuyển metadata YouTube thật sang content/media reference V2 |
 | `src/kol/replay.py` | Phát JSONL vào các raw topic |
 | `src/kol/pilot.py` | Lấy mẫu title/description YouTube cho khảo sát taxonomy, chưa publish Kafka |
 | `src/kol/streaming.py` | Hai query Spark, archive, chuyển yêu cầu AI và sink database |
@@ -85,6 +91,17 @@ Remove-Item Env:RUN_DB_TESTS
 | `tests/`, `scripts/smoke.py` | Kiểm tra hợp đồng và tích hợp |
 
 ## Dữ liệu và tính đúng
+
+### Kiểm tra hợp đồng đa phương thức V2
+
+```powershell
+./.venv/Scripts/python.exe -m kol.multimodal --file data/samples/multimodal-v2.jsonl --output data/normalized/multimodal-demo-v2.jsonl
+./.venv/Scripts/python.exe -m pytest -q tests/test_multimodal.py tests/test_pilot.py
+```
+
+Output phải là file mới; 6 mẫu đều là fixture tổng hợp, không phải kết quả model. CLI giữ text nguyên vẹn, xuất reference ảnh ready, không download/chunk/embedding hoặc gọi STT/OCR. HTTP endpoints V2 nằm trên cả API và AI service, có thể thử qua `/docs`; không cần DB cho các endpoint này. Rebuild image nếu service đang chạy bản cũ.
+
+`kol.replay` và DAG chỉ nhận schema V1. Không publish `multimodal-v2.jsonl` hoặc sidecar V2 vào pipeline cũ. Các file fixture/metadata được dùng để kiểm tra hợp đồng, không phải minh chứng classifier đã phân loại đúng.
 
 - Named volumes giữ PostgreSQL, Kafka, archive/checkpoint và cache Maven sau khi dừng container.
 - Raw Kafka records được archive Parquet theo batch; sự kiện lỗi schema đi DLQ.
@@ -111,7 +128,7 @@ Công cụ lấy mẫu đã thu 206 video qua API thật ngày 29/11/2026; xem [
 2. Gán nhãn nội dung pilot, khóa taxonomy/version và tách train/dev/test.
 3. Chuyển hợp đồng `/analyze`, profile, dashboard và test sang đường dẫn chủ đề; thay baseline và version model.
 4. Bổ sung metrics, window/watermark, backfill/reconciliation và kiểm thử lỗi.
-5. Đánh giá chất lượng AI và benchmark trước khi mở rộng media.
+5. Kiểm chứng media/audio, tích hợp STT/OCR và text/image encoder/fusion; nối V2 sink/profile, đánh giá chất lượng và benchmark theo `15-multimodal-system.md`.
 
 ## Kiểm chứng local ngày 25/11/2026
 

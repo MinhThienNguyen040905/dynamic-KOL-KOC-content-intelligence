@@ -4,9 +4,11 @@ import re
 
 from fastapi import FastAPI
 
+from kol.contracts_api import router as contracts_router
 from kol.models import Analysis, Event, Evidence, Opinion
 
 app = FastAPI(title="KOL AI — rules baseline", version="0.1.0")
+app.include_router(contracts_router)
 BRANDS = ("Samsung", "Apple", "Xiaomi", "Sony", "iPhone")
 TOPIC_TERMS = {
     "technology": ("máy", "pin", "điện thoại", "iphone", "camera"),

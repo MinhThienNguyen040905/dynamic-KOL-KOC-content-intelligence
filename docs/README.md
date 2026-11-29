@@ -20,6 +20,7 @@ Bộ tài liệu này chuyển hướng đề tài đã thống nhất thành k�
 12. [Khảo sát YouTube và công cụ lấy mẫu](12-youtube-pilot.md).
 13. [Kết quả khảo sát YouTube lần 01](13-pilot-findings.md).
 14. [Thiết kế cây chủ đề mở rộng v0.2](14-topic-taxonomy-v0.2.md) — bản đề xuất hiện tại, kèm JSON taxonomy.
+15. [Thiết kế hệ thống đa nền tảng/đa phương thức](15-multimodal-system.md) — cập nhật đầu vào ngày 29/11/2026, hợp đồng V2 và trạng thái triển khai.
 
 ## Tài liệu nguồn trong thư mục
 

@@ -6,6 +6,8 @@ Theo yêu cầu mở rộng ngày **29/11/2026**, đã có [cây v0.2 đầy đ�
 
 **v0.2 là bản đề xuất hiện tại để thảo luận; chưa duyệt, chưa có dữ liệu bao phủ mọi nhánh và chưa kích hoạt runtime.** Nội dung ví dụ và v0.1 bên dưới được giữ làm lịch sử thiết kế. Các nhận xét “ngoài cây” trong báo cáo pilot lần 01 là so với v0.1; xem phần đối chiếu v0.2 trong tài liệu mới.
 
+Phạm vi input hiện tại theo [thiết kế đa phương thức](15-multimodal-system.md): text/transcript/thumbnail và ảnh đính kèm, một bài gốc là một đơn vị. Các mô tả input chỉ có title/description trong phần lịch sử không giới hạn input mục tiêu. Bộ load/validator cây V2 đã có trong code; chưa có classifier phân cấp chạy thật.
+
 ## Trạng thái
 
 **Chưa có taxonomy do giảng viên cung cấp.** Ngày 25/11/2026, nhóm xác nhận yêu cầu là phân loại chủ đề theo cây. Cây dưới đây chỉ giải thích hình thức, chưa được duyệt và chưa được đưa vào model/runtime.

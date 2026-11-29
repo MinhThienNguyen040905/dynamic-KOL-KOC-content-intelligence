@@ -2,6 +2,8 @@
 
 Ngày thiết kế: **29/11/2026**. Phiên bản: `draft-0.2`, trạng thái **đề xuất, chưa duyệt, chưa kích hoạt trong runtime**. Bản này thay v0.1 làm thiết kế để thảo luận theo yêu cầu mở rộng của nhóm. Pilot 206 video giúp nhận diện một số ranh giới; chưa đủ để xác nhận mọi nhánh trong cây.
 
+Đầu vào mục tiêu đã cập nhật thành đa phương thức theo [thiết kế hệ thống](15-multimodal-system.md), nhưng không thay node/version của cây trong lượt cập nhật input này. Cây đã được đóng gói cho endpoint/validator V2 để kiểm tra cấu trúc; “chưa kích hoạt” ở đây nghĩa là chưa có classifier và profile streaming sử dụng làm nhãn sản phẩm đã duyệt. Các ví dụ pilot bên dưới vẫn dựa vào metadata thu tại thời điểm khảo sát.
+
 ## Quy mô và cách đọc
 
 - **16 lĩnh vực cấp 1, 61 nhánh cấp 2, 184 nhóm cấp 3, 18 nhãn cấp 4**.

@@ -10,6 +10,7 @@ from pathlib import Path
 
 import httpx
 
+from kol.collector_adapters import youtube_preparation
 from kol.models import Event, utcnow
 
 
@@ -50,7 +51,7 @@ def api_get(client, resource, **params):
         time.sleep(2**attempt)
 
 
-def collect_channel(client, channel, limit, run_id):
+def collect_channel(client, channel, limit, run_id, media_requests=None):
     selector = {"forHandle": channel} if channel.startswith("@") else {"id": channel}
     result = api_get(client, "channels", part="contentDetails,snippet", **selector)
     if not result.get("items"):
@@ -97,6 +98,8 @@ def collect_channel(client, channel, limit, run_id):
                         },
                     )
                 )
+                if media_requests is not None:
+                    media_requests.append(youtube_preparation(events[-1], snippet))
         next_token = page.get("nextPageToken")
         if not next_token:
             break
@@ -113,12 +116,23 @@ def collect_channel(client, channel, limit, run_id):
     }
 
 
-def write_pilot(output, events, channels, limit):
+def write_pilot(output, events, channels, limit, media_requests=None):
     """Exclusive directory prevents replacing a previous survey or its annotations."""
     unique = {event.event_id: event for event in events}
     events = list(unique.values())
     if not events:
         raise CollectionError("No accessible videos; no pilot files were written")
+    multimodal_data = None
+    if media_requests is not None:
+        requests = {request.content.content_key: request for request in media_requests}
+        if {
+            (r.content.source, r.content.source_id, r.content.source_revision)
+            for r in requests.values()
+        } != {(event.source, event.source_id, event.event_id) for event in events}:
+            raise ValueError("V2 requests must match collected content revisions")
+        multimodal_data = "".join(
+            request.model_dump_json() + "\n" for request in requests.values()
+        ).encode("utf-8")
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
     content = "".join(event.model_dump_json() + "\n" for event in events).encode("utf-8")
@@ -158,6 +172,15 @@ def write_pilot(output, events, channels, limit):
         "taxonomy_status": "not_validated",
         "labels": "unlabeled; human survey required",
     }
+    if multimodal_data is not None:
+        (output / "multimodal.jsonl").write_bytes(multimodal_data)
+        manifest["multimodal"] = {
+            "file": "multimodal.jsonl",
+            "schema_version": "2",
+            "records": len(requests),
+            "sha256": hashlib.sha256(multimodal_data).hexdigest(),
+            "media_status": "references_only; no download/STT/OCR performed",
+        }
     (output / "manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
@@ -179,17 +202,21 @@ def main():
         parser.error("Set YOUTUBE_API_KEY in the process environment or local .env")
     if args.output.exists():
         parser.error("Output directory already exists; choose a new pilot directory")
-    events, channels = [], []
+    events, channels, media_requests = [], [], []
     run_id = "pilot-" + utcnow().strftime("%Y%m%dT%H%M%S%fZ")
     try:
         with httpx.Client(
             base_url="https://www.googleapis.com/youtube/v3/", params={"key": key}, timeout=30
         ) as client:
             for channel in dict.fromkeys(args.channel):
-                collected, info = collect_channel(client, channel, args.limit_per_channel, run_id)
+                collected, info = collect_channel(
+                    client, channel, args.limit_per_channel, run_id, media_requests
+                )
                 events.extend(collected)
                 channels.append(info)
-        manifest = write_pilot(args.output, events, channels, args.limit_per_channel)
+        manifest = write_pilot(
+            args.output, events, channels, args.limit_per_channel, media_requests
+        )
     except (CollectionError, OSError) as exc:
         parser.exit(1, f"Pilot collection failed: {exc}\n")
     print(f"Collected {manifest['events']} videos into {args.output}; labels remain unassigned")
