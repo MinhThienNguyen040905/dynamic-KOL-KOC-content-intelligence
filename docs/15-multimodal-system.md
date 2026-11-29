@@ -112,6 +112,8 @@ JSON taxonomy gốc nằm trong `data/taxonomies/`; bản mirror trong `src/kol/
 
 ## Collector và tương thích với prototype
 
+Workspace tool thu thập/hỗ trợ gán nhãn hiện nằm tại [`tools/content-labeler`](../tools/content-labeler/README.md), độc lập về CLI, cấu hình, môi trường và output. Tool tái sử dụng schema/preparation/taxonomy; chưa chọn provider nên chỉ thu YouTube hoặc import V2, chuẩn bị prompt và queue chưa gán nhãn. Không có cuộc gọi model thật hoặc UI trong bản khởi tạo này.
+
 Collector YouTube `kol.pilot` vẫn lưu `content.jsonl` V1 để replay cũ hoạt động. Những lượt thu **mới sau cập nhật này** còn có `multimodal.jsonl` V2: video reference và thumbnail tốt nhất hiện có theo thứ tự maxres/standard/high/medium/default. Manifest ghi count/checksum sidecar. Không tải ảnh/audio/video và không gọi STT/OCR. Pilot 206 video đã thu trước cập nhật vẫn giữ nguyên, chưa tự có sidecar mới.
 
 TikTok/Facebook/Instagram đã có schema và fixture, **chưa có collector thật**. Chưa xác nhận quyền truy cập/download từng loại media; không suy từ YouTube rằng các nguồn khác dùng được cùng một cách.
