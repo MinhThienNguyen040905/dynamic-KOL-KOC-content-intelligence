@@ -8,6 +8,8 @@ Giảng viên chưa cung cấp taxonomy. Phải chốt cây, độ sâu, đơn n
 
 ## Pilot
 
+Đã chạy [công cụ lấy mẫu YouTube](12-youtube-pilot.md) ngày 29/11/2026: thu 206 video, có content JSONL, manifest và mẫu khảo sát nhãn. [Báo cáo lần 01](13-pilot-findings.md) ghi audit metadata và 36 ca ranh giới. Nguồn cuối cùng, độ phủ cây và nhãn chuẩn vẫn cần xác nhận.
+
 1. Thu thập nội dung từ nguồn có quyền truy cập, khảo sát độ phủ chủ đề và dữ liệu thiếu.
 2. Lấy khoảng 200 nội dung để xây/điều chỉnh định nghĩa nhãn và ví dụ ranh giới.
 3. Thử gán nhãn độc lập một phần, phân xử bất đồng, xác định các nhánh quá hẹp hoặc chồng lấn.

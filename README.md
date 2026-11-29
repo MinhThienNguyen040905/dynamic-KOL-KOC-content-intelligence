@@ -51,7 +51,10 @@ Các con số trên là **mốc lập kế hoạch**, chưa phải kết quả h
 | [Thiết lập và phát triển](docs/09-development.md) | Chạy local, kiểm tra và trạng thái triển khai |
 | [Điều phối Airflow](docs/10-airflow.md) | Thành phần Airflow, DAG replay và cách vận hành |
 | [Bản thảo taxonomy](docs/11-topic-taxonomy.md) | Cây minh họa và các quy tắc nhãn cần chốt |
+| [Cây chủ đề mở rộng v0.2](docs/14-topic-taxonomy-v0.2.md) | 16 lĩnh vực, 279 node, tối đa 4 tầng; bản thiết kế chờ xác nhận |
 
 ## Nguyên tắc triển khai
+
+Đã bổ sung công cụ lấy mẫu nội dung thật `python -m kol.pilot` và thu 206 video từ ba kênh YouTube ngày 29/11/2026. Xem [hướng dẫn pilot](docs/12-youtube-pilot.md) và [kết quả khảo sát](docs/13-pilot-findings.md). Cần `YOUTUBE_API_KEY`; taxonomy chưa được duyệt. Công cụ chỉ lưu mẫu để khảo sát, chưa tự đưa vào pipeline.
 
 Ưu tiên một luồng end-to-end hoạt động được trước khi mở rộng tính năng. Mọi kết luận trên dashboard cần gắn với dữ liệu nguồn, khoảng thời gian và phiên bản phân tích. Dữ liệu replay và dữ liệu thu thập trực tiếp phải được phân biệt rõ trong demo và báo cáo.

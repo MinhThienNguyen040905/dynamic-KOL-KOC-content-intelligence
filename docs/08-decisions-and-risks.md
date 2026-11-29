@@ -18,6 +18,8 @@ Cập nhật phạm vi ngày **25/11/2026**, theo thông tin mới từ nhóm v�
 | D-10 | AI chỉ phân loại chủ đề phân cấp | Phạm vi hiện hành | Theo chỉ đạo riêng cho đề tài mà nhóm xác nhận |
 | D-11 | Taxonomy chưa có | Chờ xây dựng và xác nhận | Cây minh họa không phải cây được giảng viên cung cấp |
 | D-12 | Comment/engagement không bắt buộc cho AI | Giả định lập kế hoạch | Chưa có yêu cầu phân loại riêng bình luận; ưu tiên bài đăng/video |
+| D-13 | Pilot YouTube trên ba kênh, tối đa 70 mục uploads/kênh | Đã thu 206 video và audit ngày 29/11/2026 | Xem `12-youtube-pilot.md` và `13-pilot-findings.md`; cây/chính sách và nhãn vẫn chờ xác nhận |
+| D-14 | Mở rộng thiết kế taxonomy v0.2 theo yêu cầu nhóm ngày 29/11/2026 | Đề xuất 16 lĩnh vực, 279 node, tối đa 4 tầng; chưa duyệt/kích hoạt | Xem `14-topic-taxonomy-v0.2.md` và JSON; cây rộng không đồng nghĩa pilot đủ dữ liệu cho mọi nhánh |
 
 ## Rủi ro
 

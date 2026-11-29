@@ -74,6 +74,7 @@ Remove-Item Env:RUN_DB_TESTS
 | --- | --- |
 | `src/kol/models.py` | Schema, timestamp, định danh nguồn và xác thực bằng chứng |
 | `src/kol/replay.py` | Phát JSONL vào các raw topic |
+| `src/kol/pilot.py` | Lấy mẫu title/description YouTube cho khảo sát taxonomy, chưa publish Kafka |
 | `src/kol/streaming.py` | Hai query Spark, archive, chuyển yêu cầu AI và sink database |
 | `src/kol/worker.py` | Gọi inference, retry và DLQ trước khi commit offset |
 | `src/kol/ai.py` | FastAPI và baseline luật |
@@ -91,7 +92,7 @@ Remove-Item Env:RUN_DB_TESTS
 - Profile hiện được tổng hợp khi truy vấn, chưa phải aggregate materialized hay stateful window trong Spark. Dữ liệu muộn được giữ trong database, không bị watermark loại; triển khai watermark/window và đo hiệu năng sẽ là bước tiếp theo.
 - Đây là cấu hình local hai Spark thread, một Kafka broker; chưa có xác thực ứng dụng, TLS, HA hoặc benchmark quy mô lớn. Các cổng chỉ bind localhost.
 - `DATABASE_URL` dùng cho process host phải khớp credential Compose khi thay `.env`. URL-encode ký tự đặc biệt trong mật khẩu khi dùng URI.
-- Python process không tự nạp `.env`; Compose đọc file để nội suy. Khi chạy worker/replay trên host, thiết lập biến môi trường rõ ràng.
+- Worker/replay và các Python process khác không tự nạp `.env`; Compose đọc file để nội suy. Khi chạy worker/replay trên host, thiết lập biến môi trường rõ ràng. Riêng `kol.pilot` có đọc `YOUTUBE_API_KEY` từ `.env` nếu chưa có biến môi trường process.
 
 ## Dừng và xem lỗi
 
@@ -103,6 +104,8 @@ docker compose stop
 `docker compose down` gỡ container/network và giữ volumes. Không thêm tùy chọn xóa volume nếu còn cần dữ liệu/checkpoint. Nếu đổi schema streaming, dùng checkpoint version mới và lên kế hoạch replay; không xóa checkpoint như cách sửa lỗi mặc định.
 
 ## Bước tiếp theo
+
+Công cụ lấy mẫu đã thu 206 video qua API thật ngày 29/11/2026; xem [pilot YouTube](12-youtube-pilot.md) và [kết quả khảo sát](13-pilot-findings.md). Chạy `python scripts/audit_pilot.py data/raw/youtube-pilot-01` để đối soát dữ liệu đã lưu. Chưa có nhãn được phân xử hoặc taxonomy được xác nhận.
 
 1. Chốt taxonomy và chính sách nhãn với giảng viên; chọn nguồn nội dung bao phủ cây.
 2. Gán nhãn nội dung pilot, khóa taxonomy/version và tách train/dev/test.
