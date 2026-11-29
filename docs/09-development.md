@@ -6,8 +6,6 @@
 
 ## Trạng thái hiện tại
 
-Tool thu thập/hỗ trợ gán nhãn được khởi tạo riêng trong [`tools/content-labeler`](../tools/content-labeler/README.md). Tool có virtual environment, `.env`, cấu hình nguồn và dữ liệu chạy riêng; không cần stack Docker. Chạy `setup.ps1`, rồi `run.ps1 doctor`/`demo` trong folder đó. Model chưa được chọn nên phần gán nhãn vẫn tắt; collector YouTube và chuẩn bị prompt/queue đã có.
-
 Đã có bộ khung Python, Docker Compose và luồng tích hợp dùng dữ liệu tổng hợp:
 
 `Replay → Kafka → Spark → AI request → Worker → AI service → Result → Spark → PostgreSQL → API/dashboard`

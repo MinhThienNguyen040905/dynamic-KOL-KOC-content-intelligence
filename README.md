@@ -58,8 +58,6 @@ Các con số trên là **mốc lập kế hoạch**, chưa phải kết quả h
 
 ## Thử chuẩn bị đầu vào V2
 
-Tool thu thập/hỗ trợ gán nhãn có workspace riêng tại [`tools/content-labeler`](tools/content-labeler/README.md), với `.env`, môi trường Python, cấu hình nguồn và output riêng. Bản khởi tạo chạy được CLI doctor/demo, thu YouTube và chuẩn bị prompt/queue; model chưa được chọn, chưa tự gán nhãn hoặc có UI.
-
 Không cần API key/model hoặc Docker:
 
 ```powershell
