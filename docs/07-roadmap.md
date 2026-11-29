@@ -2,14 +2,14 @@
 
 Các tuần là mốc tương đối theo học kỳ, chưa gán ngày hoặc người phụ trách. Điều chỉnh sau khi biết lịch môn, nhân sự và tài nguyên.
 
-**Ưu tiên hiện tại:** chốt cây chủ đề với giảng viên trước khi gán nhãn quy mô lớn hoặc sửa hợp đồng AI. Model/profile/dashboard phải chuyển từ prototype cũ sang phân loại chủ đề phân cấp; ABSA và sentiment đã ra khỏi phạm vi.
+**Ưu tiên hiện tại:** chốt cây/codebook và kiểm chứng nguồn media trước gán nhãn quy mô lớn. Theo cập nhật nhóm 29/11/2026, đích đến là đầu vào đa phương thức trên bốn nền tảng; V2 đã có schema/preparation/validation, chưa có model/provider hay streaming sink. Model/profile/dashboard phải chuyển khỏi prototype cũ; ABSA và sentiment đã ra khỏi phạm vi.
 
 | Giai đoạn | Công việc chính | Sản phẩm và điều kiện chuyển bước |
 | --- | --- | --- |
 | Tuần 1–2 | Khảo sát khoảng 200 nội dung, đề xuất cây và chính sách nhãn, kiểm tra nguồn | Taxonomy được xác nhận, data audit, hướng dẫn nhãn v1 |
-| Tuần 3–5 | Thu thập/làm sạch/gán nhãn, chia tập, dựng baseline và Kafka/Spark tối thiểu | Dataset manifest, train/dev/test tách biệt, luồng raw → storage hoạt động |
-| Tuần 6–9 | Classifier phân cấp, schema kết quả, profile cây và dashboard | End-to-end chủ đề có nội dung nguồn, version và idempotency; baseline report |
-| Tuần 10–12 | Thực nghiệm AI, đo tải, phục hồi và dữ liệu đến muộn | Kết quả có thể tái lập; lỗi nghiêm trọng đã xử lý; quyết định mở rộng media |
+| Tuần 3–5 | Kiểm chứng audio/thumbnail/ảnh, STT/OCR adapter, gán nhãn và chia tập theo bài gốc | Manifest media/extraction, train/dev/test tách biệt, text/transcript baseline |
+| Tuần 6–9 | Text/image encoder, fusion/classifier cây, V2 sink/profile/dashboard | End-to-end đa phương thức có nguồn, version, modality states và idempotency |
+| Tuần 10–12 | Ablation từng modality, đo tải, artifact muộn và phục hồi | Kết quả tái lập, coverage theo nguồn, chi phí từng bước và giới hạn đã đo |
 | Tuần 13–15 | Hoàn thiện demo, báo cáo, hướng dẫn chạy và slide | Demo live/replay rõ ràng, đối chiếu yêu cầu và bằng chứng nghiệm thu |
 
 ## Backlog đầu tiên
@@ -28,6 +28,8 @@ Các tuần là mốc tương đối theo học kỳ, chưa gán ngày hoặc ng
 
 ## Thứ tự tích hợp
 
+Hợp đồng và ví dụ đa phương thức đã có trong `src/kol/multimodal.py`, `contracts_api.py` và [tài liệu V2](15-multimodal-system.md). Các phần còn lại cần triển khai theo thứ tự: nguồn media thật → STT/OCR provider → model text/ảnh → V2 streaming envelope/sink → profile/dashboard và sensor mới. Fixture bốn nền tảng không thay collector thật.
+
 1. Collector/replay → Kafka → Spark → dữ liệu chuẩn hóa.
 2. AI request → worker/service → output được kiểm tra schema.
 3. AI result → profile có idempotency → API.
@@ -45,4 +47,4 @@ Các tuần là mốc tương đối theo học kỳ, chưa gán ngày hoặc ng
 
 ## Điều kiện mở rộng
 
-Chỉ mở rộng transcript/keyframe sau khi pipeline chính chạy được, dữ liệu có nhãn dùng để đánh giá và nguồn media khả thi. Nếu đổi phạm vi, cập nhật proposal và ma trận đánh giá trước khi triển khai phần thêm.
+Transcript, thumbnail và ảnh đính kèm đã thuộc thiết kế mục tiêu; triển khai theo khả năng truy cập và dữ liệu gán nhãn. **Keyframe/chuỗi frame không thuộc phạm vi hiện tại.** Chỉ mở rộng nền tảng/media khi có adapter kiểm chứng, dataset provenance và phép đo; nếu đổi phạm vi thì cập nhật proposal/đánh giá trước.

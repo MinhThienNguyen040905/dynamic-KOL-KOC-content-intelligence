@@ -1,0 +1,1798 @@
+{
+  "taxonomy_id": "kol-content-topics",
+  "version": "draft-0.2",
+  "status": "draft",
+  "created_on": "2026-11-29",
+  "root_id": "content",
+  "language": "vi",
+  "purpose": "Thiết kế mở rộng để khảo sát và trình xác nhận; chưa dùng cho runtime hoặc ground truth.",
+  "classification_policy": {
+    "unit": "whole_content",
+    "multi_label": "proposed",
+    "allow_internal_node_terminal": "proposed",
+    "technical_root_is_label": false,
+    "unknown_statuses": [
+      "insufficient_information",
+      "out_of_taxonomy",
+      "needs_review"
+    ],
+    "approval": "pending",
+    "activation": "not_enabled",
+    "path_rule": "root-to-terminal; technical root omitted from output",
+    "terminal_rule": "deepest node supported by available content; no forced leaf",
+    "multi_path_rule": "multiple paths require independently substantive evidence; omit ancestor-only redundant paths",
+    "primary_topic": "optional; only assign when one topic clearly dominates, otherwise leave unset",
+    "profile_counting": "one contribution per content per node, including shared ancestors",
+    "metadata_separate_from_topics": [
+      "creator_id",
+      "brand",
+      "platform",
+      "country",
+      "format",
+      "sponsorship",
+      "sentiment"
+    ],
+    "evidence": "source field and exact text span for each proposed path; evidence is not proof of model reasoning",
+    "status_rule": "classification status and operational failure are separate"
+  },
+  "nodes": [
+    {
+      "id": "content",
+      "name": "Nội dung",
+      "parent_id": null,
+      "depth": 0,
+      "scope": "Root kỹ thuật, không tính là nhãn dự đoán."
+    },
+    {
+      "id": "technology",
+      "name": "Công nghệ",
+      "parent_id": "content",
+      "depth": 1,
+      "scope": "Thiết bị số, phần mềm, AI, kết nối và an toàn số."
+    },
+    {
+      "id": "technology.devices",
+      "name": "Thiết bị cá nhân",
+      "parent_id": "technology",
+      "depth": 2,
+      "scope": "Thiết bị điện tử phục vụ công việc, sáng tạo và giải trí cá nhân."
+    },
+    {
+      "id": "technology.devices.smartphones",
+      "name": "Điện thoại thông minh",
+      "parent_id": "technology.devices",
+      "depth": 3
+    },
+    {
+      "id": "technology.devices.smartphones.android_phones",
+      "name": "Điện thoại Android",
+      "parent_id": "technology.devices.smartphones",
+      "depth": 4
+    },
+    {
+      "id": "technology.devices.smartphones.ios_phones",
+      "name": "Điện thoại iOS",
+      "parent_id": "technology.devices.smartphones",
+      "depth": 4
+    },
+    {
+      "id": "technology.devices.smartphones.other_os",
+      "name": "Điện thoại dùng hệ điều hành khác",
+      "parent_id": "technology.devices.smartphones",
+      "depth": 4
+    },
+    {
+      "id": "technology.devices.computers",
+      "name": "Máy tính cá nhân",
+      "parent_id": "technology.devices",
+      "depth": 3
+    },
+    {
+      "id": "technology.devices.computers.laptops",
+      "name": "Laptop",
+      "parent_id": "technology.devices.computers",
+      "depth": 4
+    },
+    {
+      "id": "technology.devices.computers.desktops",
+      "name": "Máy tính để bàn",
+      "parent_id": "technology.devices.computers",
+      "depth": 4
+    },
+    {
+      "id": "technology.devices.computers.tablets",
+      "name": "Máy tính bảng",
+      "parent_id": "technology.devices.computers",
+      "depth": 4
+    },
+    {
+      "id": "technology.devices.wearables",
+      "name": "Thiết bị đeo và phụ kiện",
+      "parent_id": "technology.devices",
+      "depth": 3
+    },
+    {
+      "id": "technology.devices.wearables.smartwatches",
+      "name": "Đồng hồ, vòng đeo thông minh",
+      "parent_id": "technology.devices.wearables",
+      "depth": 4
+    },
+    {
+      "id": "technology.devices.wearables.audio",
+      "name": "Tai nghe, loa cá nhân",
+      "parent_id": "technology.devices.wearables",
+      "depth": 4
+    },
+    {
+      "id": "technology.devices.wearables.charging",
+      "name": "Sạc, pin dự phòng, phụ kiện kết nối",
+      "parent_id": "technology.devices.wearables",
+      "depth": 4
+    },
+    {
+      "id": "technology.imaging",
+      "name": "Thiết bị hình ảnh",
+      "parent_id": "technology",
+      "depth": 2,
+      "scope": "Thiết bị thu và hiển thị hình ảnh; kỹ năng làm nội dung thuộc giáo dục."
+    },
+    {
+      "id": "technology.imaging.cameras",
+      "name": "Máy ảnh, ống kính",
+      "parent_id": "technology.imaging",
+      "depth": 3
+    },
+    {
+      "id": "technology.imaging.video_equipment",
+      "name": "Camera hành động, gimbal, thiết bị quay",
+      "parent_id": "technology.imaging",
+      "depth": 3
+    },
+    {
+      "id": "technology.imaging.displays",
+      "name": "Màn hình, máy chiếu",
+      "parent_id": "technology.imaging",
+      "depth": 3
+    },
+    {
+      "id": "technology.software",
+      "name": "Phần mềm và dịch vụ số",
+      "parent_id": "technology",
+      "depth": 2,
+      "scope": "Tính năng và trải nghiệm ứng dụng, hệ điều hành, dịch vụ trực tuyến."
+    },
+    {
+      "id": "technology.software.operating_systems",
+      "name": "Hệ điều hành",
+      "parent_id": "technology.software",
+      "depth": 3
+    },
+    {
+      "id": "technology.software.productivity",
+      "name": "Ứng dụng làm việc và sáng tạo",
+      "parent_id": "technology.software",
+      "depth": 3
+    },
+    {
+      "id": "technology.software.social_platforms",
+      "name": "Mạng xã hội, lưu trữ và dịch vụ số",
+      "parent_id": "technology.software",
+      "depth": 3
+    },
+    {
+      "id": "technology.ai",
+      "name": "Trí tuệ nhân tạo",
+      "parent_id": "technology",
+      "depth": 2,
+      "scope": "Công cụ và ứng dụng AI; không gán chỉ vì nội dung được tạo bằng AI."
+    },
+    {
+      "id": "technology.ai.assistants",
+      "name": "Trợ lý AI và mô hình ngôn ngữ",
+      "parent_id": "technology.ai",
+      "depth": 3
+    },
+    {
+      "id": "technology.ai.generative_media",
+      "name": "AI tạo ảnh, âm thanh, video",
+      "parent_id": "technology.ai",
+      "depth": 3
+    },
+    {
+      "id": "technology.ai.automation",
+      "name": "Ứng dụng AI và tự động hóa",
+      "parent_id": "technology.ai",
+      "depth": 3
+    },
+    {
+      "id": "technology.infrastructure_security",
+      "name": "Kết nối và an toàn số",
+      "parent_id": "technology",
+      "depth": 2,
+      "scope": "Mạng, lưu trữ dữ liệu và bảo mật."
+    },
+    {
+      "id": "technology.infrastructure_security.connectivity",
+      "name": "SIM, Internet, Wi-Fi, mạng di động",
+      "parent_id": "technology.infrastructure_security",
+      "depth": 3
+    },
+    {
+      "id": "technology.infrastructure_security.storage",
+      "name": "Máy chủ, NAS, sao lưu dữ liệu",
+      "parent_id": "technology.infrastructure_security",
+      "depth": 3
+    },
+    {
+      "id": "technology.infrastructure_security.cybersecurity",
+      "name": "Bảo mật, quyền riêng tư, phòng tránh lừa đảo số",
+      "parent_id": "technology.infrastructure_security",
+      "depth": 3
+    },
+    {
+      "id": "beauty",
+      "name": "Làm đẹp và chăm sóc cá nhân",
+      "parent_id": "content",
+      "depth": 1,
+      "scope": "Da, trang điểm, tóc và chăm sóc cá nhân; chẩn đoán và điều trị bệnh thuộc sức khỏe."
+    },
+    {
+      "id": "beauty.skincare",
+      "name": "Chăm sóc da",
+      "parent_id": "beauty",
+      "depth": 2,
+      "scope": "Sản phẩm và quy trình chăm sóc da ngoài mục đích điều trị bệnh."
+    },
+    {
+      "id": "beauty.skincare.cleansing",
+      "name": "Làm sạch da",
+      "parent_id": "beauty.skincare",
+      "depth": 3
+    },
+    {
+      "id": "beauty.skincare.cleansing.face_cleansers",
+      "name": "Sữa rửa mặt và làm sạch mặt",
+      "parent_id": "beauty.skincare.cleansing",
+      "depth": 4
+    },
+    {
+      "id": "beauty.skincare.cleansing.makeup_removal",
+      "name": "Tẩy trang",
+      "parent_id": "beauty.skincare.cleansing",
+      "depth": 4
+    },
+    {
+      "id": "beauty.skincare.cleansing.exfoliation",
+      "name": "Tẩy tế bào chết",
+      "parent_id": "beauty.skincare.cleansing",
+      "depth": 4
+    },
+    {
+      "id": "beauty.skincare.hydration",
+      "name": "Dưỡng ẩm và hỗ trợ hàng rào da",
+      "parent_id": "beauty.skincare",
+      "depth": 3
+    },
+    {
+      "id": "beauty.skincare.protection",
+      "name": "Chống nắng và bảo vệ da",
+      "parent_id": "beauty.skincare",
+      "depth": 3
+    },
+    {
+      "id": "beauty.skincare.routines",
+      "name": "Quy trình chăm sóc da theo nhu cầu",
+      "parent_id": "beauty.skincare",
+      "depth": 3
+    },
+    {
+      "id": "beauty.makeup",
+      "name": "Trang điểm",
+      "parent_id": "beauty",
+      "depth": 2,
+      "scope": "Sản phẩm, dụng cụ và kỹ thuật trang điểm."
+    },
+    {
+      "id": "beauty.makeup.face",
+      "name": "Trang điểm nền, má và tạo khối",
+      "parent_id": "beauty.makeup",
+      "depth": 3
+    },
+    {
+      "id": "beauty.makeup.eyes_lips",
+      "name": "Trang điểm mắt, môi",
+      "parent_id": "beauty.makeup",
+      "depth": 3
+    },
+    {
+      "id": "beauty.makeup.artistic",
+      "name": "Trang điểm nghệ thuật, hóa trang SFX",
+      "parent_id": "beauty.makeup",
+      "depth": 3
+    },
+    {
+      "id": "beauty.haircare",
+      "name": "Chăm sóc và tạo kiểu tóc",
+      "parent_id": "beauty",
+      "depth": 2,
+      "scope": "Làm sạch, dưỡng và tạo kiểu tóc."
+    },
+    {
+      "id": "beauty.haircare.washing",
+      "name": "Dầu gội, dầu xả, làm sạch tóc",
+      "parent_id": "beauty.haircare",
+      "depth": 3
+    },
+    {
+      "id": "beauty.haircare.treatment",
+      "name": "Dưỡng tóc và chăm sóc da đầu",
+      "parent_id": "beauty.haircare",
+      "depth": 3
+    },
+    {
+      "id": "beauty.haircare.styling",
+      "name": "Cắt, nhuộm, tết và tạo kiểu tóc",
+      "parent_id": "beauty.haircare",
+      "depth": 3
+    },
+    {
+      "id": "beauty.personal_care",
+      "name": "Chăm sóc cá nhân và dịch vụ làm đẹp",
+      "parent_id": "beauty",
+      "depth": 2,
+      "scope": "Chăm sóc cơ thể, hương thơm, móng và dịch vụ làm đẹp."
+    },
+    {
+      "id": "beauty.personal_care.body_oral",
+      "name": "Chăm sóc cơ thể và vệ sinh răng miệng",
+      "parent_id": "beauty.personal_care",
+      "depth": 3
+    },
+    {
+      "id": "beauty.personal_care.fragrance_nails",
+      "name": "Nước hoa, chăm sóc móng",
+      "parent_id": "beauty.personal_care",
+      "depth": 3
+    },
+    {
+      "id": "beauty.personal_care.beauty_services",
+      "name": "Spa, dịch vụ chăm sóc và thẩm mỹ",
+      "parent_id": "beauty.personal_care",
+      "depth": 3
+    },
+    {
+      "id": "fashion",
+      "name": "Thời trang và phong cách",
+      "parent_id": "content",
+      "depth": 1,
+      "scope": "Trang phục, phụ kiện, phối đồ và kiến thức thời trang."
+    },
+    {
+      "id": "fashion.clothing",
+      "name": "Trang phục",
+      "parent_id": "fashion",
+      "depth": 2,
+      "scope": "Đặc điểm và lựa chọn quần áo theo công năng và dịp sử dụng."
+    },
+    {
+      "id": "fashion.clothing.everyday",
+      "name": "Trang phục thường ngày",
+      "parent_id": "fashion.clothing",
+      "depth": 3
+    },
+    {
+      "id": "fashion.clothing.work_formal",
+      "name": "Trang phục công sở, sự kiện",
+      "parent_id": "fashion.clothing",
+      "depth": 3
+    },
+    {
+      "id": "fashion.clothing.active_special",
+      "name": "Đồ thể thao, trang phục chuyên dụng",
+      "parent_id": "fashion.clothing",
+      "depth": 3
+    },
+    {
+      "id": "fashion.accessories",
+      "name": "Giày dép và phụ kiện",
+      "parent_id": "fashion",
+      "depth": 2,
+      "scope": "Giày và phụ kiện xét theo công năng, phong cách thời trang."
+    },
+    {
+      "id": "fashion.accessories.footwear",
+      "name": "Giày, dép",
+      "parent_id": "fashion.accessories",
+      "depth": 3
+    },
+    {
+      "id": "fashion.accessories.bags",
+      "name": "Túi, ba lô, hành lý cá nhân",
+      "parent_id": "fashion.accessories",
+      "depth": 3
+    },
+    {
+      "id": "fashion.accessories.jewelry",
+      "name": "Trang sức, đồng hồ thời trang, phụ kiện",
+      "parent_id": "fashion.accessories",
+      "depth": 3
+    },
+    {
+      "id": "fashion.styling",
+      "name": "Phối đồ và văn hóa thời trang",
+      "parent_id": "fashion",
+      "depth": 2,
+      "scope": "Cách phối đồ, thiết kế, bảo quản và tiêu dùng thời trang."
+    },
+    {
+      "id": "fashion.styling.outfits",
+      "name": "Phối đồ theo dáng người, dịp và mùa",
+      "parent_id": "fashion.styling",
+      "depth": 3
+    },
+    {
+      "id": "fashion.styling.design_trends",
+      "name": "Thiết kế, sàn diễn, xu hướng thời trang",
+      "parent_id": "fashion.styling",
+      "depth": 3
+    },
+    {
+      "id": "fashion.styling.sustainable_fashion",
+      "name": "Bảo quản, tái sử dụng và thời trang bền vững",
+      "parent_id": "fashion.styling",
+      "depth": 3
+    },
+    {
+      "id": "food",
+      "name": "Ẩm thực và đồ uống",
+      "parent_id": "content",
+      "depth": 1,
+      "scope": "Chế biến, thưởng thức và kiến thức ẩm thực; mục tiêu dinh dưỡng sức khỏe thuộc health."
+    },
+    {
+      "id": "food.cooking",
+      "name": "Chế biến và làm bánh",
+      "parent_id": "food",
+      "depth": 2,
+      "scope": "Nguyên liệu và thao tác làm món ăn; không chỉ cảnh ăn uống."
+    },
+    {
+      "id": "food.cooking.meals",
+      "name": "Nấu món ăn",
+      "parent_id": "food.cooking",
+      "depth": 3
+    },
+    {
+      "id": "food.cooking.meals.home_meals",
+      "name": "Bữa cơm và món ăn gia đình",
+      "parent_id": "food.cooking.meals",
+      "depth": 4
+    },
+    {
+      "id": "food.cooking.meals.regional_recipes",
+      "name": "Công thức món vùng miền, quốc tế",
+      "parent_id": "food.cooking.meals",
+      "depth": 4
+    },
+    {
+      "id": "food.cooking.meals.plant_based",
+      "name": "Món chay",
+      "parent_id": "food.cooking.meals",
+      "depth": 4
+    },
+    {
+      "id": "food.cooking.baking",
+      "name": "Làm bánh và món tráng miệng",
+      "parent_id": "food.cooking",
+      "depth": 3
+    },
+    {
+      "id": "food.cooking.techniques",
+      "name": "Kỹ thuật sơ chế, chế biến, bảo quản thực phẩm",
+      "parent_id": "food.cooking",
+      "depth": 3
+    },
+    {
+      "id": "food.dining",
+      "name": "Trải nghiệm ăn uống",
+      "parent_id": "food",
+      "depth": 2,
+      "scope": "Trải nghiệm thực tế món ăn, quán và dịch vụ ăn uống."
+    },
+    {
+      "id": "food.dining.restaurants",
+      "name": "Nhà hàng, quán ăn",
+      "parent_id": "food.dining",
+      "depth": 3
+    },
+    {
+      "id": "food.dining.street_food",
+      "name": "Ẩm thực đường phố, chợ ẩm thực",
+      "parent_id": "food.dining",
+      "depth": 3
+    },
+    {
+      "id": "food.dining.tasting",
+      "name": "Thưởng thức, so sánh món ăn và đồ ăn đóng gói",
+      "parent_id": "food.dining",
+      "depth": 3
+    },
+    {
+      "id": "food.beverages",
+      "name": "Đồ uống",
+      "parent_id": "food",
+      "depth": 2,
+      "scope": "Pha chế, thưởng thức và kiến thức đồ uống."
+    },
+    {
+      "id": "food.beverages.coffee",
+      "name": "Cà phê",
+      "parent_id": "food.beverages",
+      "depth": 3
+    },
+    {
+      "id": "food.beverages.tea",
+      "name": "Trà",
+      "parent_id": "food.beverages",
+      "depth": 3
+    },
+    {
+      "id": "food.beverages.mixed_drinks",
+      "name": "Nước ép, đồ uống pha chế, đồ uống có cồn",
+      "parent_id": "food.beverages",
+      "depth": 3
+    },
+    {
+      "id": "food.food_knowledge",
+      "name": "Nguyên liệu và văn hóa ẩm thực",
+      "parent_id": "food",
+      "depth": 2,
+      "scope": "Nguồn gốc nguyên liệu, chất lượng và văn hóa lấy món ăn làm trọng tâm."
+    },
+    {
+      "id": "food.food_knowledge.ingredients",
+      "name": "Nguyên liệu, gia vị, đặc sản",
+      "parent_id": "food.food_knowledge",
+      "depth": 3
+    },
+    {
+      "id": "food.food_knowledge.culinary_culture",
+      "name": "Lịch sử và văn hóa món ăn",
+      "parent_id": "food.food_knowledge",
+      "depth": 3
+    },
+    {
+      "id": "food.food_knowledge.food_selection",
+      "name": "Lựa chọn, đánh giá chất lượng thực phẩm",
+      "parent_id": "food.food_knowledge",
+      "depth": 3
+    },
+    {
+      "id": "travel",
+      "name": "Du lịch và khám phá",
+      "parent_id": "content",
+      "depth": 1,
+      "scope": "Hành trình, điểm đến, dịch vụ chuyến đi và trải nghiệm tại nơi đến."
+    },
+    {
+      "id": "travel.destinations",
+      "name": "Điểm đến và hành trình",
+      "parent_id": "travel",
+      "depth": 2,
+      "scope": "Khám phá địa điểm và hành trình; không chia nhãn theo tên quốc gia."
+    },
+    {
+      "id": "travel.destinations.urban",
+      "name": "Thành phố, di tích, điểm tham quan",
+      "parent_id": "travel.destinations",
+      "depth": 3
+    },
+    {
+      "id": "travel.destinations.nature",
+      "name": "Biển, núi, rừng và cảnh quan",
+      "parent_id": "travel.destinations",
+      "depth": 3
+    },
+    {
+      "id": "travel.destinations.roadtrips",
+      "name": "Hành trình đường dài, du lịch tự túc",
+      "parent_id": "travel.destinations",
+      "depth": 3
+    },
+    {
+      "id": "travel.local_experiences",
+      "name": "Trải nghiệm địa phương",
+      "parent_id": "travel",
+      "depth": 2,
+      "scope": "Đời sống và văn hóa địa phương đặt trong ngữ cảnh chuyến đi."
+    },
+    {
+      "id": "travel.local_experiences.community",
+      "name": "Sinh hoạt, giao lưu cộng đồng",
+      "parent_id": "travel.local_experiences",
+      "depth": 3
+    },
+    {
+      "id": "travel.local_experiences.traditions",
+      "name": "Làng nghề, lễ hội, phong tục tại điểm đến",
+      "parent_id": "travel.local_experiences",
+      "depth": 3
+    },
+    {
+      "id": "travel.local_experiences.activities",
+      "name": "Hoạt động khám phá, giải trí tại điểm đến",
+      "parent_id": "travel.local_experiences",
+      "depth": 3
+    },
+    {
+      "id": "travel.accommodation_transport",
+      "name": "Lưu trú và di chuyển",
+      "parent_id": "travel",
+      "depth": 2,
+      "scope": "Trải nghiệm lưu trú, di chuyển phục vụ chuyến đi; không đánh giá kỹ thuật xe."
+    },
+    {
+      "id": "travel.accommodation_transport.stays",
+      "name": "Khách sạn, homestay, resort",
+      "parent_id": "travel.accommodation_transport",
+      "depth": 3
+    },
+    {
+      "id": "travel.accommodation_transport.passenger_services",
+      "name": "Máy bay, tàu, xe khách, dịch vụ di chuyển",
+      "parent_id": "travel.accommodation_transport",
+      "depth": 3
+    },
+    {
+      "id": "travel.accommodation_transport.camping",
+      "name": "Cắm trại, nhà di động và lưu trú ngoài trời",
+      "parent_id": "travel.accommodation_transport",
+      "depth": 3
+    },
+    {
+      "id": "travel.trip_planning",
+      "name": "Kinh nghiệm tổ chức chuyến đi",
+      "parent_id": "travel",
+      "depth": 2,
+      "scope": "Chuẩn bị, ngân sách và xử lý tình huống khi du lịch."
+    },
+    {
+      "id": "travel.trip_planning.itineraries",
+      "name": "Lịch trình, ngân sách chuyến đi",
+      "parent_id": "travel.trip_planning",
+      "depth": 3
+    },
+    {
+      "id": "travel.trip_planning.documents",
+      "name": "Visa, giấy tờ, thủ tục chuyến đi",
+      "parent_id": "travel.trip_planning",
+      "depth": 3
+    },
+    {
+      "id": "travel.trip_planning.travel_safety",
+      "name": "Chuẩn bị hành lý, an toàn và tình huống du lịch",
+      "parent_id": "travel.trip_planning",
+      "depth": 3
+    },
+    {
+      "id": "home",
+      "name": "Nhà ở, gia dụng và không gian sống",
+      "parent_id": "content",
+      "depth": 1,
+      "scope": "Trang bị và chăm sóc nơi ở; nhà như tài sản đầu tư thuộc tài chính."
+    },
+    {
+      "id": "home.appliances",
+      "name": "Thiết bị gia dụng",
+      "parent_id": "home",
+      "depth": 2,
+      "scope": "Công năng và trải nghiệm thiết bị gia đình."
+    },
+    {
+      "id": "home.appliances.kitchen",
+      "name": "Nồi, bếp, tủ lạnh và thiết bị bếp",
+      "parent_id": "home.appliances",
+      "depth": 3
+    },
+    {
+      "id": "home.appliances.cleaning",
+      "name": "Máy giặt, máy sấy, máy hút bụi",
+      "parent_id": "home.appliances",
+      "depth": 3
+    },
+    {
+      "id": "home.appliances.climate",
+      "name": "Quạt, điều hòa, lọc không khí",
+      "parent_id": "home.appliances",
+      "depth": 3
+    },
+    {
+      "id": "home.interiors",
+      "name": "Nội thất và thiết kế không gian",
+      "parent_id": "home",
+      "depth": 2,
+      "scope": "Tổ chức vật lý, thiết kế và thẩm mỹ nơi ở."
+    },
+    {
+      "id": "home.interiors.furniture",
+      "name": "Bàn ghế, giường tủ và đồ nội thất",
+      "parent_id": "home.interiors",
+      "depth": 3
+    },
+    {
+      "id": "home.interiors.decoration",
+      "name": "Trang trí, chiếu sáng và vật dụng nhà",
+      "parent_id": "home.interiors",
+      "depth": 3
+    },
+    {
+      "id": "home.interiors.architecture",
+      "name": "Thiết kế, cải tạo nhà ở",
+      "parent_id": "home.interiors",
+      "depth": 3
+    },
+    {
+      "id": "home.household",
+      "name": "Chăm sóc và tổ chức nhà cửa",
+      "parent_id": "home",
+      "depth": 2,
+      "scope": "Công việc duy trì và tổ chức sinh hoạt trong nhà."
+    },
+    {
+      "id": "home.household.cleaning_methods",
+      "name": "Dọn dẹp, vệ sinh nhà cửa",
+      "parent_id": "home.household",
+      "depth": 3
+    },
+    {
+      "id": "home.household.organizing",
+      "name": "Sắp xếp, lưu trữ đồ dùng",
+      "parent_id": "home.household",
+      "depth": 3
+    },
+    {
+      "id": "home.household.repairs",
+      "name": "Sửa chữa, bảo dưỡng và DIY gia đình",
+      "parent_id": "home.household",
+      "depth": 3
+    },
+    {
+      "id": "home.smart_home",
+      "name": "Nhà thông minh",
+      "parent_id": "home",
+      "depth": 2,
+      "scope": "Thiết bị và tự động hóa có công năng gắn với ngôi nhà."
+    },
+    {
+      "id": "home.smart_home.security",
+      "name": "Camera, khóa, chuông cửa thông minh",
+      "parent_id": "home.smart_home",
+      "depth": 3
+    },
+    {
+      "id": "home.smart_home.automation",
+      "name": "Điều khiển và tự động hóa nhà",
+      "parent_id": "home.smart_home",
+      "depth": 3
+    },
+    {
+      "id": "home.smart_home.energy",
+      "name": "Điện, nước và quản lý năng lượng tại nhà",
+      "parent_id": "home.smart_home",
+      "depth": 3
+    },
+    {
+      "id": "mobility",
+      "name": "Ô tô, xe máy và phương tiện cá nhân",
+      "parent_id": "content",
+      "depth": 1,
+      "scope": "Lựa chọn, kỹ thuật, vận hành và chăm sóc phương tiện cá nhân."
+    },
+    {
+      "id": "mobility.cars",
+      "name": "Ô tô",
+      "parent_id": "mobility",
+      "depth": 2,
+      "scope": "Các dòng ô tô và công nghệ truyền động; không chia theo nhãn hiệu."
+    },
+    {
+      "id": "mobility.cars.combustion",
+      "name": "Ô tô động cơ đốt trong",
+      "parent_id": "mobility.cars",
+      "depth": 3
+    },
+    {
+      "id": "mobility.cars.electric_hybrid",
+      "name": "Ô tô điện và hybrid",
+      "parent_id": "mobility.cars",
+      "depth": 3
+    },
+    {
+      "id": "mobility.cars.electric_hybrid.battery_electric",
+      "name": "Ô tô điện thuần",
+      "parent_id": "mobility.cars.electric_hybrid",
+      "depth": 4
+    },
+    {
+      "id": "mobility.cars.electric_hybrid.hybrid",
+      "name": "Hybrid và plug-in hybrid",
+      "parent_id": "mobility.cars.electric_hybrid",
+      "depth": 4
+    },
+    {
+      "id": "mobility.cars.electric_hybrid.range_extended",
+      "name": "Xe điện mở rộng phạm vi REEV",
+      "parent_id": "mobility.cars.electric_hybrid",
+      "depth": 4
+    },
+    {
+      "id": "mobility.cars.car_comparisons",
+      "name": "So sánh, lựa chọn ô tô nhiều dòng",
+      "parent_id": "mobility.cars",
+      "depth": 3
+    },
+    {
+      "id": "mobility.two_wheelers",
+      "name": "Xe hai bánh và di chuyển cá nhân",
+      "parent_id": "mobility",
+      "depth": 2,
+      "scope": "Xe hai bánh và thiết bị di chuyển cá nhân."
+    },
+    {
+      "id": "mobility.two_wheelers.motorcycles",
+      "name": "Xe máy động cơ đốt trong",
+      "parent_id": "mobility.two_wheelers",
+      "depth": 3
+    },
+    {
+      "id": "mobility.two_wheelers.electric_bikes",
+      "name": "Xe máy điện, xe đạp điện",
+      "parent_id": "mobility.two_wheelers",
+      "depth": 3
+    },
+    {
+      "id": "mobility.two_wheelers.bicycles",
+      "name": "Xe đạp và phương tiện cá nhân khác",
+      "parent_id": "mobility.two_wheelers",
+      "depth": 3
+    },
+    {
+      "id": "mobility.ownership",
+      "name": "Sử dụng và chăm sóc xe",
+      "parent_id": "mobility",
+      "depth": 2,
+      "scope": "Kỹ năng, hạ tầng, chi phí sử dụng và bảo dưỡng xe."
+    },
+    {
+      "id": "mobility.ownership.maintenance",
+      "name": "Bảo dưỡng, sửa chữa, phụ tùng",
+      "parent_id": "mobility.ownership",
+      "depth": 3
+    },
+    {
+      "id": "mobility.ownership.driving",
+      "name": "Kỹ năng lái, an toàn và trang bị xe",
+      "parent_id": "mobility.ownership",
+      "depth": 3
+    },
+    {
+      "id": "mobility.ownership.charging_costs",
+      "name": "Sạc, nhiên liệu và chi phí sử dụng",
+      "parent_id": "mobility.ownership",
+      "depth": 3
+    },
+    {
+      "id": "health",
+      "name": "Sức khỏe và chăm sóc thể chất, tinh thần",
+      "parent_id": "content",
+      "depth": 1,
+      "scope": "Thông tin sức khỏe; nhãn chủ đề không xác nhận tính đúng của lời khuyên."
+    },
+    {
+      "id": "health.general_health",
+      "name": "Kiến thức và chăm sóc sức khỏe",
+      "parent_id": "health",
+      "depth": 2,
+      "scope": "Bệnh lý, phòng ngừa và tiếp cận dịch vụ chăm sóc sức khỏe."
+    },
+    {
+      "id": "health.general_health.prevention",
+      "name": "Phòng bệnh, vệ sinh, tiêm chủng",
+      "parent_id": "health.general_health",
+      "depth": 3
+    },
+    {
+      "id": "health.general_health.conditions",
+      "name": "Bệnh lý, triệu chứng và điều trị",
+      "parent_id": "health.general_health",
+      "depth": 3
+    },
+    {
+      "id": "health.general_health.healthcare",
+      "name": "Khám, xét nghiệm và trải nghiệm dịch vụ y tế",
+      "parent_id": "health.general_health",
+      "depth": 3
+    },
+    {
+      "id": "health.nutrition",
+      "name": "Dinh dưỡng và chế độ ăn",
+      "parent_id": "health",
+      "depth": 2,
+      "scope": "Ăn uống được phân tích theo mục tiêu sức khỏe."
+    },
+    {
+      "id": "health.nutrition.balanced_diet",
+      "name": "Ăn uống cân bằng và nhu cầu dinh dưỡng",
+      "parent_id": "health.nutrition",
+      "depth": 3
+    },
+    {
+      "id": "health.nutrition.weight_management",
+      "name": "Dinh dưỡng trong quản lý cân nặng",
+      "parent_id": "health.nutrition",
+      "depth": 3
+    },
+    {
+      "id": "health.nutrition.supplements",
+      "name": "Thực phẩm bổ sung, vi chất",
+      "parent_id": "health.nutrition",
+      "depth": 3
+    },
+    {
+      "id": "health.mental_health",
+      "name": "Sức khỏe tinh thần",
+      "parent_id": "health",
+      "depth": 2,
+      "scope": "Khó khăn tâm lý và thực hành chăm sóc tinh thần."
+    },
+    {
+      "id": "health.mental_health.stress_emotions",
+      "name": "Căng thẳng, cảm xúc và sức khỏe tâm lý",
+      "parent_id": "health.mental_health",
+      "depth": 3
+    },
+    {
+      "id": "health.mental_health.support",
+      "name": "Trị liệu, tìm kiếm hỗ trợ và phục hồi",
+      "parent_id": "health.mental_health",
+      "depth": 3
+    },
+    {
+      "id": "health.mental_health.mindfulness",
+      "name": "Thư giãn, chánh niệm và thực hành tinh thần",
+      "parent_id": "health.mental_health",
+      "depth": 3
+    },
+    {
+      "id": "health.daily_wellbeing",
+      "name": "Sức khỏe trong sinh hoạt",
+      "parent_id": "health",
+      "depth": 2,
+      "scope": "Giấc ngủ, phục hồi và sức khỏe theo giai đoạn sống."
+    },
+    {
+      "id": "health.daily_wellbeing.sleep",
+      "name": "Giấc ngủ và nhịp sinh hoạt",
+      "parent_id": "health.daily_wellbeing",
+      "depth": 3
+    },
+    {
+      "id": "health.daily_wellbeing.ergonomics",
+      "name": "Tư thế, công thái học và phục hồi chức năng",
+      "parent_id": "health.daily_wellbeing",
+      "depth": 3
+    },
+    {
+      "id": "health.daily_wellbeing.life_stages",
+      "name": "Sức khỏe sinh sản, trẻ em và người cao tuổi",
+      "parent_id": "health.daily_wellbeing",
+      "depth": 3
+    },
+    {
+      "id": "sports",
+      "name": "Thể thao và rèn luyện",
+      "parent_id": "content",
+      "depth": 1,
+      "scope": "Luyện tập, thi đấu và trang bị vận động thể chất; esports thuộc gaming."
+    },
+    {
+      "id": "sports.fitness",
+      "name": "Tập luyện thể chất",
+      "parent_id": "sports",
+      "depth": 2,
+      "scope": "Bài tập và chương trình rèn luyện thể lực."
+    },
+    {
+      "id": "sports.fitness.strength",
+      "name": "Gym, sức mạnh và thể hình",
+      "parent_id": "sports.fitness",
+      "depth": 3
+    },
+    {
+      "id": "sports.fitness.cardio",
+      "name": "Chạy bộ, đạp xe, bài tập sức bền",
+      "parent_id": "sports.fitness",
+      "depth": 3
+    },
+    {
+      "id": "sports.fitness.flexibility",
+      "name": "Yoga, Pilates, độ linh hoạt",
+      "parent_id": "sports.fitness",
+      "depth": 3
+    },
+    {
+      "id": "sports.competitive_sports",
+      "name": "Môn thể thao và thi đấu",
+      "parent_id": "sports",
+      "depth": 2,
+      "scope": "Kỹ thuật và chiến thuật môn thể thao; tin giải đấu thuộc sports_ecosystem.events."
+    },
+    {
+      "id": "sports.competitive_sports.ball_sports",
+      "name": "Bóng đá, bóng rổ, bóng chuyền",
+      "parent_id": "sports.competitive_sports",
+      "depth": 3
+    },
+    {
+      "id": "sports.competitive_sports.racket_sports",
+      "name": "Cầu lông, tennis, bóng bàn",
+      "parent_id": "sports.competitive_sports",
+      "depth": 3
+    },
+    {
+      "id": "sports.competitive_sports.combat_aquatic",
+      "name": "Võ thuật, bơi và các môn cá nhân khác",
+      "parent_id": "sports.competitive_sports",
+      "depth": 3
+    },
+    {
+      "id": "sports.outdoor_sports",
+      "name": "Thể thao ngoài trời",
+      "parent_id": "sports",
+      "depth": 2,
+      "scope": "Kỹ năng và thành tích vận động ngoài trời là trọng tâm."
+    },
+    {
+      "id": "sports.outdoor_sports.hiking_climbing",
+      "name": "Trekking, leo núi",
+      "parent_id": "sports.outdoor_sports",
+      "depth": 3
+    },
+    {
+      "id": "sports.outdoor_sports.water_sports",
+      "name": "Lướt sóng, chèo thuyền, lặn thể thao",
+      "parent_id": "sports.outdoor_sports",
+      "depth": 3
+    },
+    {
+      "id": "sports.outdoor_sports.adventure",
+      "name": "Thể thao mạo hiểm và hoạt động sức bền ngoài trời",
+      "parent_id": "sports.outdoor_sports",
+      "depth": 3
+    },
+    {
+      "id": "sports.sports_ecosystem",
+      "name": "Dụng cụ và cộng đồng thể thao",
+      "parent_id": "sports",
+      "depth": 2,
+      "scope": "Thiết bị chuyên dụng, giải đấu và đời sống vận động viên."
+    },
+    {
+      "id": "sports.sports_ecosystem.equipment",
+      "name": "Dụng cụ và trang bị thể thao",
+      "parent_id": "sports.sports_ecosystem",
+      "depth": 3
+    },
+    {
+      "id": "sports.sports_ecosystem.events",
+      "name": "Giải đấu, kết quả và bình luận thể thao",
+      "parent_id": "sports.sports_ecosystem",
+      "depth": 3
+    },
+    {
+      "id": "sports.sports_ecosystem.athlete_life",
+      "name": "Đời sống và hành trình vận động viên",
+      "parent_id": "sports.sports_ecosystem",
+      "depth": 3
+    },
+    {
+      "id": "education",
+      "name": "Giáo dục, kỹ năng và nghề nghiệp",
+      "parent_id": "content",
+      "depth": 1,
+      "scope": "Học tập, phát triển kỹ năng và nghề nghiệp cá nhân."
+    },
+    {
+      "id": "education.academic",
+      "name": "Học tập và đào tạo",
+      "parent_id": "education",
+      "depth": 2,
+      "scope": "Chương trình học, cơ sở đào tạo và phương pháp học."
+    },
+    {
+      "id": "education.academic.school_subjects",
+      "name": "Môn học phổ thông, ôn thi",
+      "parent_id": "education.academic",
+      "depth": 3
+    },
+    {
+      "id": "education.academic.higher_education",
+      "name": "Đại học, du học, học nghề",
+      "parent_id": "education.academic",
+      "depth": 3
+    },
+    {
+      "id": "education.academic.study_methods",
+      "name": "Phương pháp học và công cụ học tập",
+      "parent_id": "education.academic",
+      "depth": 3
+    },
+    {
+      "id": "education.languages",
+      "name": "Ngôn ngữ",
+      "parent_id": "education",
+      "depth": 2,
+      "scope": "Học và thực hành ngôn ngữ; ưu tiên node ngôn ngữ cụ thể khi biết."
+    },
+    {
+      "id": "education.languages.english",
+      "name": "Tiếng Anh",
+      "parent_id": "education.languages",
+      "depth": 3
+    },
+    {
+      "id": "education.languages.other_languages",
+      "name": "Các ngoại ngữ khác",
+      "parent_id": "education.languages",
+      "depth": 3
+    },
+    {
+      "id": "education.languages.communication_languages",
+      "name": "Phát âm, dịch thuật và giao tiếp ngôn ngữ",
+      "parent_id": "education.languages",
+      "depth": 3
+    },
+    {
+      "id": "education.digital_skills",
+      "name": "Kỹ năng công nghệ và sáng tạo",
+      "parent_id": "education",
+      "depth": 2,
+      "scope": "Đào tạo kỹ năng tạo sản phẩm số; không chỉ review tính năng ứng dụng."
+    },
+    {
+      "id": "education.digital_skills.programming",
+      "name": "Lập trình, dữ liệu và phát triển hệ thống",
+      "parent_id": "education.digital_skills",
+      "depth": 3
+    },
+    {
+      "id": "education.digital_skills.design_media",
+      "name": "Thiết kế, chụp ảnh, quay và dựng nội dung",
+      "parent_id": "education.digital_skills",
+      "depth": 3
+    },
+    {
+      "id": "education.digital_skills.office_skills",
+      "name": "Tin học văn phòng, phân tích và tự động hóa công việc",
+      "parent_id": "education.digital_skills",
+      "depth": 3
+    },
+    {
+      "id": "education.careers",
+      "name": "Nghề nghiệp và phát triển bản thân",
+      "parent_id": "education",
+      "depth": 2,
+      "scope": "Tìm việc, năng lực và thói quen học/làm việc."
+    },
+    {
+      "id": "education.careers.job_search",
+      "name": "CV, phỏng vấn, lựa chọn nghề",
+      "parent_id": "education.careers",
+      "depth": 3
+    },
+    {
+      "id": "education.careers.workplace",
+      "name": "Kỹ năng làm việc, lãnh đạo, giao tiếp",
+      "parent_id": "education.careers",
+      "depth": 3
+    },
+    {
+      "id": "education.careers.productivity",
+      "name": "Quản lý thời gian, mục tiêu và thói quen học/làm",
+      "parent_id": "education.careers",
+      "depth": 3
+    },
+    {
+      "id": "business_finance",
+      "name": "Kinh doanh, tài chính và tiêu dùng",
+      "parent_id": "content",
+      "depth": 1,
+      "scope": "Quản lý tiền, đầu tư, doanh nghiệp và tiêu dùng; không xác nhận lời khuyên tài chính."
+    },
+    {
+      "id": "business_finance.personal_finance",
+      "name": "Tài chính cá nhân",
+      "parent_id": "business_finance",
+      "depth": 2,
+      "scope": "Thu chi, dự phòng và dịch vụ tài chính cá nhân."
+    },
+    {
+      "id": "business_finance.personal_finance.budgeting",
+      "name": "Ngân sách, tiết kiệm và quản lý chi tiêu",
+      "parent_id": "business_finance.personal_finance",
+      "depth": 3
+    },
+    {
+      "id": "business_finance.personal_finance.banking_credit",
+      "name": "Ngân hàng, thanh toán, vay và tín dụng",
+      "parent_id": "business_finance.personal_finance",
+      "depth": 3
+    },
+    {
+      "id": "business_finance.personal_finance.insurance_tax",
+      "name": "Bảo hiểm, thuế và kế hoạch tài chính",
+      "parent_id": "business_finance.personal_finance",
+      "depth": 3
+    },
+    {
+      "id": "business_finance.investing",
+      "name": "Đầu tư và tài sản",
+      "parent_id": "business_finance",
+      "depth": 2,
+      "scope": "Tài sản được phân tích theo giao dịch, lợi nhuận và rủi ro."
+    },
+    {
+      "id": "business_finance.investing.securities",
+      "name": "Cổ phiếu, trái phiếu, quỹ",
+      "parent_id": "business_finance.investing",
+      "depth": 3
+    },
+    {
+      "id": "business_finance.investing.property",
+      "name": "Bất động sản đầu tư, mua bán và cho thuê",
+      "parent_id": "business_finance.investing",
+      "depth": 3
+    },
+    {
+      "id": "business_finance.investing.alternative_assets",
+      "name": "Vàng, tài sản số và tài sản thay thế",
+      "parent_id": "business_finance.investing",
+      "depth": 3
+    },
+    {
+      "id": "business_finance.entrepreneurship",
+      "name": "Kinh doanh và quản trị",
+      "parent_id": "business_finance",
+      "depth": 2,
+      "scope": "Xây dựng, vận hành và phát triển tổ chức kinh doanh."
+    },
+    {
+      "id": "business_finance.entrepreneurship.starting_business",
+      "name": "Khởi nghiệp, mô hình kinh doanh",
+      "parent_id": "business_finance.entrepreneurship",
+      "depth": 3
+    },
+    {
+      "id": "business_finance.entrepreneurship.marketing_sales",
+      "name": "Marketing, bán hàng, thương mại điện tử",
+      "parent_id": "business_finance.entrepreneurship",
+      "depth": 3
+    },
+    {
+      "id": "business_finance.entrepreneurship.operations",
+      "name": "Quản trị, nhân sự, vận hành và chuỗi cung ứng",
+      "parent_id": "business_finance.entrepreneurship",
+      "depth": 3
+    },
+    {
+      "id": "business_finance.consumer_economy",
+      "name": "Tiêu dùng và kinh tế",
+      "parent_id": "business_finance",
+      "depth": 2,
+      "scope": "Quyền lợi mua sắm, thị trường và bối cảnh kinh tế."
+    },
+    {
+      "id": "business_finance.consumer_economy.shopping",
+      "name": "So sánh giá, khuyến mãi và kinh nghiệm mua sắm",
+      "parent_id": "business_finance.consumer_economy",
+      "depth": 3
+    },
+    {
+      "id": "business_finance.consumer_economy.consumer_rights",
+      "name": "Bảo hành, đổi trả, quyền lợi người tiêu dùng",
+      "parent_id": "business_finance.consumer_economy",
+      "depth": 3
+    },
+    {
+      "id": "business_finance.consumer_economy.economic_context",
+      "name": "Thị trường, kinh tế vĩ mô và chính sách kinh tế",
+      "parent_id": "business_finance.consumer_economy",
+      "depth": 3
+    },
+    {
+      "id": "entertainment",
+      "name": "Nghệ thuật và giải trí",
+      "parent_id": "content",
+      "depth": 1,
+      "scope": "Tác phẩm, biểu diễn, nghệ sĩ và giải trí; trò chơi số thuộc gaming."
+    },
+    {
+      "id": "entertainment.film_tv",
+      "name": "Phim, truyền hình và nội dung nghe nhìn",
+      "parent_id": "entertainment",
+      "depth": 2,
+      "scope": "Tác phẩm nghe nhìn, diễn xuất và sản xuất phim/chương trình."
+    },
+    {
+      "id": "entertainment.film_tv.reviews",
+      "name": "Nhận xét, phân tích phim và chương trình",
+      "parent_id": "entertainment.film_tv",
+      "depth": 3
+    },
+    {
+      "id": "entertainment.film_tv.production",
+      "name": "Hậu trường, diễn xuất, sản xuất phim",
+      "parent_id": "entertainment.film_tv",
+      "depth": 3
+    },
+    {
+      "id": "entertainment.film_tv.shows",
+      "name": "Chương trình truyền hình, web show, hoạt hình",
+      "parent_id": "entertainment.film_tv",
+      "depth": 3
+    },
+    {
+      "id": "entertainment.music",
+      "name": "Âm nhạc",
+      "parent_id": "entertainment",
+      "depth": 2,
+      "scope": "Tác phẩm, biểu diễn và thực hành âm nhạc."
+    },
+    {
+      "id": "entertainment.music.performances",
+      "name": "Bài hát, MV, cover, trình diễn",
+      "parent_id": "entertainment.music",
+      "depth": 3
+    },
+    {
+      "id": "entertainment.music.instruments",
+      "name": "Nhạc cụ, sáng tác và kỹ thuật âm nhạc",
+      "parent_id": "entertainment.music",
+      "depth": 3
+    },
+    {
+      "id": "entertainment.music.music_discussion",
+      "name": "Phân tích tác phẩm, nghệ sĩ và thị trường âm nhạc",
+      "parent_id": "entertainment.music",
+      "depth": 3
+    },
+    {
+      "id": "entertainment.popular_culture",
+      "name": "Văn hóa đại chúng",
+      "parent_id": "entertainment",
+      "depth": 2,
+      "scope": "Cuộc thi, hoạt động công chúng và cộng đồng người hâm mộ."
+    },
+    {
+      "id": "entertainment.popular_culture.celebrities",
+      "name": "Người nổi tiếng và sự kiện giải trí",
+      "parent_id": "entertainment.popular_culture",
+      "depth": 3
+    },
+    {
+      "id": "entertainment.popular_culture.pageants",
+      "name": "Hoa hậu, cuộc thi sắc đẹp",
+      "parent_id": "entertainment.popular_culture",
+      "depth": 3
+    },
+    {
+      "id": "entertainment.popular_culture.fandom",
+      "name": "Fandom, trào lưu và văn hóa người hâm mộ",
+      "parent_id": "entertainment.popular_culture",
+      "depth": 3
+    },
+    {
+      "id": "entertainment.creative_entertainment",
+      "name": "Nội dung sáng tạo giải trí",
+      "parent_id": "entertainment",
+      "depth": 2,
+      "scope": "Hài, vũ đạo và thực hành nghệ thuật ngoài phim/âm nhạc."
+    },
+    {
+      "id": "entertainment.creative_entertainment.comedy",
+      "name": "Hài, tiểu phẩm, nội dung vui nhộn",
+      "parent_id": "entertainment.creative_entertainment",
+      "depth": 3
+    },
+    {
+      "id": "entertainment.creative_entertainment.dance",
+      "name": "Vũ đạo và trình diễn múa",
+      "parent_id": "entertainment.creative_entertainment",
+      "depth": 3
+    },
+    {
+      "id": "entertainment.creative_entertainment.visual_arts",
+      "name": "Mỹ thuật, thủ công nghệ thuật và triển lãm",
+      "parent_id": "entertainment.creative_entertainment",
+      "depth": 3
+    },
+    {
+      "id": "gaming",
+      "name": "Trò chơi điện tử và esports",
+      "parent_id": "content",
+      "depth": 1,
+      "scope": "Trải nghiệm chơi, thi đấu và hệ sinh thái trò chơi điện tử."
+    },
+    {
+      "id": "gaming.games",
+      "name": "Tác phẩm và trải nghiệm game",
+      "parent_id": "gaming",
+      "depth": 2,
+      "scope": "Tác phẩm game, diễn biến chơi và cập nhật trò chơi."
+    },
+    {
+      "id": "gaming.games.reviews",
+      "name": "Đánh giá, giới thiệu trò chơi",
+      "parent_id": "gaming.games",
+      "depth": 3
+    },
+    {
+      "id": "gaming.games.gameplay",
+      "name": "Chơi game, walkthrough, livestream gameplay",
+      "parent_id": "gaming.games",
+      "depth": 3
+    },
+    {
+      "id": "gaming.games.updates",
+      "name": "Bản cập nhật, nội dung mới trong game",
+      "parent_id": "gaming.games",
+      "depth": 3
+    },
+    {
+      "id": "gaming.play_skills",
+      "name": "Kỹ năng và cộng đồng chơi",
+      "parent_id": "gaming",
+      "depth": 2,
+      "scope": "Hướng dẫn chơi, cộng đồng và hoạt động phát nội dung game."
+    },
+    {
+      "id": "gaming.play_skills.guides",
+      "name": "Chiến thuật, mẹo và hướng dẫn chơi",
+      "parent_id": "gaming.play_skills",
+      "depth": 3
+    },
+    {
+      "id": "gaming.play_skills.communities",
+      "name": "Cộng đồng, mod và sáng tạo trong game",
+      "parent_id": "gaming.play_skills",
+      "depth": 3
+    },
+    {
+      "id": "gaming.play_skills.streaming",
+      "name": "Nghề streamer và hoạt động phát nội dung game",
+      "parent_id": "gaming.play_skills",
+      "depth": 3
+    },
+    {
+      "id": "gaming.esports_industry",
+      "name": "Esports và ngành game",
+      "parent_id": "gaming",
+      "depth": 2,
+      "scope": "Thi đấu chuyên nghiệp và sản xuất, kinh doanh trong ngành game."
+    },
+    {
+      "id": "gaming.esports_industry.tournaments",
+      "name": "Giải đấu, đội tuyển, tuyển thủ esports",
+      "parent_id": "gaming.esports_industry",
+      "depth": 3
+    },
+    {
+      "id": "gaming.esports_industry.development",
+      "name": "Phát triển và thiết kế trò chơi",
+      "parent_id": "gaming.esports_industry",
+      "depth": 3
+    },
+    {
+      "id": "gaming.esports_industry.industry_news",
+      "name": "Thị trường, phát hành và sự kiện ngành game",
+      "parent_id": "gaming.esports_industry",
+      "depth": 3
+    },
+    {
+      "id": "family_lifestyle",
+      "name": "Gia đình, quan hệ và đời sống cá nhân",
+      "parent_id": "content",
+      "depth": 1,
+      "scope": "Quan hệ, sinh hoạt và câu chuyện cá nhân khi không có miền chuyên môn khác làm trọng tâm."
+    },
+    {
+      "id": "family_lifestyle.relationships",
+      "name": "Quan hệ và giao tiếp đời sống",
+      "parent_id": "family_lifestyle",
+      "depth": 2,
+      "scope": "Trải nghiệm và ứng xử trong quan hệ cá nhân."
+    },
+    {
+      "id": "family_lifestyle.relationships.couples",
+      "name": "Hẹn hò, tình yêu, hôn nhân",
+      "parent_id": "family_lifestyle.relationships",
+      "depth": 3
+    },
+    {
+      "id": "family_lifestyle.relationships.family_friends",
+      "name": "Quan hệ gia đình, bạn bè",
+      "parent_id": "family_lifestyle.relationships",
+      "depth": 3
+    },
+    {
+      "id": "family_lifestyle.relationships.social_skills",
+      "name": "Giao tiếp, ranh giới và giải quyết xung đột đời sống",
+      "parent_id": "family_lifestyle.relationships",
+      "depth": 3
+    },
+    {
+      "id": "family_lifestyle.parenting",
+      "name": "Nuôi dạy và chăm sóc trẻ",
+      "parent_id": "family_lifestyle",
+      "depth": 2,
+      "scope": "Sinh hoạt và nuôi dạy con; bệnh lý của trẻ thuộc health."
+    },
+    {
+      "id": "family_lifestyle.parenting.early_years",
+      "name": "Chăm sóc trẻ sơ sinh, trẻ nhỏ",
+      "parent_id": "family_lifestyle.parenting",
+      "depth": 3
+    },
+    {
+      "id": "family_lifestyle.parenting.development",
+      "name": "Nuôi dạy, vui chơi và phát triển của trẻ",
+      "parent_id": "family_lifestyle.parenting",
+      "depth": 3
+    },
+    {
+      "id": "family_lifestyle.parenting.family_products",
+      "name": "Đồ dùng trẻ em và tổ chức sinh hoạt với con",
+      "parent_id": "family_lifestyle.parenting",
+      "depth": 3
+    },
+    {
+      "id": "family_lifestyle.personal_stories",
+      "name": "Nhật ký và câu chuyện cá nhân",
+      "parent_id": "family_lifestyle",
+      "depth": 2,
+      "scope": "Câu chuyện cá nhân có ngữ cảnh; không dùng làm nhãn dự phòng cho title mơ hồ."
+    },
+    {
+      "id": "family_lifestyle.personal_stories.daily_vlogs",
+      "name": "Sinh hoạt thường ngày, một ngày của tôi",
+      "parent_id": "family_lifestyle.personal_stories",
+      "depth": 3
+    },
+    {
+      "id": "family_lifestyle.personal_stories.milestones",
+      "name": "Sinh nhật, cột mốc, nhìn lại trải nghiệm cá nhân",
+      "parent_id": "family_lifestyle.personal_stories",
+      "depth": 3
+    },
+    {
+      "id": "family_lifestyle.personal_stories.audience_messages",
+      "name": "Tâm sự, hỏi đáp, lời nhắn với khán giả",
+      "parent_id": "family_lifestyle.personal_stories",
+      "depth": 3
+    },
+    {
+      "id": "family_lifestyle.living_choices",
+      "name": "Lựa chọn lối sống và sở thích",
+      "parent_id": "family_lifestyle",
+      "depth": 2,
+      "scope": "Nếp sống và sở thích ngoài các miền chuyên biệt."
+    },
+    {
+      "id": "family_lifestyle.living_choices.routines",
+      "name": "Nếp sống, tối giản, cân bằng sinh hoạt",
+      "parent_id": "family_lifestyle.living_choices",
+      "depth": 3
+    },
+    {
+      "id": "family_lifestyle.living_choices.hobbies",
+      "name": "Sưu tầm, sở thích và hoạt động giải trí cá nhân",
+      "parent_id": "family_lifestyle.living_choices",
+      "depth": 3
+    },
+    {
+      "id": "family_lifestyle.living_choices.community_living",
+      "name": "Sống độc lập, sống chung và chuyển nơi sống",
+      "parent_id": "family_lifestyle.living_choices",
+      "depth": 3
+    },
+    {
+      "id": "nature_pets",
+      "name": "Động vật, cây trồng và môi trường",
+      "parent_id": "content",
+      "depth": 1,
+      "scope": "Động thực vật, thực hành nông nghiệp và môi trường tự nhiên."
+    },
+    {
+      "id": "nature_pets.pets",
+      "name": "Thú cưng",
+      "parent_id": "nature_pets",
+      "depth": 2,
+      "scope": "Động vật nuôi làm bạn: chăm sóc, hành vi và thú y."
+    },
+    {
+      "id": "nature_pets.pets.care",
+      "name": "Ăn uống, vệ sinh và chăm sóc thú cưng",
+      "parent_id": "nature_pets.pets",
+      "depth": 3
+    },
+    {
+      "id": "nature_pets.pets.behavior",
+      "name": "Huấn luyện, hành vi và tương tác thú cưng",
+      "parent_id": "nature_pets.pets",
+      "depth": 3
+    },
+    {
+      "id": "nature_pets.pets.pet_health",
+      "name": "Sức khỏe và dịch vụ thú y",
+      "parent_id": "nature_pets.pets",
+      "depth": 3
+    },
+    {
+      "id": "nature_pets.plants_agriculture",
+      "name": "Cây trồng và nông nghiệp",
+      "parent_id": "nature_pets",
+      "depth": 2,
+      "scope": "Làm vườn và sản xuất cây trồng, vật nuôi nông nghiệp."
+    },
+    {
+      "id": "nature_pets.plants_agriculture.gardening",
+      "name": "Cây cảnh, làm vườn tại nhà",
+      "parent_id": "nature_pets.plants_agriculture",
+      "depth": 3
+    },
+    {
+      "id": "nature_pets.plants_agriculture.crops",
+      "name": "Trồng trọt, mùa vụ và nông sản",
+      "parent_id": "nature_pets.plants_agriculture",
+      "depth": 3
+    },
+    {
+      "id": "nature_pets.plants_agriculture.farming",
+      "name": "Chăn nuôi và thực hành nông nghiệp",
+      "parent_id": "nature_pets.plants_agriculture",
+      "depth": 3
+    },
+    {
+      "id": "nature_pets.environment",
+      "name": "Thiên nhiên và môi trường",
+      "parent_id": "nature_pets",
+      "depth": 2,
+      "scope": "Sinh thái, bảo tồn và tác động môi trường là trọng tâm."
+    },
+    {
+      "id": "nature_pets.environment.wildlife",
+      "name": "Động vật hoang dã và hệ sinh thái",
+      "parent_id": "nature_pets.environment",
+      "depth": 3
+    },
+    {
+      "id": "nature_pets.environment.conservation",
+      "name": "Bảo tồn, đa dạng sinh học",
+      "parent_id": "nature_pets.environment",
+      "depth": 3
+    },
+    {
+      "id": "nature_pets.environment.sustainability",
+      "name": "Rác thải, tài nguyên, khí hậu và sống xanh",
+      "parent_id": "nature_pets.environment",
+      "depth": 3
+    },
+    {
+      "id": "society_culture",
+      "name": "Xã hội, văn hóa và kiến thức cộng đồng",
+      "parent_id": "content",
+      "depth": 1,
+      "scope": "Xã hội, lịch sử, khoa học và thực hành văn hóa ngoài trải nghiệm du lịch thuần túy."
+    },
+    {
+      "id": "society_culture.culture_history",
+      "name": "Văn hóa và lịch sử",
+      "parent_id": "society_culture",
+      "depth": 2,
+      "scope": "Văn hóa, lịch sử và tác phẩm văn học."
+    },
+    {
+      "id": "society_culture.culture_history.heritage",
+      "name": "Di sản, phong tục, tín ngưỡng",
+      "parent_id": "society_culture.culture_history",
+      "depth": 3
+    },
+    {
+      "id": "society_culture.culture_history.history",
+      "name": "Lịch sử, nhân vật và sự kiện lịch sử",
+      "parent_id": "society_culture.culture_history",
+      "depth": 3
+    },
+    {
+      "id": "society_culture.culture_history.literature",
+      "name": "Sách, văn học và văn hóa đọc",
+      "parent_id": "society_culture.culture_history",
+      "depth": 3
+    },
+    {
+      "id": "society_culture.public_life",
+      "name": "Đời sống xã hội",
+      "parent_id": "society_culture",
+      "depth": 2,
+      "scope": "Hiện tượng xã hội, hoạt động cộng đồng và đời sống công dân."
+    },
+    {
+      "id": "society_culture.public_life.social_issues",
+      "name": "Vấn đề xã hội và thảo luận công chúng",
+      "parent_id": "society_culture.public_life",
+      "depth": 3
+    },
+    {
+      "id": "society_culture.public_life.volunteering",
+      "name": "Thiện nguyện, hoạt động cộng đồng",
+      "parent_id": "society_culture.public_life",
+      "depth": 3
+    },
+    {
+      "id": "society_culture.public_life.public_events",
+      "name": "Tin tức, sự kiện và đời sống công dân",
+      "parent_id": "society_culture.public_life",
+      "depth": 3
+    },
+    {
+      "id": "society_culture.law_civic",
+      "name": "Pháp luật và kiến thức công dân",
+      "parent_id": "society_culture",
+      "depth": 2,
+      "scope": "Giải thích quy định/thủ tục với trọng tâm pháp lý; không xác nhận tư vấn."
+    },
+    {
+      "id": "society_culture.law_civic.rights",
+      "name": "Quyền, nghĩa vụ và kiến thức pháp luật",
+      "parent_id": "society_culture.law_civic",
+      "depth": 3
+    },
+    {
+      "id": "society_culture.law_civic.procedures",
+      "name": "Thủ tục hành chính, dịch vụ công",
+      "parent_id": "society_culture.law_civic",
+      "depth": 3
+    },
+    {
+      "id": "society_culture.law_civic.public_policy",
+      "name": "Phân tích quy định và chính sách công",
+      "parent_id": "society_culture.law_civic",
+      "depth": 3
+    },
+    {
+      "id": "society_culture.science_knowledge",
+      "name": "Khoa học và kiến thức phổ thông",
+      "parent_id": "society_culture",
+      "depth": 2,
+      "scope": "Giải thích khoa học không có miền ứng dụng chuyên biệt hơn."
+    },
+    {
+      "id": "society_culture.science_knowledge.natural_science",
+      "name": "Vật lý, hóa học, sinh học và Trái Đất",
+      "parent_id": "society_culture.science_knowledge",
+      "depth": 3
+    },
+    {
+      "id": "society_culture.science_knowledge.space",
+      "name": "Thiên văn và khám phá vũ trụ",
+      "parent_id": "society_culture.science_knowledge",
+      "depth": 3
+    },
+    {
+      "id": "society_culture.science_knowledge.social_science",
+      "name": "Tâm lý học, xã hội học và phương pháp nghiên cứu",
+      "parent_id": "society_culture.science_knowledge",
+      "depth": 3
+    }
+  ]
+}

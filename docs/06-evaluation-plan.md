@@ -2,7 +2,7 @@
 
 ## Mục tiêu
 
-Đánh giá **phân loại chủ đề theo cây** và pipeline streaming. Các tiêu chí ABSA/sentiment/entity extraction của kế hoạch cũ không còn áp dụng. Khóa taxonomy, chính sách nhãn, dataset split và mục tiêu trước khi chạy test cuối.
+Đánh giá **phân loại chủ đề theo cây từ input đa phương thức/đa nền tảng** và pipeline streaming. Theo cập nhật nhóm 29/11/2026, video dùng transcript + thumbnail, post dùng text + ảnh và transcript/thumbnail của video đính kèm. Các tiêu chí ABSA/sentiment/entity extraction không áp dụng. Khóa taxonomy, chính sách nhãn, dataset split và mục tiêu trước test cuối. Xem [thiết kế hệ thống](15-multimodal-system.md).
 
 ## Chất lượng AI
 
@@ -23,7 +23,9 @@ Nếu cho phép dừng ở node cha, báo đúng ở cấp đó và coverage ở
 
 - Baseline dự đoán phẳng và suy tổ tiên so với phương án khai thác cây, trên cùng input/test.
 - Phân tích lỗi: nhầm cùng node cha, nhầm khác nhánh cấp cao, thiếu ngữ cảnh, đa chủ đề và nhãn hiếm.
-- Nếu có media: so sánh text-only với thêm transcript/OCR/thông tin ảnh, giữ cùng test và ghi chi phí/latency.
+- Ablation bắt buộc cho thiết kế đề xuất: text nguồn → thêm transcript → thêm OCR → thêm đặc trưng ảnh → fusion đầy đủ; giữ cùng split/test, ghi chi phí/latency và modality khả dụng. Không coi text-only là sản phẩm cuối mặc định.
+- Báo riêng YouTube/TikTok/Facebook/Instagram, post/video, bài nhiều media, transcript dài và các cấu hình thiếu nguồn. Nếu chỉ dùng phần giao đủ media, ghi rõ coverage và không suy rộng ra toàn tập.
+- Đánh giá trên nguồn/media thật; fixture chỉ kiểm tra hợp đồng. Ghi label provenance để phân biệt nhãn từ text với nhãn từ nội dung đầy đủ. Group mọi media cùng bài và các bản tổng hợp/cắt lại vào cùng split.
 - Chọn tham số/ngưỡng trên dev; không sửa cây sau khi xem test để tăng điểm.
 - Báo support theo node, phương pháp gán nhãn/phân xử và giới hạn dữ liệu.
 
@@ -37,6 +39,7 @@ Nếu cho phép dừng ở node cha, báo đúng ở cấp đó và coverage ở
 | Kafka lag / AI backlog | Offset lag, số request chờ và tuổi request lâu nhất |
 | Error rate | Tỷ lệ lỗi theo bước, retry và DLQ |
 | Resource use | CPU/RAM/GPU và chi phí API nếu có |
+| Media-stage latency/cost | Download, STT, OCR, encoder và classifier riêng; cold/warm, số ảnh và thời lượng audio |
 
 ## Kiểm tra tính đúng
 
@@ -47,6 +50,10 @@ Nếu cho phép dừng ở node cha, báo đúng ở cấp đó và coverage ở
 5. Dữ liệu muộn/restart: khôi phục checkpoint và đối soát input/completed/pending/DLQ.
 6. AI timeout/schema lỗi/database ngắt: kiểm tra retry và xử lý lại.
 7. Taxonomy đổi: không trộn thống kê khác version; có mapping hoặc kế hoạch phân loại lại.
+8. Bài nhiều ảnh/video: nhiều đường dẫn chung tổ tiên chỉ đếm một content/node; không đếm số media thay số bài.
+9. Transcript/OCR gắn sai media, sai checksum hoặc revision: từ chối. URL ảnh pending không được tính là image ready.
+10. Artifact đến muộn hoặc extractor đổi: tạo input version mới; retry cùng input giữ version, thay kết quả canonical thay vì cộng thêm.
+11. Thiếu tất cả feature: trả trạng thái phù hợp; không đoán từ creator/platform ID. Lỗi provider không giả thành out_of_taxonomy.
 
 ## Tải và tái lập
 

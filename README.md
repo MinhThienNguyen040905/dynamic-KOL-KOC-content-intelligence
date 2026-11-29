@@ -4,9 +4,11 @@
 
 **Phạm vi mới ngày 25/11/2026:** theo chỉ đạo riêng của giảng viên mà nhóm xác nhận, AI chỉ phân loại chủ đề dạng cây. Chưa có cây chính thức; xem [bản thảo taxonomy](docs/11-topic-taxonomy.md). ABSA, sentiment và trích xuất thương hiệu như tác vụ riêng đã được bỏ khỏi kế hoạch.
 
-**Trạng thái:** đã có bộ khung local với Kafka, Spark Structured Streaming, PostgreSQL, AI service, worker, API, dashboard và Airflow điều phối replay. Demo dùng dữ liệu tổng hợp và baseline luật `rules-v1`; chưa kết nối YouTube thật hoặc triển khai mô hình AI nghiên cứu.
+**Đầu vào mục tiêu cập nhật 29/11/2026:** video YouTube/TikTok và bài Facebook/Instagram có chữ, ảnh hoặc video. Video dùng transcript từ model speech-to-text bên ngoài và một thumbnail/ảnh bìa; bài viết dùng text cùng ảnh đính kèm và transcript/thumbnail của từng video. Phân loại cả bài/video gốc vào cây chủ đề, không đếm từng media thành bài riêng. Xem [thiết kế đa phương thức](docs/15-multimodal-system.md).
 
-Runtime/dashboard/test hiện vẫn thuộc prototype cũ, còn nhãn phẳng và các trường brand/opinion. Tài liệu đã chuyển sang phạm vi mới; code chưa phải classifier chủ đề phân cấp.
+**Trạng thái:** đã có bộ khung local Kafka/Spark/PostgreSQL và Airflow replay V1; đã thu pilot metadata YouTube thật. Code V2 có schema, chuẩn bị đầu vào, kiểm tra đường dẫn taxonomy và API/CLI thử hợp đồng. Chưa có STT/OCR/image encoder/fusion/classifier đa phương thức hoặc collector thật TikTok/Facebook/Instagram. Demo streaming vẫn dùng dữ liệu tổng hợp và `rules-v1`.
+
+Runtime streaming/dashboard V1 còn nhãn phẳng và brand/opinion; test V1 được giữ để kiểm tra tương thích. Test V2 kiểm tra hợp đồng đa phương thức và cây, chưa đo chất lượng model. `/v2/capabilities` liệt kê phần thực sự đã triển khai.
 
 ## Chạy nhanh
 
@@ -27,7 +29,7 @@ Airflow UI: <http://localhost:8080>, user `admin`, mật khẩu local mặc đ�
 ## Phạm vi khởi đầu
 
 - Xây và xác nhận cây chủ đề, độ sâu và chính sách một/nhiều nhánh mỗi nội dung.
-- Pilot nội dung bài đăng/video từ nguồn có thể thu thập; khảo sát độ phủ nhãn trước khi mở rộng nhiều nền tảng.
+- Pilot bài đăng/video trên các nền tảng mục tiêu theo quyền truy cập khả thi; khảo sát text, transcript, thumbnail và ảnh đính kèm cùng độ phủ nhãn.
 - Phân loại nội dung vào đường dẫn hợp lệ và cập nhật profile theo node/thời gian; xem lại được bài nguồn.
 - Bình luận và engagement không phải đầu vào bắt buộc của AI; ưu tiên dữ liệu nội dung.
 - Xây pipeline near-real-time bằng Kafka, Spark Structured Streaming và AI service.
@@ -51,7 +53,21 @@ Các con số trên là **mốc lập kế hoạch**, chưa phải kết quả h
 | [Thiết lập và phát triển](docs/09-development.md) | Chạy local, kiểm tra và trạng thái triển khai |
 | [Điều phối Airflow](docs/10-airflow.md) | Thành phần Airflow, DAG replay và cách vận hành |
 | [Bản thảo taxonomy](docs/11-topic-taxonomy.md) | Cây minh họa và các quy tắc nhãn cần chốt |
+| [Cây chủ đề mở rộng v0.2](docs/14-topic-taxonomy-v0.2.md) | 16 lĩnh vực, 279 node, tối đa 4 tầng; bản thiết kế chờ xác nhận |
+| [Hệ thống đa phương thức](docs/15-multimodal-system.md) | Phạm vi đầu vào mới, STT/OCR/ảnh, hợp đồng V2 và cách chạy thử |
+
+## Thử chuẩn bị đầu vào V2
+
+Không cần API key/model hoặc Docker:
+
+```powershell
+./.venv/Scripts/python.exe -m kol.multimodal --file data/samples/multimodal-v2.jsonl --output data/normalized/multimodal-demo-v2.jsonl
+```
+
+Lệnh xuất 6 input từ fixture tổng hợp; output phải là file mới. Không chạy inference hoặc publish Kafka. Xem API `/v2/prepare`, `/v2/validate-analysis`, `/v2/taxonomy` trên service API/AI sau khi cập nhật image.
 
 ## Nguyên tắc triển khai
+
+Đã bổ sung công cụ lấy mẫu nội dung thật `python -m kol.pilot` và thu 206 video từ ba kênh YouTube ngày 29/11/2026. Xem [hướng dẫn pilot](docs/12-youtube-pilot.md) và [kết quả khảo sát](docs/13-pilot-findings.md). Cần `YOUTUBE_API_KEY`; taxonomy chưa được duyệt. Công cụ chỉ lưu mẫu để khảo sát, chưa tự đưa vào pipeline.
 
 Ưu tiên một luồng end-to-end hoạt động được trước khi mở rộng tính năng. Mọi kết luận trên dashboard cần gắn với dữ liệu nguồn, khoảng thời gian và phiên bản phân tích. Dữ liệu replay và dữ liệu thu thập trực tiếp phải được phân biệt rõ trong demo và báo cáo.

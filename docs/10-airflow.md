@@ -2,6 +2,8 @@
 
 > DAG và kiểm chứng dưới đây hiện dùng prototype cũ. Theo phạm vi mới chỉ phân loại chủ đề theo cây, cần cập nhật sample/manifest/sensor khi chuyển output và ngừng gửi comment để inference. Kiến trúc điều phối các lượt hữu hạn được giữ lại.
 
+**Cập nhật đầu vào 29/11/2026:** [thiết kế đa phương thức](15-multimodal-system.md) bổ sung workflow media/STT/OCR. DAG hiện tại chưa điều phối các bước này và không nhận V2. Khi tích hợp cần sensor theo nội dung gốc, số artifact/trạng thái và deadline; không dùng số ảnh/video hay request STT làm số bài hoàn tất. Backfill media và training/evaluation cần workflow riêng có version và retry.
+
 ## Phạm vi
 
 Airflow điều phối các công việc hữu hạn: kiểm tra đầu vào, phát dữ liệu, chờ kết quả và ghi nhận một lượt xử lý. Kafka, Spark và inference worker tiếp tục chạy như service streaming. Collector thật, backfill và workflow đánh giá model sẽ được bổ sung thành DAG hoặc task sau khi có dữ liệu.

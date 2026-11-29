@@ -2,6 +2,8 @@
 
 > **Phạm vi mới:** tài liệu mục tiêu đã chuyển sang phân loại chủ đề dạng cây theo chỉ đạo giảng viên. Runtime và các kết quả kiểm chứng bên dưới vẫn thuộc prototype `rules-v1` trước thay đổi; các trường brand/opinion/sentiment không còn là mục tiêu phát triển. Chưa có classifier phân cấp được triển khai hoặc đánh giá.
 
+> **Cập nhật 29/11/2026:** đầu vào mục tiêu đa phương thức trên YouTube/TikTok/Facebook/Instagram; video dùng STT + thumbnail, post dùng text và ảnh/media đính kèm. Code V2 đã có preparation/validation độc lập V1; chưa có provider STT/OCR, encoder/fusion hoặc V2 streaming sink. Xem [thiết kế và giới hạn](15-multimodal-system.md).
+
 ## Trạng thái hiện tại
 
 Đã có bộ khung Python, Docker Compose và luồng tích hợp dùng dữ liệu tổng hợp:
@@ -73,7 +75,12 @@ Remove-Item Env:RUN_DB_TESTS
 | Đường dẫn | Vai trò |
 | --- | --- |
 | `src/kol/models.py` | Schema, timestamp, định danh nguồn và xác thực bằng chứng |
+| `src/kol/multimodal.py` | Hợp đồng V2, chuẩn bị text/ảnh, hash input version và kiểm tra analysis khớp input |
+| `src/kol/taxonomy.py`, `src/kol/taxonomies/` | Load cây draft đóng gói, kiểm tra node/cha/con/path |
+| `src/kol/contracts_api.py` | `/v2/prepare`, `/v2/validate-analysis`, `/v2/taxonomy`, `/v2/capabilities` |
+| `src/kol/collector_adapters.py` | Chuyển metadata YouTube thật sang content/media reference V2 |
 | `src/kol/replay.py` | Phát JSONL vào các raw topic |
+| `src/kol/pilot.py` | Lấy mẫu title/description YouTube cho khảo sát taxonomy, chưa publish Kafka |
 | `src/kol/streaming.py` | Hai query Spark, archive, chuyển yêu cầu AI và sink database |
 | `src/kol/worker.py` | Gọi inference, retry và DLQ trước khi commit offset |
 | `src/kol/ai.py` | FastAPI và baseline luật |
@@ -85,13 +92,24 @@ Remove-Item Env:RUN_DB_TESTS
 
 ## Dữ liệu và tính đúng
 
+### Kiểm tra hợp đồng đa phương thức V2
+
+```powershell
+./.venv/Scripts/python.exe -m kol.multimodal --file data/samples/multimodal-v2.jsonl --output data/normalized/multimodal-demo-v2.jsonl
+./.venv/Scripts/python.exe -m pytest -q tests/test_multimodal.py tests/test_pilot.py
+```
+
+Output phải là file mới; 6 mẫu đều là fixture tổng hợp, không phải kết quả model. CLI giữ text nguyên vẹn, xuất reference ảnh ready, không download/chunk/embedding hoặc gọi STT/OCR. HTTP endpoints V2 nằm trên cả API và AI service, có thể thử qua `/docs`; không cần DB cho các endpoint này. Rebuild image nếu service đang chạy bản cũ.
+
+`kol.replay` và DAG chỉ nhận schema V1. Không publish `multimodal-v2.jsonl` hoặc sidecar V2 vào pipeline cũ. Các file fixture/metadata được dùng để kiểm tra hợp đồng, không phải minh chứng classifier đã phân loại đúng.
+
 - Named volumes giữ PostgreSQL, Kafka, archive/checkpoint và cache Maven sau khi dừng container.
 - Raw Kafka records được archive Parquet theo batch; sự kiện lỗi schema đi DLQ.
 - PostgreSQL lưu lịch sử sự kiện và khóa canonical của phiên bản mới nhất. API chỉ tổng hợp phân tích gắn với phiên bản canonical và model đang cấu hình.
 - Profile hiện được tổng hợp khi truy vấn, chưa phải aggregate materialized hay stateful window trong Spark. Dữ liệu muộn được giữ trong database, không bị watermark loại; triển khai watermark/window và đo hiệu năng sẽ là bước tiếp theo.
 - Đây là cấu hình local hai Spark thread, một Kafka broker; chưa có xác thực ứng dụng, TLS, HA hoặc benchmark quy mô lớn. Các cổng chỉ bind localhost.
 - `DATABASE_URL` dùng cho process host phải khớp credential Compose khi thay `.env`. URL-encode ký tự đặc biệt trong mật khẩu khi dùng URI.
-- Python process không tự nạp `.env`; Compose đọc file để nội suy. Khi chạy worker/replay trên host, thiết lập biến môi trường rõ ràng.
+- Worker/replay và các Python process khác không tự nạp `.env`; Compose đọc file để nội suy. Khi chạy worker/replay trên host, thiết lập biến môi trường rõ ràng. Riêng `kol.pilot` có đọc `YOUTUBE_API_KEY` từ `.env` nếu chưa có biến môi trường process.
 
 ## Dừng và xem lỗi
 
@@ -104,11 +122,13 @@ docker compose stop
 
 ## Bước tiếp theo
 
+Công cụ lấy mẫu đã thu 206 video qua API thật ngày 29/11/2026; xem [pilot YouTube](12-youtube-pilot.md) và [kết quả khảo sát](13-pilot-findings.md). Chạy `python scripts/audit_pilot.py data/raw/youtube-pilot-01` để đối soát dữ liệu đã lưu. Chưa có nhãn được phân xử hoặc taxonomy được xác nhận.
+
 1. Chốt taxonomy và chính sách nhãn với giảng viên; chọn nguồn nội dung bao phủ cây.
 2. Gán nhãn nội dung pilot, khóa taxonomy/version và tách train/dev/test.
 3. Chuyển hợp đồng `/analyze`, profile, dashboard và test sang đường dẫn chủ đề; thay baseline và version model.
 4. Bổ sung metrics, window/watermark, backfill/reconciliation và kiểm thử lỗi.
-5. Đánh giá chất lượng AI và benchmark trước khi mở rộng media.
+5. Kiểm chứng media/audio, tích hợp STT/OCR và text/image encoder/fusion; nối V2 sink/profile, đánh giá chất lượng và benchmark theo `15-multimodal-system.md`.
 
 ## Kiểm chứng local ngày 25/11/2026
 
