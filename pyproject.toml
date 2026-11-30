@@ -24,7 +24,7 @@ dev = ["pytest==8.3.4", "ruff==0.9.1"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-kol = ["static/*.html", "sql/*.sql"]
+kol = ["static/*.html", "sql/*.sql", "taxonomies/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

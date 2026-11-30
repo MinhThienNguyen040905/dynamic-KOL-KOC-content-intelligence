@@ -2,7 +2,15 @@
 
 > Phạm vi AI mới: chỉ phân loại chủ đề theo cây. Giữ hạ tầng và Served AI; kết quả mục tiêu là đường dẫn node/taxonomy version và profile chủ đề. Prototype hiện còn logic bình luận/sentiment của hướng cũ, chưa được chuyển đổi. Comment và engagement không phải dữ liệu bắt buộc cho classifier. Xem [thiết kế mới](05-ai-design.md).
 
-> Bộ khung local đã hiện thực luồng Kafka/Spark → AI service → database/API. Profile hiện tổng hợp khi truy vấn từ các bản ghi canonical; stateful window/watermark, collector thật và model nghiên cứu chưa triển khai. Xem [trạng thái và cách chạy](09-development.md).
+> Bộ khung local đã hiện thực luồng V1 Kafka/Spark → AI service → database/API và collector pilot metadata YouTube riêng. Profile V1 tổng hợp lúc truy vấn; stateful window/watermark và model nghiên cứu chưa triển khai. V2 đã có schema/preparation/validation API, chưa nối streaming sink. Xem [trạng thái](09-development.md).
+
+## Kiến trúc mục tiêu cập nhật 29/11/2026
+
+[Thiết kế đa phương thức](15-multimodal-system.md) là căn cứ đầu vào hiện hành: YouTube/TikTok video; Facebook/Instagram post nhiều ảnh/video. Một bài gốc là một đơn vị. Video dùng transcript từ STT ngoài và thumbnail, không dùng chuỗi frame. Ảnh bài viết dùng đặc trưng ảnh và có thể OCR. Text encoder/image encoder/fusion phục vụ cùng classifier cây.
+
+Luồng mục tiêu: collector → Kafka/Spark → lưu raw/media → worker STT/OCR riêng → ghép artifact theo revision → chuẩn bị text/ảnh với modality mask → classifier → kiểm tra cây/version → canonical DB → profile. Các worker media không chặn từng dòng Spark. Lỗi vận hành, trạng thái artifact và trạng thái phân loại được lưu riêng.
+
+`ContentRecord` V2 chưa phải envelope Kafka: khi tích hợp phải bổ sung run/mode/ingestion time và chọn version/topic/checkpoint phù hợp. V1 hiện vẫn sử dụng hợp đồng bên dưới. Tài liệu 15 có sơ đồ đầy đủ và bảng phần đã/chưa triển khai.
 
 ## Tổng quan
 
@@ -10,7 +18,7 @@
 flowchart LR
     AF[Airflow: lịch / retry / kiểm tra hoàn tất] -.-> R
     AF -.-> C
-    Y[YouTube API] --> C[Collector]
+    Y[Nguồn có adapter đã kiểm chứng] --> C[Collector]
     R[Replay dữ liệu đã lưu] --> K[Kafka: raw events]
     C --> K
     K --> S[Spark: chuẩn hóa và loại trùng]
@@ -36,9 +44,10 @@ flowchart LR
 | Collector | Poll dữ liệu, phân trang, lưu tiến độ, backoff khi lỗi/quota, xuất sự kiện có version |
 | Kafka | Đệm tải, giữ sự kiện để replay và tách tốc độ thu thập khỏi tốc độ inference |
 | Spark chuẩn hóa | Kiểm tra schema, chuẩn hóa, loại trùng, lưu dữ liệu, tạo yêu cầu AI |
-| Inference worker/service | Batch khi phù hợp, timeout/retry, xác thực output, xuất kết quả có version |
+| Media worker mục tiêu | Audio → STT, ảnh → OCR, lưu URI/checksum/provenance và trạng thái; chưa triển khai provider |
+| Inference worker/service | Text/image encoder và fusion theo thiết kế V2; timeout/retry và output có version; worker đang chạy vẫn dùng rules-v1 |
 | Spark profile | Tổng hợp theo KOL/thời gian, cập nhật kết quả và kiểm soát trùng |
-| PostgreSQL | Lưu nội dung, tuple AI, snapshot tương tác và dữ liệu phục vụ dashboard |
+| PostgreSQL | V1 còn tuple AI/snapshot; mục tiêu V2 lưu content/media/artifact và đường dẫn cây canonical |
 | Storage | Giữ raw/normalized data và dữ liệu thực nghiệm; bắt đầu bằng file Parquet/JSONL |
 | API/dashboard | Truy vấn profile, thay đổi theo thời gian, trạng thái xử lý và dẫn chứng |
 

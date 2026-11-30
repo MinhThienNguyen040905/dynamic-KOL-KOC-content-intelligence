@@ -2,11 +2,15 @@
 
 ## Đơn vị dữ liệu và nhãn
 
-Theo phạm vi giảng viên giới hạn, tập nhãn phục vụ **phân loại chủ đề dạng cây**. Đơn vị dự kiến là một bài đăng/video. Bình luận và engagement không phải điều kiện bắt buộc của dataset phân loại chủ đề.
+Theo phạm vi giảng viên giới hạn, tập nhãn phục vụ **phân loại chủ đề dạng cây**. Theo cập nhật nhóm ngày 29/11/2026, đơn vị là một bài/video gốc trên YouTube/TikTok/Facebook/Instagram; nhiều ảnh/video trong một bài không tạo thêm đơn vị nhãn. Bình luận và engagement không phải điều kiện bắt buộc.
+
+Video dùng text nguồn, transcript từ STT bên ngoài và một thumbnail; post dùng text cùng ảnh đính kèm và transcript/thumbnail của từng video. Không lấy frame/keyframe. Hợp đồng, trạng thái thiếu, provenance và cách chuẩn bị nằm ở [thiết kế đa phương thức](15-multimodal-system.md).
 
 Giảng viên chưa cung cấp taxonomy. Phải chốt cây, độ sâu, đơn nhãn/đa nhãn và quy tắc nhãn ở node cha trước khi gán nhãn quy mô lớn; xem [taxonomy](11-topic-taxonomy.md).
 
 ## Pilot
+
+Đã chạy [công cụ lấy mẫu YouTube](12-youtube-pilot.md) ngày 29/11/2026: thu 206 video, có content JSONL, manifest và mẫu khảo sát nhãn. [Báo cáo lần 01](13-pilot-findings.md) ghi audit metadata và 36 ca ranh giới. Nguồn cuối cùng, độ phủ cây và nhãn chuẩn vẫn cần xác nhận.
 
 1. Thu thập nội dung từ nguồn có quyền truy cập, khảo sát độ phủ chủ đề và dữ liệu thiếu.
 2. Lấy khoảng 200 nội dung để xây/điều chỉnh định nghĩa nhãn và ví dụ ranh giới.
@@ -22,12 +26,13 @@ Mốc 200 là khảo sát, chưa chứng minh đủ dữ liệu để train. Kh�
 | --- | --- |
 | Creator/account | ID KOL, nền tảng, ID tài khoản nguồn và liên kết ánh xạ đã xác nhận |
 | Content | ID nguồn, loại nội dung, tiêu đề/caption/text/mô tả, URL, thời gian và input version |
-| Media tùy chọn | Storage URI, loại media, transcript/OCR, provenance và version công cụ trích xuất |
+| Media theo loại bài | Media ID, thứ tự, image/video, attachment/thumbnail, parent video, source/storage URI, checksum và availability |
+| Extraction | Media ID, transcript/OCR, provider/model version, checksum nguồn, ngôn ngữ, trạng thái và lý do lỗi/thiếu |
 | Topic label | Content ID/version, taxonomy version, đường dẫn node ID, annotator, trạng thái và kết quả phân xử |
 | Analysis | Input/model/taxonomy version, đường dẫn dự đoán, trạng thái, thời gian xử lý |
 | Engagement tùy chọn | Snapshot theo nền tảng và thời điểm quan sát; tách khỏi nhãn AI |
 
-Giữ text nguồn và text chuẩn hóa ở các trường riêng. Metadata API không đồng nghĩa có file video hoặc transcript; xác minh nguồn media riêng. Schema runtime hiện còn dành cho prototype YouTube và phải được chuyển đổi có version khi triển khai thiết kế mục tiêu.
+Giữ text nguồn và text chuẩn hóa riêng; đoạn transcript/OCR phải gắn đúng media. Metadata API không đồng nghĩa có file video/audio/transcript; xác minh nguồn media riêng. Schema V2 đã có trong code và fixture, nhưng streaming/database V1 vẫn dành cho prototype cũ. Sidecar V2 của collector YouTube mới chỉ chứa reference, không phải media đã tải.
 
 ## Quy tắc gán nhãn
 
@@ -45,6 +50,8 @@ Giữ text nguồn và text chuẩn hóa ở các trường riêng. Metadata API
 - Có một phần được hai người gán độc lập; báo agreement ở từng tầng và đường dẫn, kèm phân xử. Ghi rõ nếu thiếu nhân sự.
 - Chia theo content gốc và thời gian; bài đăng lại/cắt từ cùng video phải ở cùng một split.
 - Nếu đa nền tảng, rà soát cross-post để tránh cùng nội dung ở train và test.
+- Ảnh, transcript, thumbnail và video của cùng bài phải ở cùng split. Nhóm cả bản cắt lại/tổng hợp trước chia tập; không chia media thành mẫu độc lập.
+- Giữ danh sách modality khả dụng và nguồn được annotator xem. Phân biệt ground truth theo nội dung đầy đủ với nhãn chỉ suy được từ metadata, tránh đánh giá model thiếu input bằng một đáp án không thể quan sát.
 - Tạo creator holdout riêng nếu cần đánh giá sang KOL chưa thấy; không coi temporal split tự chứng minh điều này.
 - Không lựa chọn taxonomy hoặc tinh chỉnh model theo lỗi của test cuối. Nếu taxonomy đổi, version dataset và đánh giá lại theo phiên bản mới.
 - Không ép đủ mọi lớp vào mọi split bằng cách phá quy tắc chống rò rỉ; ghi rõ lớp không có support.

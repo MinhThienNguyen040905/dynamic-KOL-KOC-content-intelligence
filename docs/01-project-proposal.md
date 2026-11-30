@@ -4,7 +4,7 @@
 
 Cập nhật ngày **25/11/2026**, theo thông tin nhóm cung cấp: **AI chỉ phân loại nội dung theo chủ đề dạng cây phân cấp**. Chỉ đạo riêng cho đề tài này thay thế hướng AI rộng hơn đã đề xuất từ tài liệu môn học chung.
 
-Giảng viên chưa cung cấp cây chủ đề. Nhóm chưa chốt danh sách nhãn, số tầng, đơn nhãn/đa nhãn hoặc việc cho phép dừng ở nút cha. Cây trong [tài liệu taxonomy](11-topic-taxonomy.md) chỉ là minh họa để thảo luận.
+Giảng viên chưa cung cấp cây chính thức. Nhóm đã có [thiết kế v0.2](14-topic-taxonomy-v0.2.md), đa nhãn và dừng tại node cha là chính sách đề xuất, chưa được xác nhận. Ngày **29/11/2026**, nhóm thống nhất đầu vào đa nền tảng/đa phương thức theo [thiết kế hệ thống](15-multimodal-system.md); phạm vi AI sản phẩm vẫn chỉ là phân loại chủ đề.
 
 ## Bài toán
 
@@ -19,9 +19,11 @@ Nội dung KOL/KOC thay đổi theo thời gian. Hệ thống thu thập nội d
 
 ## Input và output mục tiêu
 
-- **Đơn vị phân loại dự kiến:** một bài đăng hoặc video, cần xác nhận trước khi gán nhãn.
-- **Input ban đầu:** tiêu đề, mô tả, caption hoặc văn bản bài đăng, kèm ID nội dung và KOL.
-- **Media mở rộng:** OCR, transcript hoặc thông tin ảnh/video nếu cần để xác định chủ đề; chúng hỗ trợ cùng tác vụ phân loại, không mở thêm tác vụ sản phẩm.
+- **Đơn vị phân loại:** một bài đăng hoặc video gốc; bài có nhiều ảnh/video vẫn là một đơn vị.
+- **Nguồn mục tiêu:** YouTube/TikTok cho video; Facebook/Instagram cho bài có text, ảnh/video hoặc carousel. Triển khai nguồn theo khả năng truy cập thực tế.
+- **Input video:** title/description/caption, transcript từ STT bên ngoài và một thumbnail/ảnh bìa đại diện; không lấy chuỗi frame/keyframe.
+- **Input bài viết:** text/caption và các ảnh đính kèm; mỗi video đính kèm bổ sung transcript và thumbnail. OCR hỗ trợ đọc chữ trong ảnh, không thay đặc trưng hình ảnh.
+- **Dữ liệu thiếu:** mỗi media/extraction có trạng thái riêng; model dùng nguồn khả dụng, không bắt mọi nội dung có đủ text/audio/ảnh. ID KOL chỉ để liên kết, không suy nhãn.
 - **Output mỗi nội dung:** đường dẫn chủ đề hợp lệ, trạng thái phân loại, phiên bản taxonomy/model và liên kết nguồn.
 - **Output cấp KOL:** số lượng/tỷ lệ nội dung theo nút của cây và theo thời gian.
 
@@ -32,8 +34,8 @@ Ví dụ minh họa: “Review camera và pin điện thoại” → `Công ngh�
 | Giai đoạn | Phạm vi |
 | --- | --- |
 | Chốt taxonomy và dữ liệu | Đề xuất cây, định nghĩa từng nhãn, xác nhận với giảng viên; khảo sát khoảng 200 nội dung |
-| MVP | Một nguồn dữ liệu khả thi, phân loại chủ đề phân cấp, profile theo cây/thời gian, pipeline streaming và dashboard |
-| Mở rộng có điều kiện | Nhiều nền tảng hoặc bổ sung media để cải thiện cùng bài toán chủ đề |
+| MVP tích hợp đầu tiên | Một nguồn có cả dữ liệu nguồn/media khả thi, text/transcript/thumbnail, classifier phân cấp, profile cây và streaming/dashboard |
+| Hoàn thiện phạm vi nhóm | Adapter bốn nền tảng theo quyền truy cập, bài nhiều ảnh/video, fusion text/ảnh và xử lý thiếu modality; cùng tác vụ chủ đề |
 
 Mốc 200 nội dung và 2–3 kênh pilot là đề xuất khảo sát, không phải cỡ mẫu đủ cho huấn luyện/đánh giá hoặc yêu cầu của môn. Chọn dữ liệu bao phủ các nhánh thay vì mặc định chỉ chọn một lĩnh vực rất hẹp.
 
@@ -52,3 +54,5 @@ Không triển khai ABSA, sentiment, trích xuất thương hiệu/sản phẩm 
 ## Trạng thái triển khai
 
 Hạ tầng Kafka/Spark/PostgreSQL/Airflow đã có. Code `rules-v1` và dashboard hiện còn các trường brand/opinion/sentiment của prototype cũ; chúng không còn đại diện cho yêu cầu mục tiêu. Cần chuyển hợp đồng AI, profile, dashboard và test sang taxonomy đã chốt trước khi coi MVP đáp ứng phạm vi mới.
+
+Code V2 đã có schema bài/media/extraction, hàm chuẩn bị đầu vào, validator kết quả theo cây và fixture đa nền tảng. Collector YouTube mới xuất thêm sidecar thumbnail reference. STT/OCR/encoder/fusion, V2 streaming sink và dashboard chủ đề vẫn chưa triển khai; đây chưa phải MVP đa phương thức hoàn tất.
