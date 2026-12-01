@@ -2,6 +2,8 @@
 
 Đồ án môn **SE363 — Phát triển ứng dụng trên nền tảng dữ liệu lớn**: phân loại nội dung KOL/KOC theo cây chủ đề và cập nhật hồ sơ chủ đề theo thời gian.
 
+**Dành cho chat mới/AI agent:** đọc [AGENTS.md](AGENTS.md) và [ngữ cảnh, tiến độ hiện tại](docs/PROJECT_CONTEXT.md) trước. Bản bàn giao cập nhật 30/11/2026 có phân biệt main V1/V2 với tool crawler bên ngoài và ghi kết quả thử API gán nhãn; các chức năng của tool chưa tự được tích hợp vào runtime main.
+
 **Phạm vi mới ngày 25/11/2026:** theo chỉ đạo riêng của giảng viên mà nhóm xác nhận, AI chỉ phân loại chủ đề dạng cây. Chưa có cây chính thức; xem [bản thảo taxonomy](docs/11-topic-taxonomy.md). ABSA, sentiment và trích xuất thương hiệu như tác vụ riêng đã được bỏ khỏi kế hoạch.
 
 **Đầu vào mục tiêu cập nhật 29/11/2026:** video YouTube/TikTok và bài Facebook/Instagram có chữ, ảnh hoặc video. Video dùng transcript từ model speech-to-text bên ngoài và một thumbnail/ảnh bìa; bài viết dùng text cùng ảnh đính kèm và transcript/thumbnail của từng video. Phân loại cả bài/video gốc vào cây chủ đề, không đếm từng media thành bài riêng. Xem [thiết kế đa phương thức](docs/15-multimodal-system.md).

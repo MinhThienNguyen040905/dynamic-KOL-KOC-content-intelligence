@@ -2,6 +2,8 @@
 
 Bộ tài liệu này chuyển hướng đề tài đã thống nhất thành kế hoạch có thể triển khai và kiểm chứng. Ngày khởi tạo: **25/11/2026**.
 
+**Bắt đầu cho phiên làm việc mới:** đọc [AGENTS.md](../AGENTS.md) và [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md). Context tổng hợp phạm vi, tiến độ đã kiểm chứng đến 30/11/2026, tool crawler/API annotation bên ngoài, giới hạn và bước tiếp theo; các tài liệu thiết kế bên dưới cung cấp chi tiết theo chủ đề.
+
 **Cập nhật phạm vi cùng ngày:** giảng viên giới hạn AI vào phân loại chủ đề theo cây; chưa cung cấp taxonomy. Chỉ đạo riêng này được ưu tiên so với đề xuất AI rộng trong tài liệu chung. Runtime vẫn là prototype cũ; xem [thiết kế AI](05-ai-design.md) và [bản thảo taxonomy](11-topic-taxonomy.md).
 
 ## Thứ tự đọc

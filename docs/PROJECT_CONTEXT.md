@@ -1,0 +1,184 @@
+# Ngữ cảnh và tiến độ dự án cho phiên làm việc mới
+
+**Cập nhật: 30/11/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+
+## 1. Dự án giải quyết việc gì?
+
+Dynamic KOL/KOC Content Intelligence là đồ án **SE363 — Phát triển ứng dụng trên nền tảng dữ liệu lớn**. Hệ thống thu nội dung KOL/KOC, phân loại từng bài/video vào cây chủ đề, rồi tổng hợp phân bố chủ đề theo KOL và thời gian, truy vết được bài nguồn.
+
+Ngày 25/11/2026, nhóm xác nhận giảng viên giới hạn AI vào **phân loại chủ đề phân cấp**. ABSA, sentiment, brand extraction như tác vụ riêng đã bỏ khỏi mục tiêu. Code cũ vẫn còn những chức năng này để giữ prototype hoạt động; không xem chúng là phạm vi nghiệm thu hiện hành.
+
+Đầu vào mục tiêu cập nhật 29/11/2026:
+
+- Video YouTube/TikTok: title/description/caption, transcript từ STT ngoài và một thumbnail/ảnh bìa.
+- Post Facebook/Instagram: text/caption, ảnh đính kèm; từng video đính kèm bổ sung transcript/thumbnail.
+- Một bài gốc là một đơn vị dù có nhiều media. Không phân tích chuỗi frame/keyframe.
+- OCR là nguồn chữ bổ trợ, không thay image encoder. Không bắt mọi bài có đủ modality; phải ghi nguồn thiếu và trạng thái xử lý.
+- Bình luận/engagement không phải đầu vào bắt buộc để phân loại bài. Không dùng danh tính KOL thay cho nội dung để suy nhãn.
+
+## 2. Hai codebase cần phân biệt
+
+| Codebase | Vị trí trên máy hiện tại | Vai trò |
+| --- | --- | --- |
+| Main repo | `D:\Data\Project\dynamic-KOL-KOC-content-intelligence` | Streaming, hợp đồng V1/V2, taxonomy, API/profile/dashboard |
+| Tool crawler | `D:\Data\Project\tool\crawl-data-for-se363` | Thu dữ liệu/media, normalize, xuất tương thích V2 và đề xuất nhãn qua API |
+
+Tool nằm ngoài main repo, không tự được clone/phân phối cùng main. Tại thời điểm triển khai tool, thư mục tool chưa phải Git repository. Credential và dữ liệu local không được lưu trong tài liệu này.
+
+Các tài liệu main nói “chưa có collector TikTok/Facebook/Instagram” mô tả **code tích hợp trong main**. Tool bên ngoài đã có adapter, nhưng chưa nối chúng vào streaming V2 của main. `/v2/capabilities` cũng chỉ phản ánh main.
+
+## 3. Trạng thái main repo
+
+| Phần | Đã có | Chưa có/giới hạn |
+| --- | --- | --- |
+| Hạ tầng | Docker Compose, Kafka, Spark Structured Streaming, PostgreSQL, FastAPI, Airflow | Cấu hình local, chưa benchmark scale/HA |
+| Runtime V1 | Replay → Kafka → Spark → AI request → worker → AI service → result → Spark → PostgreSQL → API/dashboard | AI là luật cố định `rules-v1`, nhãn phẳng/brand/opinion cũ |
+| Lưu trữ V1 | Lịch sử event, current pointer, analysis theo model; idempotent DB sink, raw archive Parquet, checkpoint | Profile tổng hợp lúc query; chưa materialized aggregate/window/watermark nghiên cứu |
+| Airflow | DAG `kol_replay_pipeline`: validate, publish, sensor hoàn tất, summary | Replay V1; chưa media workflow/training/collector trực tiếp |
+| Hợp đồng V2 | Content/media/extraction, prepare text/ảnh khả dụng, input hash/version, taxonomy/path validation | Không download/STT/OCR/embedding/fusion/inference V2 |
+| API V2 | `/v2/capabilities`, `/v2/taxonomy`, `/v2/prepare`, `/v2/validate-analysis` trên API và AI service | Validate không lưu DB, không dự đoán nhãn và không cập nhật profile |
+| Tích hợp V2 | CLI/HTTP kiểm tra hợp đồng, fixture 6 bài đa nền tảng | Chưa V2 Kafka envelope/sink/profile/dashboard |
+| Model/dataset | Kế hoạch đánh giá, cây draft, pilot metadata | Chưa dataset nhãn chuẩn/split khóa, chưa huấn luyện model thật, chưa có điểm F1 |
+
+`ContentRecord` V2 chưa phải envelope Kafka hoàn chỉnh: còn cần run/mode/ingested time cùng topic/checkpoint phù hợp khi tích hợp. Reader `kol.replay` chủ động từ chối V2.
+
+## 4. Taxonomy và dữ liệu đã có
+
+Taxonomy hiện hành để thử cấu trúc là `kol-content-topics`, version **`draft-0.2`**:
+
+- 16 lĩnh vực cấp 1; 279 node chủ đề, 196 lá; tối đa 4 tầng. Có 280 node nếu tính root kỹ thuật.
+- Chưa được giảng viên duyệt. Đa nhãn và cho dừng tại cha là chính sách đề xuất.
+- File gốc `data/taxonomies/kol-topics-draft-v0.2.json`; mirror đóng gói ở `src/kol/taxonomies/kol-topics-draft-v0.2.json`. Test kiểm tra hai file giống nhau.
+- Không tự coi đủ dữ liệu cho mọi lá; có thể chọn phạm vi thực nghiệm hẹp hơn với version/chính sách riêng đã xác định.
+
+Pilot main ngày 29/11/2026 có **206 video metadata** từ Vật Vờ Studio, Call Me Duy và Khoai Lang Thang, tại `data/raw/youtube-pilot-01/` trên máy hiện tại (gitignore). Đã audit, khảo sát 36 ca ranh giới; annotations vẫn unlabeled, chưa ground truth. Có 59 video không có mô tả. Không gán nhãn theo tên kênh; chú ý footer lặp và video tổng hợp/cắt lại gây rò rỉ split.
+
+`data/raw/youtube-v2-check-01/` của main là thử sidecar video/thumbnail reference, không phải media đã tải hoặc STT thật. Fixture V2 trong `data/samples/` là dữ liệu tổng hợp, không dùng chứng minh chất lượng classifier.
+
+## 5. Tool crawler: luồng và trạng thái
+
+Luồng hiện được thống nhất là **các lệnh riêng**, không gán nhãn tự động khi cào:
+
+```text
+crawl/collect → normalize → export-project → annotate
+             → người duyệt → tạo dataset/split → train/evaluate (chưa triển khai)
+```
+
+| Lệnh | Chức năng |
+| --- | --- |
+| `crawl` / `collect` | Thu metadata, tùy chọn tải media; discovery kênh/profile và resume theo tool |
+| `normalize` | Ghép content với artifact STT/OCR bên ngoài theo media ID/checksum; chưa có artifact thì extractions rỗng |
+| `export-project` | Chạy validator thật của main, tạo `multimodal.jsonl`, `quarantine.jsonl`, `provenance.jsonl`, `report.json` |
+| `annotate` | Gọi API Claude Messages-compatible để đề xuất nhãn; có dry-run, limit, request cap, retry, cache/resume, ảnh local checksum |
+
+Không có STT/OCR thật được tự chạy bởi các lệnh này. `annotate` không gửi audio/video bytes; nó dùng text/transcript/OCR đã chuẩn bị và ảnh local khi bật `--include-images`.
+
+Raw của tool rộng hơn schema main: cho phép creator/time null, collection warnings, audio/audio_track và metadata Drive. Adapter export xử lý như sau:
+
+- Thiếu `creator_id`/`published_at` bắt buộc: quarantine, không điền giả.
+- Warnings, Drive fields, audio tracks giữ trong provenance; bỏ các trường không được main nhận khỏi request tương thích.
+- Transcript gắn audio track giữ trong provenance; không tự đổi media ID/checksum sang video.
+- Media Drive chưa resolve chuyển pending trong bản export. Không tự tải Drive; muốn dùng ảnh cần materialize và kiểm tra checksum/URI.
+- Nhiều provider/model cùng media/kind: cần policy chọn đúng một kết quả hiện hành.
+- Có storage URI prefix mapping; mapping không tự mount Docker hoặc chứng minh file đọc được.
+
+Đã thử export 22 bản ghi qua các batch local/cache: 14 được nhận, 8 Facebook thiếu creator/time vào quarantine. Đây là số bản ghi qua batch, có thể trùng nội dung; không phải 14 content duy nhất hay dataset đa phương thức hoàn chỉnh. Bundle local: `data/exports/project-v2-check-1b26cf02/` trong tool. Mẫu CLI: `data/exports/cli-project-v2-check-01/multimodal.jsonl`.
+
+Tài liệu chi tiết **trong tool**: `README.md`, `docs/advanced.md`, `docs/project-integration.md`, `docs/claude-annotation.md`, `docs/google-drive.md`. Module mới liên quan: `se363_crawler/project_export.py`, `se363_crawler/annotation.py`, `se363_crawler/cli.py`.
+
+## 6. API gán nhãn đã kiểm chứng
+
+Người dùng có key từ shop, đã tự điền trong `.env.claude` **của tool**. Key không được ghi ở main/context. Tool không cần Claude Code, VS Code extension, OpenClaw hoặc thay đổi hệ thống.
+
+Cấu hình gateway đã thử thành công ngày 30/11/2026:
+
+```dotenv
+ANTHROPIC_BASE_URL=https://1gw.gwai.cloud
+ANNOTATION_MODEL=claude-sonnet-4-6
+ANTHROPIC_AUTH_MODE=x-api-key
+ANTHROPIC_USER_AGENT=curl/8.7.1
+ANTHROPIC_API_VERSION=2023-06-01
+```
+
+Endpoint `POST /v1/messages`. Key có thể vẫn nằm ở `ANTHROPIC_AUTH_TOKEN`; khi chọn rõ x-api-key, tool dùng API_KEY trước rồi fallback AUTH_TOKEN để đặt header x-api-key. Không in key hoặc đọc toàn bộ file credential khi kiểm tra. Biến môi trường process có thể override file local.
+
+Cấu hình trước đó Bearer + `claude-sonnet-5-5` gặp HTTP 403. Đã đổi đồng thời auth, User-Agent và model theo hướng dẫn shop; chưa tách thử từng biến nên không quy nguyên nhân 403 cho riêng yếu tố nào. Tên model gateway báo không tự chứng minh backend thực tế.
+
+Hai request thật đã thành công, mỗi phép thử giới hạn 1 request và không retry:
+
+1. Text nhỏ trả “OK”; gateway báo 47 input tokens, 5 output tokens.
+2. Gửi text + thumbnail của một mẫu YouTube, tạo 1 proposal, 0 lỗi; qua validator V2. Model trả `health → health.general_health`, khai báo `used_modalities=[text]` dù đã gửi ảnh. Đây chưa phải nhãn được người duyệt xác nhận.
+
+Artifact phép thử thứ hai trong tool: `data/annotations/claude-gateway-fixed-20261130-115614/`. `proposals.jsonl` chứa nhãn đề xuất; `manifest.json` ghi 14.196 input tokens và 396 output tokens do gateway báo. Prompt hiện gửi toàn bộ cây nên cần khảo sát chi phí trước khi mở rộng; chưa có giá tiền được xác minh.
+
+Proposal có `label_origin=llm_proposal`, `review_status=pending`, input/model/taxonomy/prompt version, bằng chứng và modality. Validator xác nhận cấu trúc/tham chiếu, không xác nhận nhãn đúng hoặc model sử dụng ảnh hiệu quả. Chưa chạy gán nhãn hàng loạt, duyệt nhãn, tạo training set hoặc train model trong phiên này.
+
+## 7. Bản đồ code main
+
+| File/module | Vai trò |
+| --- | --- |
+| `models.py`, `replay.py`, `broker.py` | Event V1, fingerprint, producer/replay |
+| `streaming.py`, `worker.py`, `ai.py` | Hai query Spark V1, retry/DLQ, baseline luật |
+| `db.py`, `sql/001_initial.sql`, `profiles.py`, `api.py` | Migration/lưu V1, current event, profile/API |
+| `static/index.html` | Dashboard V1, còn brand/opinion |
+| `multimodal.py`, `taxonomy.py`, `contracts_api.py` | Schema/preparation/validation V2, cây đóng gói |
+| `pilot.py`, `collector_adapters.py` | Pilot YouTube metadata và sidecar reference |
+| `orchestration.py`, `airflow/dags/kol_replay_pipeline.py` | Workflow replay/sensor V1 |
+
+Đường dẫn module trong bảng là tương đối với `src/kol/`, trừ `airflow/`.
+
+## 8. Kiểm chứng và cách chạy
+
+Các kết quả dưới đây là lần kiểm tra đã quan sát trước bản bàn giao, **không phải vừa chạy lại trong lượt chỉ sửa tài liệu này**:
+
+| Phạm vi | Kết quả gần nhất |
+| --- | --- |
+| Main repo, 30/11/2026 | 45 pytest passed, 3 PostgreSQL tests skipped vì không bật RUN_DB_TESTS; Ruff lint/format đạt |
+| Tool, 30/11/2026 | 81 unittest đạt khi bật SE363_PROJECT_ROOT; Ruff kiểm tra import/cú pháp các file thay đổi đạt |
+| Main Docker/Airflow | Có minh chứng chạy từ 25/11 trong docs 09/10; chưa chạy lại toàn stack trong các lượt cập nhật tool |
+| Chất lượng AI/hiệu năng đa phương thức | Chưa có đánh giá F1, benchmark hoặc ablation |
+
+Main repo, PowerShell:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\ruff.exe check .
+.\.venv\Scripts\ruff.exe format --check .
+```
+
+Tool, PowerShell, chạy từ thư mục tool:
+
+```powershell
+$env:SE363_PROJECT_ROOT = 'D:\Data\Project\dynamic-KOL-KOC-content-intelligence'
+.\.venv-win\Scripts\python.exe -m unittest discover -s tests -v
+Remove-Item Env:SE363_PROJECT_ROOT
+```
+
+Test tích hợp validator skip nếu không đặt biến. Chỉ bật `RUN_DB_TESTS=1` hoặc chạy `scripts/smoke.py` khi PostgreSQL/stack đã sẵn sàng; xem docs 09. Khởi động main bằng `docker compose up -d --build`, replay V1 bằng `docker compose run --rm replay`; dashboard/API tại localhost:8000, AI 8001, Airflow 8080. Không tự khởi động stack/cào hàng loạt/gọi API chỉ để đọc hiểu dự án.
+
+## 9. Bước tiếp theo và quyết định còn mở
+
+Đây là thứ tự đề xuất, **không phải lệnh chạy ngay hoặc ủy quyền gọi API hàng loạt**:
+
+1. Chốt phạm vi taxonomy/codebook và chính sách đa nhãn/node cha với nhóm/giảng viên; chọn các nhánh đủ dữ liệu cho thực nghiệm đầu tiên.
+2. Thu nhiều creator mỗi miền, audit độ phủ/media/metadata, bổ sung cơ chế xử lý Facebook thiếu thông tin. Danh sách creator đã được gợi ý trong chat, chưa có bằng chứng đã cào hàng loạt từ danh sách đó.
+3. Nối STT/OCR thật và provenance audio/video; thống nhất schema main/tool cho audio tracks, metadata thiếu và storage. Giữ đúng ranh giới một bài gốc.
+4. Gán nhãn thử nhỏ bằng API, người kiểm tra mẫu ngẫu nhiên/ca khó, đo lỗi và chi phí trước khi mở rộng. Chưa dùng confidence do model tự khai báo như xác suất đã hiệu chuẩn.
+5. Quản lý nhãn đã duyệt riêng; nhóm cross-post/cắt lại/tổng hợp, khóa train/dev/test và test có người phân xử; có creator holdout khi đánh giá sang creator mới.
+6. Huấn luyện baseline text/transcript, sau đó image/fusion và classifier cây; ablation cùng split/test. Không suy đủ dữ liệu từ tổng số video hoặc thành công API.
+7. Tích hợp media worker, envelope/sink V2 canonical, API/profile/dashboard/Airflow với version/idempotency; đo tải, dữ liệu muộn và phục hồi.
+
+Còn mở: cây chính thức, chính sách nhãn được duyệt, nguồn truy cập media từng nền tảng, STT/OCR provider, backbone/loss/fusion, quy mô dataset, nhân sự/tài nguyên và ngưỡng nghiệm thu AI/hệ thống. Không tự biến các mốc đề xuất thành yêu cầu của giảng viên.
+
+## 10. Tài liệu đọc tiếp và prompt bàn giao
+
+- [Phạm vi](01-project-proposal.md), [yêu cầu](02-requirements.md), [kiến trúc](03-architecture.md).
+- [Dữ liệu](04-data-plan.md), [thiết kế AI](05-ai-design.md), [đánh giá](06-evaluation-plan.md).
+- [Roadmap](07-roadmap.md), [quyết định](08-decisions-and-risks.md), [vận hành](09-development.md), [Airflow](10-airflow.md).
+- [Pilot](12-youtube-pilot.md), [khảo sát](13-pilot-findings.md), [taxonomy v0.2](14-topic-taxonomy-v0.2.md), [V2 đa phương thức](15-multimodal-system.md).
+
+Prompt dùng cho chat/agent mới:
+
+> Đọc AGENTS.md và docs/PROJECT_CONTEXT.md trước. Đối chiếu code/artifact liên quan để xác nhận trạng thái hiện tại, phân biệt main repo với tool crawler bên ngoài và V1 với V2. Sau đó thực hiện yêu cầu sau: [ghi công việc cụ thể]. Không giả định các bước đề xuất trong context đã được triển khai hoặc được phép chạy ngay.
+
+Khi cập nhật bản bàn giao: đổi ngày, ghi rõ bằng chứng mới và việc còn lại; không chép key hoặc nội dung nhạy cảm vào đây.
