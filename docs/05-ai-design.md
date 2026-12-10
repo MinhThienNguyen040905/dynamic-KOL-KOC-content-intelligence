@@ -2,6 +2,14 @@
 
 ## Phạm vi hiện hành
 
+**Quyết định 10/12/2026:** dùng Served AI qua Ollama; đã có service/client V2 độc lập,
+baseline `llama3.2:3b` chạy local cho text/transcript/OCR. Xem
+[thiết lập và giới hạn](16-ollama-served-ai.md). Phương án encoder/fusion bên dưới là
+thiết kế nghiên cứu trước quyết định này; chưa triển khai. Hướng hiện tại dùng LLM
+inference, chưa fine-tune, chưa vision và chưa nối sink/profile streaming V2.
+Các mô tả “chưa có classifier/inference V2” bên dưới là mốc 29/11 cho code lúc đó;
+service Ollama mới không đồng nghĩa đã hoàn tất classifier đa phương thức.
+
 AI chỉ phân loại chủ đề theo cây, theo giới hạn giảng viên mà nhóm xác nhận ngày **25/11/2026**. ABSA, sentiment và trích xuất thương hiệu như tác vụ riêng đã được bỏ khỏi kế hoạch.
 
 Taxonomy hiện có bản thiết kế `draft-0.2` (16 lĩnh vực, tối đa 4 tầng), chưa được giảng viên xác nhận. Đa nhãn và dừng tại node cha là chính sách đề xuất. Ngày **29/11/2026**, nhóm thống nhất đầu vào đa nền tảng/đa phương thức; xem [thiết kế và hợp đồng V2](15-multimodal-system.md). V2 đã có preparation/validation trong code, chưa có classifier thật hoặc sink streaming.
@@ -73,4 +81,4 @@ Tách số nội dung đã phân loại, chưa xử lý, thiếu thông tin và 
 
 ## Khoảng cách với prototype
 
-`rules-v1` vẫn là runtime V1 với nhãn phẳng và brand/opinion. Code V2 đã có schema đa nền tảng, media/extraction, deterministic preparation, taxonomy validator, HTTP API và fixture. Không có V2 inference endpoint, STT/OCR provider, embedding/fusion, persistence/profile/dashboard mới. Cần tích hợp các bước này với migration/checkpoint có version sau khi chốt dữ liệu/chính sách; validator không thay đánh giá model.
+`rules-v1` vẫn là runtime V1 với nhãn phẳng và brand/opinion. Code V2 có schema đa nền tảng, media/extraction, deterministic preparation, taxonomy validator, HTTP API và fixture. Từ 10/12 có endpoint inference text tại service Ollama độc lập cổng 8002; chưa có STT/OCR provider, inference ảnh, embedding/fusion tự huấn luyện hoặc persistence/profile/dashboard V2. Cần tích hợp các bước còn lại với migration/checkpoint có version sau khi chốt dữ liệu/chính sách; validator không thay đánh giá model.

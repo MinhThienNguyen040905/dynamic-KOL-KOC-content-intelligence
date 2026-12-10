@@ -1,6 +1,40 @@
 # Ngữ cảnh và tiến độ dự án cho phiên làm việc mới
 
-**Cập nhật: 30/11/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+**Cập nhật: 10/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+
+### Cập nhật Served AI — 10/12/2026
+
+- Người dùng chọn hệ thống gọi AI service qua API; service dùng Ollama, trước mắt chạy
+  trên máy Windows hiện tại (khoảng 16 GB RAM, Intel Iris Xe). Cấu hình baseline CPU
+  `llama3.2:3b`, chỉ text/transcript/OCR. Mục tiêu đa phương thức chưa hoàn tất.
+- Có `src/kol/ollama_service.py`, endpoint `POST /v2/analyze`, `/health`, `/ready`,
+  capabilities riêng; client HTTP/CLI `kol.inference_client`, fixture text tổng hợp,
+  scripts khởi động và [hướng dẫn vận hành](16-ollama-served-ai.md).
+- Service mới ở cổng **8002**, Ollama **11434**. Model digest/prompt/policy/tham số
+  nằm trong version kết quả; kiểm tra input version, đường dẫn và modalities. Ảnh
+  không được gửi tới model và được báo omitted; không có text thì abstain. Output
+  model chưa được người duyệt xác nhận, không phải ground truth.
+- API/service V1 cũ vẫn giữ nguyên. Chưa nối worker/Kafka/sink/profile V2; **không đổi
+  `AI_SERVICE_URL` của worker V1 sang service mới**, không gửi V2 vào replay V1.
+- Kiểm chứng local: **69 pytest passed, 3 PostgreSQL tests skipped**, Ruff check/format đạt.
+  Trong đó 24 test mới dùng mock HTTP cho client/service/backend, lỗi model, timeout,
+  thiếu modality, giới hạn input/context và version. Runtime yêu cầu Ollama 0.40.21+
+  để dùng `truncate=false`, `shift=false`; context mặc định 8K nhằm giảm RAM.
+- Đã cài Ollama 0.40.21 CPU portable dưới `.local/ollama/`, model dưới
+  `.local/ollama-models/` (gitignore). Service chạy background local; logs ở
+  `.local/logs/`. Không tự chạy lại sau reboot; dùng scripts trong docs 16.
+- Lượt thật đầu tiên: client → service → Ollama → validator thành công sau **136,4 giây**
+  ở context 32K, nhưng **gán sai** bài mẫu tẩy trang sang nhánh điện thoại Android.
+  Artifact `data/experiments/ollama-local-smoke-20261210.jsonl` là synthetic/pending,
+  không dùng làm ground truth hoặc minh chứng chất lượng. Mặc định sau đó giảm xuống
+  context 8K và tắt truncation. Lượt cuối cấu hình 8K cũng trả HTTP 200 sau **130,62 giây**,
+  giữ cùng nhãn sai; log runner ghi 5.694 prompt tokens, `truncated=0`. Artifact cuối:
+  `data/experiments/ollama-local-smoke-8k-20261210.jsonl`; report hai lượt ở
+  `data/experiments/ollama-local-smoke-report-20261210.json`. `/ready` đạt sau kiểm tra.
+- Còn lại: đánh giá tiếng Việt/phân cấp và text ablation trên nhãn đã duyệt; xử lý ảnh,
+  transcript dài/STT/OCR, V2 envelope/worker/sink/profile/dashboard và benchmark CPU.
+
+Các mốc tool/pilot và kiểm chứng 25–30/11 bên dưới được giữ nguyên theo ngày ghi nhận.
 
 ## 1. Dự án giải quyết việc gì?
 
@@ -35,10 +69,11 @@ Các tài liệu main nói “chưa có collector TikTok/Facebook/Instagram” m
 | Runtime V1 | Replay → Kafka → Spark → AI request → worker → AI service → result → Spark → PostgreSQL → API/dashboard | AI là luật cố định `rules-v1`, nhãn phẳng/brand/opinion cũ |
 | Lưu trữ V1 | Lịch sử event, current pointer, analysis theo model; idempotent DB sink, raw archive Parquet, checkpoint | Profile tổng hợp lúc query; chưa materialized aggregate/window/watermark nghiên cứu |
 | Airflow | DAG `kol_replay_pipeline`: validate, publish, sensor hoàn tất, summary | Replay V1; chưa media workflow/training/collector trực tiếp |
-| Hợp đồng V2 | Content/media/extraction, prepare text/ảnh khả dụng, input hash/version, taxonomy/path validation | Không download/STT/OCR/embedding/fusion/inference V2 |
+| Hợp đồng V2 | Content/media/extraction, prepare text/ảnh khả dụng, input hash/version, taxonomy/path validation | Không download/STT/OCR/embedding/fusion; inference text ở service Ollama riêng |
 | API V2 | `/v2/capabilities`, `/v2/taxonomy`, `/v2/prepare`, `/v2/validate-analysis` trên API và AI service | Validate không lưu DB, không dự đoán nhãn và không cập nhật profile |
+| Served AI Ollama | Service/client HTTP V2 riêng cổng 8002, `llama3.2:3b` text baseline | Chưa vision, dataset đánh giá hoặc kết nối Kafka/sink/profile V2 |
 | Tích hợp V2 | CLI/HTTP kiểm tra hợp đồng, fixture 6 bài đa nền tảng | Chưa V2 Kafka envelope/sink/profile/dashboard |
-| Model/dataset | Kế hoạch đánh giá, cây draft, pilot metadata | Chưa dataset nhãn chuẩn/split khóa, chưa huấn luyện model thật, chưa có điểm F1 |
+| Model/dataset | Kế hoạch đánh giá, cây draft, pilot metadata; adapter inference Ollama pretrained text | Chưa dataset nhãn chuẩn/split khóa, chưa huấn luyện/fine-tune hoặc điểm F1 |
 
 `ContentRecord` V2 chưa phải envelope Kafka hoàn chỉnh: còn cần run/mode/ingested time cùng topic/checkpoint phù hợp khi tích hợp. Reader `kol.replay` chủ động từ chối V2.
 
@@ -122,6 +157,7 @@ Proposal có `label_origin=llm_proposal`, `review_status=pending`, input/model/t
 | `db.py`, `sql/001_initial.sql`, `profiles.py`, `api.py` | Migration/lưu V1, current event, profile/API |
 | `static/index.html` | Dashboard V1, còn brand/opinion |
 | `multimodal.py`, `taxonomy.py`, `contracts_api.py` | Schema/preparation/validation V2, cây đóng gói |
+| `ollama_service.py`, `inference_client.py` | Served AI V2 qua HTTP/Ollama text, chưa lưu DB/publish Kafka |
 | `pilot.py`, `collector_adapters.py` | Pilot YouTube metadata và sidecar reference |
 | `orchestration.py`, `airflow/dags/kol_replay_pipeline.py` | Workflow replay/sensor V1 |
 
@@ -176,6 +212,7 @@ Còn mở: cây chính thức, chính sách nhãn được duyệt, nguồn truy
 - [Dữ liệu](04-data-plan.md), [thiết kế AI](05-ai-design.md), [đánh giá](06-evaluation-plan.md).
 - [Roadmap](07-roadmap.md), [quyết định](08-decisions-and-risks.md), [vận hành](09-development.md), [Airflow](10-airflow.md).
 - [Pilot](12-youtube-pilot.md), [khảo sát](13-pilot-findings.md), [taxonomy v0.2](14-topic-taxonomy-v0.2.md), [V2 đa phương thức](15-multimodal-system.md).
+- [Served AI Ollama](16-ollama-served-ai.md): quyết định 10/12, service/client V2, cách chạy CPU local và giới hạn.
 
 Prompt dùng cho chat/agent mới:
 

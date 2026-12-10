@@ -20,7 +20,7 @@
 
 ## Ranh giới code và dữ liệu
 
-- Runtime Kafka/Spark/worker/database/dashboard hiện là V1 `rules-v1`. V2 của repo mới có schema, preparation và validation; chưa có classifier/sink/profile streaming V2.
+- Runtime Kafka/Spark/worker/database/dashboard hiện là V1 `rules-v1`. V2 có schema, preparation/validation và service Ollama text độc lập (10/12/2026); chưa có classifier đa phương thức hoặc sink/profile streaming V2. Xem `docs/16-ollama-served-ai.md`.
 - Tool bên ngoài có collector và API annotation riêng. Thành công bên tool không đồng nghĩa các chức năng đó đã được tích hợp vào repo này.
 - `kol.replay` chỉ nhận V1. Không đưa normalized/export V2 vào topic/checkpoint/sink V1.
 - `content.jsonl` của pilot V1 và `content.jsonl` của tool V2 có schema khác nhau. Kiểm tra nội dung, không nhận diện bằng filename.

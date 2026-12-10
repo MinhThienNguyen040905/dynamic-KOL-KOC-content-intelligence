@@ -1,5 +1,9 @@
 # Thiết lập và vận hành local
 
+**Service AI Ollama độc lập (10/12/2026):** xem [hướng dẫn](16-ollama-served-ai.md).
+Chạy bằng `scripts/start-ollama.ps1` và `scripts/start-ai-service.ps1`, API V2 cổng 8002,
+không cần bật stack dưới đây. Worker/AI V1 cổng 8001 vẫn dùng `rules-v1`.
+
 > **Phạm vi mới:** tài liệu mục tiêu đã chuyển sang phân loại chủ đề dạng cây theo chỉ đạo giảng viên. Runtime và các kết quả kiểm chứng bên dưới vẫn thuộc prototype `rules-v1` trước thay đổi; các trường brand/opinion/sentiment không còn là mục tiêu phát triển. Chưa có classifier phân cấp được triển khai hoặc đánh giá.
 
 > **Cập nhật 29/11/2026:** đầu vào mục tiêu đa phương thức trên YouTube/TikTok/Facebook/Instagram; video dùng STT + thumbnail, post dùng text và ảnh/media đính kèm. Code V2 đã có preparation/validation độc lập V1; chưa có provider STT/OCR, encoder/fusion hoặc V2 streaming sink. Xem [thiết kế và giới hạn](15-multimodal-system.md).

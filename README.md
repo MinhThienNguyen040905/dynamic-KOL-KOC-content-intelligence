@@ -14,6 +14,11 @@ Runtime streaming/dashboard V1 còn nhãn phẳng và brand/opinion; test V1 đ�
 
 ## Chạy nhanh
 
+**Served AI qua Ollama (10/12/2026):** đã bổ sung service V2 độc lập và client HTTP,
+cấu hình `llama3.2:3b` chạy local cho text/transcript/OCR. Xem
+[thiết lập Ollama](docs/16-ollama-served-ai.md). Cổng 8002 dành cho inference V2;
+Kafka/dashboard bên dưới vẫn là V1. Chưa hỗ trợ ảnh hoặc sink/profile streaming V2.
+
 Yêu cầu Docker Desktop chạy Linux containers. Từ thư mục gốc:
 
 ```powershell

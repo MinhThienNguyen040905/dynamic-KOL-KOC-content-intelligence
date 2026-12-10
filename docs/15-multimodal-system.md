@@ -1,5 +1,10 @@
 # Hệ thống phân loại nội dung đa nền tảng, đa phương thức
 
+**Cập nhật 10/12/2026:** đã thêm [service Ollama V2 độc lập](16-ollama-served-ai.md)
+và client HTTP, baseline Llama text local. Các mô tả chưa có inference bên dưới ghi
+trạng thái ngày 29/11; hiện đã có `/v2/analyze` ở service mới cổng 8002, chưa có ảnh,
+STT/OCR provider hoặc V2 streaming/sink/profile. Mục tiêu đa phương thức vẫn chưa hoàn tất.
+
 Cập nhật **29/11/2026** theo phạm vi nhóm đã thống nhất: video YouTube/TikTok; bài Facebook/Instagram có thể có chữ, nhiều ảnh và nhiều video. AI sản phẩm vẫn chỉ **phân loại chủ đề theo cây**. STT/OCR và bộ mã hóa là thành phần chuẩn bị/biểu diễn dữ liệu, không thêm tác vụ sentiment, ABSA hoặc brand extraction.
 
 ## Một nội dung gốc là một đơn vị phân loại
@@ -106,7 +111,7 @@ API/AI service sau khi cập nhật image có các endpoint không cần databas
 | `POST /v2/prepare` | Body `PreparationRequest`; chuẩn bị input và báo modalities thiếu |
 | `POST /v2/validate-analysis` | Body `{request, analysis}`; kiểm tra kết quả khớp input và cây, trả các node đóng góp duy nhất |
 
-`validate-analysis` chỉ kiểm tra hợp đồng, **không chứng minh nhãn đúng**, không chạy inference, không lưu database, không cập nhật profile. Không có endpoint inference V2 hoạt động. Kết quả phải có paths khi `classified`; các trạng thái từ chối không mang paths cuối. `used_modalities` phải tồn tại trong input; path không chứa root kỹ thuật, không node lạ/sai cha, không duplicate hoặc đường dẫn cha dư thừa. Taxonomy draft được dùng kiểm tra cấu trúc, không được xem như đã phê duyệt.
+`validate-analysis` chỉ kiểm tra hợp đồng, **không chứng minh nhãn đúng**, không chạy inference, không lưu database, không cập nhật profile. Từ 10/12 có inference text V2 tại service Ollama riêng cổng 8002; các endpoint chuẩn bị ở API/AI V1 không tự gọi service này. Kết quả phải có paths khi `classified`; các trạng thái từ chối không mang paths cuối. `used_modalities` phải tồn tại trong input; path không chứa root kỹ thuật, không node lạ/sai cha, không duplicate hoặc đường dẫn cha dư thừa. Taxonomy draft được dùng kiểm tra cấu trúc, không được xem như đã phê duyệt.
 
 JSON taxonomy gốc nằm trong `data/taxonomies/`; bản mirror trong `src/kol/taxonomies/` phục vụ wheel/container. Test kiểm tra hai bản giống nhau. Khi sửa cây phải cập nhật cả hai cùng phiên bản.
 
