@@ -1,6 +1,33 @@
 # Ngữ cảnh và tiến độ dự án cho phiên làm việc mới
 
-**Cập nhật: 10/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+**Cập nhật: 11/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+
+### Cập nhật STT Groq — 11/12/2026
+
+- Người dùng chọn **Groq Whisper**. Có `src/kol/stt.py`, adapter multipart
+  `/audio/transcriptions`, mặc định `whisper-large-v3-turbo`, language hint `vi`.
+  Không dùng key annotation hoặc tự sửa cấu hình hệ thống.
+- API `POST /v2/transcribe` trên service AI riêng 8002; CLI `python -m kol.stt` có
+  dry-run, limit mặc định 1 và output V2. `/v2/analyze` không tự gọi STT. Xem
+  [hướng dẫn STT](17-speech-to-text.md), cấu hình mẫu `.env.stt.example`.
+- Đã tạo `.env.stt` local key trống nếu file chưa tồn tại; process env ưu tiên file.
+  Key/config đọc từ nguồn local dành riêng STT, không in key vào log/artifact.
+- Chỉ nhận video ready **MP4/WebM/MPEG local trong STT_MEDIA_ROOT**, checksum đúng,
+  tối đa 24.000.000 byte. Upload nguyên video nên source/upload checksum bằng nhau;
+  không đổi audio ID/hash thành video. Giữ bài gốc, revision/timestamps và media khác.
+- Cache `data/extractions/stt/` theo content/revision/media/hash/provider/model/language/
+  adapter; lock chặn gọi trùng, không tự retry lỗi mạng/429/5xx. Ghép transcript vào
+  request V2 tạo input version mới; không ghi DB/publish Kafka hoặc sửa raw.
+- Kiểm chứng **96 pytest passed, 3 PostgreSQL tests skipped**, Ruff check/format đạt;
+  có 27 test mới mock Groq, multipart/checksum, nhiều media, cache, dry-run CLI,
+  lỗi/không retry, secret không vào artifact và request trùng đồng thời.
+- Đã restart service local 8002 bằng code mới; capabilities báo Groq Whisper,
+  `configured=false` (key trống). HTTP smoke bằng fixture synthetic pending nhận
+  409 như thiết kế; không gọi Groq hoặc tạo transcript. Log service tại
+  `.local/logs/ai-stt.stdout.log` và `.local/logs/ai-stt.stderr.log`.
+- **Chưa gọi Groq thật**, chưa có transcript thật hoặc đánh giá STT. Cần key và video
+  đã tải hợp lệ để kiểm tra thực tế. Chưa tách/chia audio, tải Drive/remote, STT worker
+  Kafka/Airflow hoặc sink/profile V2. Tool crawler bên ngoài không bị sửa.
 
 ### Cập nhật Served AI — 10/12/2026
 
@@ -69,9 +96,10 @@ Các tài liệu main nói “chưa có collector TikTok/Facebook/Instagram” m
 | Runtime V1 | Replay → Kafka → Spark → AI request → worker → AI service → result → Spark → PostgreSQL → API/dashboard | AI là luật cố định `rules-v1`, nhãn phẳng/brand/opinion cũ |
 | Lưu trữ V1 | Lịch sử event, current pointer, analysis theo model; idempotent DB sink, raw archive Parquet, checkpoint | Profile tổng hợp lúc query; chưa materialized aggregate/window/watermark nghiên cứu |
 | Airflow | DAG `kol_replay_pipeline`: validate, publish, sensor hoàn tất, summary | Replay V1; chưa media workflow/training/collector trực tiếp |
-| Hợp đồng V2 | Content/media/extraction, prepare text/ảnh khả dụng, input hash/version, taxonomy/path validation | Không download/STT/OCR/embedding/fusion; inference text ở service Ollama riêng |
+| Hợp đồng V2 | Content/media/extraction, prepare text/ảnh khả dụng, input hash/version, taxonomy/path validation; adapter STT API/CLI riêng | Không download/OCR/embedding/fusion; STT Groq mới kiểm tra bằng mock, chưa worker streaming |
 | API V2 | `/v2/capabilities`, `/v2/taxonomy`, `/v2/prepare`, `/v2/validate-analysis` trên API và AI service | Validate không lưu DB, không dự đoán nhãn và không cập nhật profile |
 | Served AI Ollama | Service/client HTTP V2 riêng cổng 8002, `llama3.2:3b` text baseline | Chưa vision, dataset đánh giá hoặc kết nối Kafka/sink/profile V2 |
+| STT Groq | `/v2/transcribe` và CLI, video local ready ≤24 MB, cache/provenance, ghép request V2 | Chưa gọi API thật, tách/chia audio, downloader hoặc Kafka worker |
 | Tích hợp V2 | CLI/HTTP kiểm tra hợp đồng, fixture 6 bài đa nền tảng | Chưa V2 Kafka envelope/sink/profile/dashboard |
 | Model/dataset | Kế hoạch đánh giá, cây draft, pilot metadata; adapter inference Ollama pretrained text | Chưa dataset nhãn chuẩn/split khóa, chưa huấn luyện/fine-tune hoặc điểm F1 |
 
@@ -158,6 +186,7 @@ Proposal có `label_origin=llm_proposal`, `review_status=pending`, input/model/t
 | `static/index.html` | Dashboard V1, còn brand/opinion |
 | `multimodal.py`, `taxonomy.py`, `contracts_api.py` | Schema/preparation/validation V2, cây đóng gói |
 | `ollama_service.py`, `inference_client.py` | Served AI V2 qua HTTP/Ollama text, chưa lưu DB/publish Kafka |
+| `stt.py` | API/CLI Groq Whisper cho video local, cache/provenance và ghép transcript V2 |
 | `pilot.py`, `collector_adapters.py` | Pilot YouTube metadata và sidecar reference |
 | `orchestration.py`, `airflow/dags/kol_replay_pipeline.py` | Workflow replay/sensor V1 |
 
@@ -213,6 +242,7 @@ Còn mở: cây chính thức, chính sách nhãn được duyệt, nguồn truy
 - [Roadmap](07-roadmap.md), [quyết định](08-decisions-and-risks.md), [vận hành](09-development.md), [Airflow](10-airflow.md).
 - [Pilot](12-youtube-pilot.md), [khảo sát](13-pilot-findings.md), [taxonomy v0.2](14-topic-taxonomy-v0.2.md), [V2 đa phương thức](15-multimodal-system.md).
 - [Served AI Ollama](16-ollama-served-ai.md): quyết định 10/12, service/client V2, cách chạy CPU local và giới hạn.
+- [STT Groq](17-speech-to-text.md): quyết định 11/12, API/CLI, key local, cache và giới hạn video upload.
 
 Prompt dùng cho chat/agent mới:
 

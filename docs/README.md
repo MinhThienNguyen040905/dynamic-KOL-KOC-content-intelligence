@@ -24,6 +24,7 @@ Bộ tài liệu này chuyển hướng đề tài đã thống nhất thành k�
 14. [Thiết kế cây chủ đề mở rộng v0.2](14-topic-taxonomy-v0.2.md) — bản đề xuất hiện tại, kèm JSON taxonomy.
 15. [Thiết kế hệ thống đa nền tảng/đa phương thức](15-multimodal-system.md) — cập nhật đầu vào ngày 29/11/2026, hợp đồng V2 và trạng thái triển khai.
 16. [Served AI với Ollama](16-ollama-served-ai.md) — service/client HTTP V2, Llama text local và giới hạn tích hợp.
+17. [Speech-to-text qua Groq Whisper](17-speech-to-text.md) — API/CLI video local, cache/provenance, cấu hình key và giới hạn.
 
 ## Tài liệu nguồn trong thư mục
 

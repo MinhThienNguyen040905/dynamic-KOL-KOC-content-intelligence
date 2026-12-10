@@ -1,5 +1,9 @@
 # Kiến trúc hệ thống đề xuất
 
+**Cập nhật 11/12/2026:** thêm bước STT HTTP/CLI độc lập qua Groq trước inference,
+trả request V2 có transcript và provenance; xem [STT](17-speech-to-text.md).
+Đây chưa phải media queue/worker Kafka trong sơ đồ mục tiêu bên dưới.
+
 **Cập nhật 10/12/2026:** Served AI có thêm service độc lập `kol.ollama_service` cổng
 8002: client HTTP → `/v2/analyze` → Ollama → validator → response V2. Cấu hình local
 dùng `llama3.2:3b` cho text; chưa xử lý ảnh và chưa nối Kafka/sink/profile V2.

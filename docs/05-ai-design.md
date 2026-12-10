@@ -1,5 +1,9 @@
 # Thiết kế AI: phân loại chủ đề phân cấp, đa phương thức
 
+**Cập nhật 11/12/2026:** có [adapter STT Groq Whisper](17-speech-to-text.md),
+upload video local để bổ sung transcript trước classifier. Chưa kiểm chứng bằng
+request Groq thật, chưa có WER hoặc đánh giá lợi ích transcript trên classifier.
+
 ## Phạm vi hiện hành
 
 **Quyết định 10/12/2026:** dùng Served AI qua Ollama; đã có service/client V2 độc lập,

@@ -1,5 +1,7 @@
 .git
 .env
+.env.stt
+.env.stt.local
 .venv
 .local
 **/__pycache__
@@ -8,6 +10,7 @@
 docs
 data/raw
 data/normalized
+data/extractions
 data/checkpoints
 *.egg-info
 

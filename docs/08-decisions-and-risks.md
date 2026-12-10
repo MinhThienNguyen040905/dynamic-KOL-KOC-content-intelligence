@@ -25,6 +25,7 @@ Cập nhật phạm vi ngày **25/11/2026**, theo thông tin mới từ nhóm v�
 | D-17 | Text/image encoder + fusion + classifier cây, OCR bổ trợ | Kiến trúc ứng viên, chưa chốt backbone/loss/fusion | So sánh từng modality trên cùng test, có xử lý thiếu nguồn |
 | D-18 | Hợp đồng V2 song song prototype V1 | Schema/preparation/validation và YouTube sidecar đã có | Chưa có V2 inference/streaming sink/profile; giữ V1 để tránh phá dữ liệu/checkpoint |
 | D-19 | Served AI qua Ollama theo yêu cầu người dùng 10/12/2026 | Service/client HTTP V2 riêng; Llama 3.2 3B text chạy CPU local | Xem docs 16; chưa vision, fine-tune/đánh giá hoặc tích hợp sink/profile streaming V2; thay phương án tự xây encoder/fusion cho baseline hiện tại |
+| D-20 | STT qua Groq Whisper theo lựa chọn người dùng 11/12/2026 | Có API/CLI video local ready, cache/provenance và ghép transcript V2; kiểm tra mock | Xem docs 17; chưa gọi Groq thật, chưa tách/chia audio hoặc STT worker Kafka; không tự chạy STT khi gọi classifier |
 
 ## Rủi ro
 

@@ -2,7 +2,8 @@ param(
     [string]$OllamaUrl = 'http://127.0.0.1:11434',
     [string]$Model = 'llama3.2:3b',
     [string]$BindAddress = '127.0.0.1',
-    [int]$Port = 8002
+    [int]$Port = 8002,
+    [string]$SttEnvFile = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -15,6 +16,7 @@ if (-not (Test-Path -LiteralPath $pythonPath)) {
 # Only this process and its child inherit these values; no system settings are changed.
 $env:OLLAMA_BASE_URL = $OllamaUrl
 $env:OLLAMA_MODEL = $Model
+if ($SttEnvFile) { $env:STT_ENV_FILE = (Resolve-Path -LiteralPath $SttEnvFile).Path }
 Push-Location $projectRoot
 try {
     & $pythonPath -m uvicorn kol.ollama_service:create_app --factory --host $BindAddress --port $Port

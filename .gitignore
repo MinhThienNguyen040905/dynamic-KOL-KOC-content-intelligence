@@ -1,4 +1,6 @@
 .env
+.env.stt
+.env.stt.local
 .venv/
 .local/
 __pycache__/
@@ -14,5 +16,6 @@ data/raw/
 data/normalized/
 data/checkpoints/
 data/experiments/
+data/extractions/
 !data/**/.gitkeep
 

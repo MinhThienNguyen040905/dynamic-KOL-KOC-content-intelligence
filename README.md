@@ -14,6 +14,11 @@ Runtime streaming/dashboard V1 còn nhãn phẳng và brand/opinion; test V1 đ�
 
 ## Chạy nhanh
 
+**STT Groq Whisper (11/12/2026):** có `/v2/transcribe` trên service AI cổng 8002 và
+CLI để upload video local, cache và ghép transcript vào request V2. Điền key trong
+`.env.stt`; xem [hướng dẫn STT](docs/17-speech-to-text.md). Chưa gọi Groq thật hoặc
+nối media worker vào Kafka; giới hạn video trực tiếp 24 MB, chưa tách/chia audio.
+
 **Served AI qua Ollama (10/12/2026):** đã bổ sung service V2 độc lập và client HTTP,
 cấu hình `llama3.2:3b` chạy local cho text/transcript/OCR. Xem
 [thiết lập Ollama](docs/16-ollama-served-ai.md). Cổng 8002 dành cho inference V2;

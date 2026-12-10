@@ -1,5 +1,11 @@
 # Hệ thống phân loại nội dung đa nền tảng, đa phương thức
 
+**Cập nhật 11/12/2026:** có [adapter STT Groq](17-speech-to-text.md) tại service AI
+cổng 8002 và CLI cho video local ready, upload trực tiếp tối đa 24 MB, cache/provenance
+và ghép transcript V2. Đã kiểm tra bằng mock, chưa gọi Groq thật; chưa có STT worker
+streaming, tách/chia audio hoặc downloader. Các mô tả chưa có provider bên dưới là
+mốc thiết kế cũ, không phủ nhận adapter mới.
+
 **Cập nhật 10/12/2026:** đã thêm [service Ollama V2 độc lập](16-ollama-served-ai.md)
 và client HTTP, baseline Llama text local. Các mô tả chưa có inference bên dưới ghi
 trạng thái ngày 29/11; hiện đã có `/v2/analyze` ở service mới cổng 8002, chưa có ảnh,

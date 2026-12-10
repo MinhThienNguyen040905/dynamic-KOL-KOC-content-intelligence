@@ -1,5 +1,9 @@
 # Served AI V2 với Ollama chạy local
 
+**Cập nhật 11/12/2026:** service có thêm `/v2/transcribe` qua Groq Whisper, xem
+[STT](17-speech-to-text.md). STT chạy riêng trước classifier; `/v2/analyze` không tự
+gọi STT. Code adapter đã kiểm tra bằng mock, chưa gọi Groq thật.
+
 Quyết định ngày **10/12/2026**: hệ thống gọi AI service qua HTTP; service gọi Ollama.
 Máy hiện tại có khoảng 16 GB RAM và Intel Iris Xe, nên cấu hình thử dùng CPU với
 **`llama3.2:3b`**, model text. Đây là baseline thử nghiệm, chưa có kết quả đánh giá
@@ -21,7 +25,7 @@ HTTP client → AI service :8002 /v2/analyze → Ollama :11434 /api/chat
 - Trả `analysis` cùng model/digest, prompt version, input policy, modalities ảnh bị bỏ
   qua, `taxonomy_status=draft`, `persisted=false`. `used_modalities` do model khai báo,
   không phải bằng chứng model thực sự sử dụng hiệu quả các nguồn.
-- Chỉ dùng text; **không tải/đọc/gửi ảnh**, không gọi STT/OCR. Ảnh ready được báo trong
+- `/v2/analyze` chỉ dùng text; **không tải/đọc/gửi ảnh**, không tự gọi STT/OCR. Ảnh ready được báo trong
   `omitted_modalities`; image-only/không có text trả `insufficient_information` mà không
   gọi model. Model version của trường hợp này là policy `no-text-v1`, không giả digest.
 - Mỗi lần phục vụ tối đa một inference; request đồng thời khác nhận HTTP 429. Không

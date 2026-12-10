@@ -22,6 +22,8 @@ from kol.multimodal import (
     digest,
     prepare,
 )
+from kol.stt import STTSettings
+from kol.stt import create_router as create_stt_router
 from kol.taxonomy import load_taxonomy
 
 PROMPT_VERSION = "ollama-topics-text-v1"
@@ -265,8 +267,9 @@ class OllamaBackend:
             self.slot.release()
 
 
-def create_app(settings=None, transport=None):
+def create_app(settings=None, transport=None, stt_settings=None, stt_transport=None):
     settings = settings or OllamaSettings.from_env()
+    stt_settings = stt_settings or STTSettings.from_env()
     backend = OllamaBackend(settings, transport)
     app = FastAPI(title="KOL Served AI V2 — Ollama text baseline", version="0.2.0")
 
@@ -278,11 +281,15 @@ def create_app(settings=None, transport=None):
             "backend": "ollama",
             "model": settings.model,
             "input_policy": "text-only-v1",
-            "implemented": ["schema_validation", "input_preparation", "topic_inference"],
+            "implemented": [
+                "schema_validation",
+                "input_preparation",
+                "topic_inference",
+                "speech_to_text_api",
+            ],
             "supported_modalities": ["text", "transcript", "ocr"],
             "not_implemented": [
                 "image_inference",
-                "speech_to_text",
                 "ocr_extraction",
                 "v2_streaming",
                 "v2_database_sink",
@@ -293,11 +300,20 @@ def create_app(settings=None, transport=None):
             "max_text_bytes": settings.max_text_bytes,
             "num_ctx": settings.num_ctx,
             "minimum_ollama_version": "0.40.21",
+            "stt": {
+                "provider": stt_settings.provider,
+                "model": stt_settings.model,
+                "configured": bool(stt_settings.api_key),
+                "max_upload_bytes": stt_settings.max_upload_bytes,
+                "formats": ["mp4", "webm", "mpeg"],
+                "auto_transcribe_on_analyze": False,
+            },
         }
 
     app.include_router(
         APIRouter(routes=[r for r in contracts_router.routes if r.path != "/v2/capabilities"])
     )
+    app.include_router(create_stt_router(stt_settings, stt_transport))
 
     @app.get("/health")
     def health():
