@@ -2,6 +2,46 @@
 
 **Cập nhật: 11/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
 
+### Kiểm tra dữ liệu Google Drive và batch V2 thật — 11/12/2026
+
+- Người dùng đã đăng nhập lại bằng `drive-login` sau lỗi OAuth `invalid_grant`.
+  Đã xác nhận kết nối hiện hoạt động bằng credential local của crawler, không in token
+  hoặc thay quyền chia sẻ. Thư mục `SE363 Crawler` có 7 run, khớp danh sách cache local.
+- Cache chứa 1.835 bản ghi / 1.820 bài duy nhất: 1.785 TikTok từ 17 creator và 35
+  Facebook; có 15 bản ghi lặp cùng source revision. Facebook đều thiếu creator/ngày đăng,
+  chưa hợp lệ với schema main. Đây là số bài nguồn, không phải số media hay nhãn chuẩn.
+- Kiểm tra metadata Drive của 7 `content.jsonl`: tất cả khớp checksum trong index upload;
+  6 khớp cache, riêng run Facebook cancelled `13-47-1-12` khác cache. Không ghi đè/merge
+  run lệch. Lấy mẫu 13 media: checksum Drive khớp raw, không nằm thùng rác. Chưa tải/
+  kiểm tra bytes toàn bộ kho; run cancelled có mẫu video khoảng 8,27 GB, không tải.
+- Phát hiện lệch schema thật: crawler lưu `media.duration_seconds`, adapter export
+  hiện chưa xử lý và main cấm field lạ. Dùng nguyên adapter hiện tại, toàn bộ 1.800
+  bản ghi TikTok bị từ chối. Kiểm tra chẩn đoán trong bộ nhớ khi tách field này cho
+  thấy 1.785 bài TikTok duy nhất có thể qua validator dạng text-only nếu chưa resolve
+  media Drive. Không coi đây là exporter đã được sửa hoặc bundle toàn kho đã tạo.
+- Đã tải metadata `content.jsonl` thật của run `tiktok-3-12-5-18`, xác minh bytes khớp
+  checksum Drive/index/cache, chọn 3 bài từ 3 creator theo media nhỏ và sẵn sàng,
+  không chọn theo nhãn. Tải 3 video + 3 thumbnail, tổng **1.623.939 byte media**;
+  checksum/size bytes cả 6 file đúng raw và Drive. Không gọi inference hoặc STT thật.
+- Bundle local: `data/normalized/drive-input-check-20261211-b5347a9d/` có
+  `multimodal.jsonl`, `prepared.jsonl`, `provenance.jsonl`, `report.json`.
+  Raw snapshot/media tại `data/raw/drive-input-check-20261211-b5347a9d/`.
+  Cả 3 request qua validator/preparation V2 với `[image,text]`, không có transcript/OCR.
+- Policy bridge riêng cho batch: giữ original request và duration trong provenance,
+  bỏ duration khỏi request tương thích, chỉ map Drive URI sang file local sau khi
+  bytes/checksum đúng. Giữ content/media ID, source revision/timestamps và raw.
+  Script kiểm tra/chuẩn bị ở `.local/drive_input_audit.py`, `.local/prepare_drive_batch.py`,
+  `.local/verify_drive_batch.py`; đây là tiện ích local, **chưa phải CLI nhập Drive được
+  tích hợp/đóng gói**. Chưa sửa code crawler/main để xử lý field này tổng quát.
+- Kiểm chứng batch: 3 validator/preparation đạt và 3 STT dry-run đạt với key rỗng,
+  không gọi provider/tạo transcript. Dry-run kiểm tra URI/root/extension/size/checksum,
+  không đánh giá codec, WER hay chất lượng classifier. Không chạy lại toàn bộ pytest
+  hoặc stack vì không thay code sản phẩm. Report có checksum artifact và dry-run checks.
+- Theo index upload local có 1.699 file video Drive ready riêng biệt, 1.414 không quá
+  24 MB và 285 vượt giới hạn; đây là thống kê size cached, chưa verify toàn bộ remote.
+  Còn lại: tích hợp bridge duration/Drive có provenance thành CLI chính thức nếu được
+  yêu cầu, xử lý Facebook thiếu metadata, video lớn và STT thật trong phạm vi được phép.
+
 ### Taxonomy tự mở rộng — 11/12/2026
 
 - Người dùng yêu cầu **AI tự thêm và kích hoạt nhánh, không duyệt từng lần**. Đây là
