@@ -24,6 +24,10 @@ def migrate():
                 "SELECT 1 FROM schema_migrations WHERE version=%s", (version,)
             ).fetchone():
                 conn.execute(path.read_text(encoding="utf-8"))
+                conn.execute(
+                    "INSERT INTO schema_migrations(version) VALUES (%s) ON CONFLICT DO NOTHING",
+                    (version,),
+                )
 
 
 def store_event(conn, event: Event):

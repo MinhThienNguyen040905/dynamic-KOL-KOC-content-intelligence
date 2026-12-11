@@ -1,5 +1,10 @@
 # Đề cương và phạm vi
 
+**Bổ sung 11/12/2026 theo yêu cầu người dùng:** AI có thể tự thêm và kích hoạt nhánh
+thử nghiệm theo policy evidence/review/version, không duyệt thủ công từng nhánh.
+Xem [taxonomy tự động](18-automatic-taxonomy.md). Phạm vi này chưa được giảng viên
+xác nhận; cây gốc vẫn draft. Chưa có backfill/profile streaming V2.
+
 ## Phạm vi được giảng viên giới hạn
 
 Cập nhật ngày **25/11/2026**, theo thông tin nhóm cung cấp: **AI chỉ phân loại nội dung theo chủ đề dạng cây phân cấp**. Chỉ đạo riêng cho đề tài này thay thế hướng AI rộng hơn đã đề xuất từ tài liệu môn học chung.

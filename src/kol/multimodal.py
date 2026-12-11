@@ -38,6 +38,7 @@ class MediaAsset(Contract):
     sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     status: Availability = "pending"
     reason: str | None = None
+    duration_seconds: float | None = Field(default=None, ge=0, allow_inf_nan=False)
 
     @model_validator(mode="after")
     def valid_asset(self):
@@ -285,7 +286,7 @@ class TopicAnalysis(Contract):
             raise ValueError("Used modalities must be unique")
         if self.status == "classified" and not self.used_modalities:
             raise ValueError("Classification must identify its used modalities")
-        taxonomy = load_taxonomy()
+        taxonomy = load_taxonomy(self.taxonomy_version)
         if (self.taxonomy_id, self.taxonomy_version) != (taxonomy.taxonomy_id, taxonomy.version):
             raise ValueError("Unknown taxonomy ID/version")
         taxonomy.validate_paths(self.topic_paths)

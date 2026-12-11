@@ -4,6 +4,11 @@ Cập nhật phạm vi ngày **25/11/2026**, theo thông tin mới từ nhóm v�
 
 ## Nhật ký quyết định
 
+**D-21 — 11/12/2026:** người dùng yêu cầu AI tự thêm/kích hoạt nhánh, không duyệt
+từng lần. Đã thêm registry runtime versioned, evidence thresholds, model review và
+rollback ở service V2; kiểm chứng mock. Chưa được giảng viên xác nhận, chưa kiểm
+chứng chất lượng nhánh thật hoặc nối backfill/profile. Xem [docs 18](18-automatic-taxonomy.md).
+
 | ID | Lựa chọn | Trạng thái | Căn cứ / khi xem xét lại |
 | --- | --- | --- | --- |
 | D-01 | Dynamic KOL/KOC Content Intelligence | Giữ hướng ứng dụng | Đầu ra hiện tập trung vào profile chủ đề |
@@ -24,6 +29,8 @@ Cập nhật phạm vi ngày **25/11/2026**, theo thông tin mới từ nhóm v�
 | D-16 | STT ngoài cho audio; hình ảnh video chỉ dùng thumbnail/ảnh bìa | Thiết kế hiện hành; chưa có provider chạy thật | Không dùng chuỗi frame/keyframe; ảnh bài viết vẫn được xử lý theo bài |
 | D-17 | Text/image encoder + fusion + classifier cây, OCR bổ trợ | Kiến trúc ứng viên, chưa chốt backbone/loss/fusion | So sánh từng modality trên cùng test, có xử lý thiếu nguồn |
 | D-18 | Hợp đồng V2 song song prototype V1 | Schema/preparation/validation và YouTube sidecar đã có | Chưa có V2 inference/streaming sink/profile; giữ V1 để tránh phá dữ liệu/checkpoint |
+| D-19 | Served AI qua Ollama theo yêu cầu người dùng 10/12/2026 | Service/client HTTP V2 riêng; Llama 3.2 3B text chạy CPU local | Xem docs 16; chưa vision, fine-tune/đánh giá hoặc tích hợp sink/profile streaming V2; thay phương án tự xây encoder/fusion cho baseline hiện tại |
+| D-20 | STT qua Groq Whisper theo lựa chọn người dùng 11/12/2026 | Có API/CLI video local ready, cache/provenance và ghép transcript V2; kiểm tra mock | Xem docs 17; chưa gọi Groq thật, chưa tách/chia audio hoặc STT worker Kafka; không tự chạy STT khi gọi classifier |
 
 ## Rủi ro
 

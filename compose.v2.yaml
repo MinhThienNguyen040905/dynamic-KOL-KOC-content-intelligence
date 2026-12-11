@@ -1,0 +1,80 @@
+# docker compose -f compose.yaml -f compose.v2.yaml up -d --build
+services:
+  api:
+    environment:
+      V2_AI_SERVICE_URL: http://ai-v2:8002
+      V2_TRANSPORT: kafka
+      DRIVE_CONFIG_PATH: /data/drive-auth/google-drive.json
+    volumes:
+      - ./data/raw:/app/data/raw
+      - ./.local/drive-auth:/data/drive-auth
+  ollama-v2:
+    image: ollama/ollama:latest
+    environment:
+      OLLAMA_NO_CLOUD: '1'
+      OLLAMA_NUM_PARALLEL: '1'
+      OLLAMA_MAX_LOADED_MODELS: '1'
+    volumes: ["ollama-v2-models:/root/.ollama"]
+    healthcheck:
+      test: [CMD, ollama, list]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+  models-v2:
+    image: kol-intelligence:dev
+    command: [python, -m, kol.ollama_prepare]
+    environment:
+      OLLAMA_BASE_URL: http://ollama-v2:11434
+      OLLAMA_VISION_MODEL: qwen3-vl:2b-instruct
+    depends_on:
+      ollama-v2: {condition: service_healthy}
+    restart: 'no'
+  ai-v2:
+    image: kol-intelligence:dev
+    init: true
+    command: [uvicorn, 'kol.ollama_service:create_app', --factory, --host, 0.0.0.0, --port, '8002']
+    environment:
+      OLLAMA_BASE_URL: http://ollama-v2:11434
+      OLLAMA_MODEL: llama3.2:3b
+      OLLAMA_VISION_MODEL: qwen3-vl:2b-instruct
+      TAXONOMY_AUTO_EXPAND: '1'
+      V2_MEDIA_ROOT: /app/data/raw
+      STT_ENV_FILE: /data/stt/.env.stt
+    ports: ['127.0.0.1:${V2_AI_PORT:-8002}:8002']
+    volumes:
+      - ./data/raw:/app/data/raw:ro
+      - ./data/extractions:/app/data/extractions
+      - ./data/taxonomy-runtime:/app/data/taxonomy-runtime
+      - ./.env.stt:/data/stt/.env.stt:ro
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8002/ready')"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+    depends_on:
+      models-v2: {condition: service_completed_successfully}
+  worker-v2:
+    extends:
+      file: compose.yaml
+      service: worker
+    command: ["python", "-m", "kol.v2_worker", "--transport", "kafka"]
+    environment:
+      V2_AI_SERVICE_URL: http://ai-v2:8002
+      V2_MEDIA_ROOT: /app/data/raw
+      V2_TRANSPORT: kafka
+      DRIVE_CONFIG_PATH: /data/drive-auth/google-drive.json
+      STT_ENV_FILE: /data/stt/.env.stt
+    volumes:
+      - ./data/raw:/app/data/raw
+      - ./data/extractions:/app/data/extractions
+      - ./.local/drive-auth:/data/drive-auth
+      - ./.env.stt:/data/stt/.env.stt:ro
+    depends_on:
+      ai-v2: {condition: service_healthy}
+  spark-v2:
+    extends:
+      file: compose.yaml
+      service: spark
+    command: ["spark-submit", "--master", "local[2]", "--driver-memory", "1g", "--packages", "org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.7", "--conf", "spark.jars.ivy=/tmp/ivy", "/app/src/kol/v2_streaming.py"]
+volumes:
+  ollama-v2-models:

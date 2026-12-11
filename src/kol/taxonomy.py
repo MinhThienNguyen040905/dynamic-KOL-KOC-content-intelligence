@@ -1,6 +1,8 @@
 """Load and validate the versioned draft tree; loading does not approve it."""
 
 import json
+from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import lru_cache
 from importlib.resources import files
 
@@ -47,6 +49,29 @@ class Taxonomy:
 
 
 @lru_cache(maxsize=1)
-def load_taxonomy():
+def packaged_taxonomy():
     resource = files("kol").joinpath("taxonomies/kol-topics-draft-v0.2.json")
     return Taxonomy(json.loads(resource.read_text(encoding="utf-8")))
+
+
+_resolver = ContextVar("taxonomy_resolver", default=None)
+
+
+@contextmanager
+def taxonomy_scope(resolver):
+    """Resolve versions within one request/client call, without global tree mutation."""
+    token = _resolver.set(resolver)
+    try:
+        yield
+    finally:
+        _resolver.reset(token)
+
+
+def load_taxonomy(version=None):
+    resolver = _resolver.get()
+    if resolver is not None:
+        return resolver(version)
+    taxonomy = packaged_taxonomy()
+    if version is not None and version != taxonomy.version:
+        raise ValueError("Unknown taxonomy version")
+    return taxonomy

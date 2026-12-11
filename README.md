@@ -2,15 +2,43 @@
 
 Đồ án môn **SE363 — Phát triển ứng dụng trên nền tảng dữ liệu lớn**: phân loại nội dung KOL/KOC theo cây chủ đề và cập nhật hồ sơ chủ đề theo thời gian.
 
+**Dành cho chat mới/AI agent:** đọc [AGENTS.md](AGENTS.md) và [ngữ cảnh, tiến độ hiện tại](docs/PROJECT_CONTEXT.md) trước. Bản bàn giao cập nhật 30/11/2026 có phân biệt main V1/V2 với tool crawler bên ngoài và ghi kết quả thử API gán nhãn; các chức năng của tool chưa tự được tích hợp vào runtime main.
+
 **Phạm vi mới ngày 25/11/2026:** theo chỉ đạo riêng của giảng viên mà nhóm xác nhận, AI chỉ phân loại chủ đề dạng cây. Chưa có cây chính thức; xem [bản thảo taxonomy](docs/11-topic-taxonomy.md). ABSA, sentiment và trích xuất thương hiệu như tác vụ riêng đã được bỏ khỏi kế hoạch.
 
 **Đầu vào mục tiêu cập nhật 29/11/2026:** video YouTube/TikTok và bài Facebook/Instagram có chữ, ảnh hoặc video. Video dùng transcript từ model speech-to-text bên ngoài và một thumbnail/ảnh bìa; bài viết dùng text cùng ảnh đính kèm và transcript/thumbnail của từng video. Phân loại cả bài/video gốc vào cây chủ đề, không đếm từng media thành bài riêng. Xem [thiết kế đa phương thức](docs/15-multimodal-system.md).
 
-**Trạng thái:** đã có bộ khung local Kafka/Spark/PostgreSQL và Airflow replay V1; đã thu pilot metadata YouTube thật. Code V2 có schema, chuẩn bị đầu vào, kiểm tra đường dẫn taxonomy và API/CLI thử hợp đồng. Chưa có STT/OCR/image encoder/fusion/classifier đa phương thức hoặc collector thật TikTok/Facebook/Instagram. Demo streaming vẫn dùng dữ liệu tổng hợp và `rules-v1`.
+**Trạng thái chức năng 11/12/2026:** V1 giữ bộ khung `rules-v1`. V2 đã có Drive import,
+worker media/STT/OCR, Ollama text/vision và chunking cấp bài, Kafka/Spark/PostgreSQL,
+profile/dashboard, tự mở rộng cây/phân loại lại và Airflow. Collector nguồn vẫn nằm
+ở tool riêng. Xem [vận hành V2](docs/19-v2-pipeline.md) và context để biết cấu hình,
+giới hạn và kết quả đã chạy; chưa coi chức năng đã có là chất lượng AI đã đạt.
 
 Runtime streaming/dashboard V1 còn nhãn phẳng và brand/opinion; test V1 được giữ để kiểm tra tương thích. Test V2 kiểm tra hợp đồng đa phương thức và cây, chưa đo chất lượng model. `/v2/capabilities` liệt kê phần thực sự đã triển khai.
 
 ## Chạy nhanh
+
+**Pipeline V2 (11/12/2026):** đã bổ sung nhập Drive, audio segmentation/STT, OCR,
+Ollama vision, chunking cấp bài, PostgreSQL canonical, Kafka/Spark V2, profile/dashboard,
+phân loại lại và DAG V2. Xem [vận hành toàn bộ V2](docs/19-v2-pipeline.md).
+Dashboard mới ở `/`, prototype V1 ở `/legacy`. Chức năng có giới hạn tài nguyên và
+cần cấu hình provider; không đồng nghĩa chất lượng AI đã đạt nghiệm thu.
+
+**Taxonomy tự mở rộng (11/12/2026):** script AI service bật cơ chế tự thêm nhánh sau
+ít nhất 3 bài collected từ 2 creator, kiểm tra cấu trúc/bằng chứng và lượt AI review.
+Các request tiếp theo dùng cây mới, có snapshot/history/rollback; chưa backfill hoặc
+nối profile V2. Đây là phạm vi người dùng bổ sung, chưa được giảng viên xác nhận.
+Xem [vận hành taxonomy tự động](docs/18-automatic-taxonomy.md).
+
+**STT Groq Whisper (11/12/2026):** có `/v2/transcribe` trên service AI cổng 8002 và
+CLI để upload video local, cache và ghép transcript vào request V2. Điền key trong
+`.env.stt`; xem [hướng dẫn STT](docs/17-speech-to-text.md). Chưa gọi Groq thật hoặc
+nối media worker vào Kafka; giới hạn video trực tiếp 24 MB, chưa tách/chia audio.
+
+**Served AI qua Ollama (10/12/2026):** đã bổ sung service V2 độc lập và client HTTP,
+cấu hình `llama3.2:3b` chạy local cho text/transcript/OCR. Xem
+[thiết lập Ollama](docs/16-ollama-served-ai.md). Cổng 8002 dành cho inference V2;
+Kafka/dashboard bên dưới vẫn là V1. Chưa hỗ trợ ảnh hoặc sink/profile streaming V2.
 
 Yêu cầu Docker Desktop chạy Linux containers. Từ thư mục gốc:
 

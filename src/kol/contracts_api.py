@@ -19,7 +19,11 @@ def capabilities():
         "schema_version": "2",
         "sources": ["youtube", "tiktok", "facebook", "instagram", "synthetic"],
         "unit": "one source post or standalone video, including all its attachments",
-        "implemented": ["schema_validation", "input_preparation", "topic_path_validation"],
+        "implemented": [
+            "schema_validation",
+            "input_preparation",
+            "topic_path_validation",
+        ],
         "not_implemented": [
             "media_download",
             "speech_to_text",
@@ -38,8 +42,13 @@ def capabilities():
 
 
 @router.get("/taxonomy")
-def taxonomy():
-    return load_taxonomy().document
+def taxonomy(version: str | None = None):
+    from fastapi import HTTPException
+
+    try:
+        return load_taxonomy(version).document
+    except ValueError as exc:
+        raise HTTPException(404, "Unknown taxonomy version") from exc
 
 
 @router.post("/prepare", response_model=PreparedInput)
@@ -49,11 +58,12 @@ def prepare_input(request: PreparationRequest):
 
 @router.post("/validate-analysis")
 def validate_analysis(body: AnalysisValidationRequest):
-    nodes = load_taxonomy().validate_paths(body.analysis.topic_paths)
+    tree = load_taxonomy(body.analysis.taxonomy_version)
+    nodes = tree.validate_paths(body.analysis.topic_paths)
     return {
         "valid": True,
         "persisted": False,
-        "taxonomy_status": load_taxonomy().document["status"],
+        "taxonomy_status": tree.document["status"],
         "content_key": body.analysis.content_key,
         "input_version": body.analysis.input_version,
         "contributing_nodes": sorted(nodes),

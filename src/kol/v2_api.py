@@ -1,0 +1,211 @@
+"""V2 application API: queue, profiles, evidence, Drive imports and reprocessing."""
+
+import os
+import uuid
+from datetime import datetime
+
+from fastapi import APIRouter, HTTPException, Query
+from psycopg.types.json import Jsonb
+
+from kol import v2_store
+from kol.db import connect
+from kol.multimodal import Contract
+from kol.v2_events import ContentEnvelope, ProcessingPolicy
+
+router = APIRouter(prefix="/v2/pipeline", tags=["V2 application"])
+
+
+@router.get("/health")
+def health():
+    with connect() as conn:
+        conn.execute("SELECT 1 FROM v2_jobs LIMIT 1")
+    return {"status": "ok", "schema_version": "2"}
+
+
+@router.get("/capabilities")
+def capabilities():
+    return {
+        "implemented": [
+            "drive_import",
+            "media_materialization",
+            "stt_audio_segmentation",
+            "ocr",
+            "text_image_inference",
+            "content_chunking",
+            "kafka_spark_v2",
+            "postgresql_canonical_sink",
+            "topic_profiles",
+            "topic_dashboard",
+            "automatic_reclassification",
+            "airflow_v2_workflow",
+        ],
+        "transport": os.getenv("V2_TRANSPORT", "database"),
+        "drive_configured": bool(os.getenv("DRIVE_CONFIG_PATH")),
+    }
+
+
+@router.get("/jobs")
+def jobs(run_id: str, limit: int = Query(default=100, ge=1, le=1000)):
+    with connect() as conn:
+        return conn.execute(
+            "SELECT job_id,content_key,state,error,attempts,updated_at FROM v2_jobs WHERE run_id=%s ORDER BY sequence DESC LIMIT %s",
+            (run_id, limit),
+        ).fetchall()
+
+
+@router.post("/submit")
+def submit(envelope: ContentEnvelope):
+    return v2_store.submit(envelope, os.getenv("V2_TRANSPORT", "database"))
+
+
+@router.get("/jobs/{job_id}")
+def job(job_id: str):
+    result = v2_store.job_status(job_id)
+    if result is None:
+        raise HTTPException(404, "Job not found")
+    return result
+
+
+@router.get("/runs")
+def runs():
+    with connect() as conn:
+        return conn.execute("""SELECT c.run_id,count(*) AS contents,max(j.updated_at) AS updated_at,
+            count(*) FILTER(WHERE j.state='completed') AS completed,
+            count(*) FILTER(WHERE j.state='failed') AS failed
+            FROM v2_contents c LEFT JOIN v2_jobs j ON j.job_id=c.desired_job_id
+            GROUP BY c.run_id ORDER BY updated_at DESC""").fetchall()
+
+
+@router.get("/profile")
+def profile(
+    run_id: str,
+    creator_id: str | None = None,
+    since: datetime | None = None,
+    until: datetime | None = None,
+    taxonomy_version: str | None = None,
+    model_version: str | None = None,
+    node_id: str | None = None,
+):
+    if any(t is not None and t.tzinfo is None for t in (since, until)) or (
+        since and until and since >= until
+    ):
+        raise HTTPException(422, "Use timezone-aware timestamps and since < until")
+    rows = (
+        v2_store.historical_rows(run_id, creator_id, since, until, taxonomy_version, model_version)
+        if taxonomy_version or model_version
+        else v2_store.content_rows(run_id, creator_id, since, until)
+    )
+    return v2_store.summarize(
+        rows,
+        taxonomy_version,
+        model_version,
+        node_id,
+    )
+
+
+@router.get("/contents/{content_key}")
+def content(content_key: str, run_id: str):
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT * FROM v2_contents WHERE run_id=%s AND content_key=%s", (run_id, content_key)
+        ).fetchone()
+        if row is None:
+            raise HTTPException(404, "Content not found")
+        jobs = conn.execute(
+            "SELECT * FROM v2_jobs WHERE run_id=%s AND content_key=%s ORDER BY sequence DESC",
+            (run_id, content_key),
+        ).fetchall()
+    return {"content": row, "history": jobs}
+
+
+@router.get("/taxonomies")
+def taxonomies():
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT taxonomy_id,version,document FROM v2_taxonomies ORDER BY version"
+        ).fetchall()
+    if not rows:
+        from kol.taxonomy import load_taxonomy
+
+        tree = load_taxonomy()
+        return [
+            {"taxonomy_id": tree.taxonomy_id, "version": tree.version, "document": tree.document}
+        ]
+    return rows
+
+
+class ReprocessRequest(Contract):
+    run_id: str
+    policy: ProcessingPolicy
+    limit: int = 100
+
+
+@router.post("/reprocess")
+def reprocess(body: ReprocessRequest):
+    if not 1 <= body.limit <= 10000:
+        raise HTTPException(422, "Limit must be between 1 and 10000")
+    policy = body.policy.model_copy(
+        update={"reprocess_key": body.policy.reprocess_key or uuid.uuid4().hex}
+    )
+    return {"jobs": v2_store.reprocess(body.run_id, policy, body.limit)}
+
+
+class DriveImportRequest(Contract):
+    run_id: str
+    source_run: str
+    limit: int = 10
+    policy: ProcessingPolicy = ProcessingPolicy()
+
+
+@router.get("/drive-runs")
+def drive_runs():
+    if not os.getenv("DRIVE_CONFIG_PATH"):
+        raise HTTPException(503, "Configure DRIVE_CONFIG_PATH")
+    from kol.media_io import DriveReader
+
+    try:
+        reader = DriveReader()
+        return [
+            {"name": row["name"]}
+            for row in reader.children(reader.root_id)
+            if row["mimeType"] == "application/vnd.google-apps.folder"
+        ]
+    except Exception as exc:
+        raise HTTPException(503, "Drive connection unavailable; sign in using the crawler") from exc
+
+
+@router.post("/import-drive")
+def import_drive(body: DriveImportRequest):
+    if not os.getenv("DRIVE_CONFIG_PATH"):
+        raise HTTPException(503, "Configure DRIVE_CONFIG_PATH")
+    if not 1 <= body.limit <= 10000:
+        raise HTTPException(422, "Limit must be between 1 and 10000")
+    import_id = uuid.uuid4().hex
+    with connect() as conn:
+        conn.execute(
+            "INSERT INTO v2_imports(import_id,run_id,source_run,options) VALUES (%s,%s,%s,%s)",
+            (
+                import_id,
+                body.run_id,
+                body.source_run,
+                Jsonb({"limit": body.limit, "policy": body.policy.model_dump()}),
+            ),
+        )
+    return {"import_id": import_id, "state": "queued"}
+
+
+@router.get("/imports/{import_id}")
+def import_status(import_id: str):
+    with connect() as conn:
+        row = conn.execute("SELECT * FROM v2_imports WHERE import_id=%s", (import_id,)).fetchone()
+    if row is None:
+        raise HTTPException(404, "Import not found")
+    return row
+
+
+@router.get("/status")
+def status(run_id: str):
+    rows = v2_store.content_rows(run_id)
+    summary = v2_store.summarize(rows)
+    summary["complete"] = bool(rows) and all(row["state"] == "completed" for row in rows)
+    return summary

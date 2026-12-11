@@ -1,6 +1,29 @@
 # Thiết kế AI: phân loại chủ đề phân cấp, đa phương thức
 
+**Cập nhật triển khai 11/12/2026:** service hỗ trợ Ollama text/vision (mặc định vision
+`qwen3-vl:2b` khi dùng script), OCR, chunk/fusion cấp bài; worker hỗ trợ audio/STT.
+Đã có sink/profile V2. Đây là inference LLM pretrained, không phải encoder/fusion
+tự huấn luyện trong phương án nghiên cứu cũ. Xem [V2](19-v2-pipeline.md).
+
+**Bổ sung 11/12/2026:** theo yêu cầu người dùng, AI tự mở rộng taxonomy bằng node
+mới từ nhóm bài collected ngoài cây, qua kiểm tra xác định và lượt review riêng
+cùng model. Node được tự kích hoạt trong version experimental, không thành approved.
+Xem [thiết kế/vận hành](18-automatic-taxonomy.md); chưa được giảng viên xác nhận và
+chưa đánh giá chất lượng nhánh bằng model thật.
+
+**Cập nhật 11/12/2026:** có [adapter STT Groq Whisper](17-speech-to-text.md),
+upload video local để bổ sung transcript trước classifier. Chưa kiểm chứng bằng
+request Groq thật, chưa có WER hoặc đánh giá lợi ích transcript trên classifier.
+
 ## Phạm vi hiện hành
+
+**Quyết định 10/12/2026:** dùng Served AI qua Ollama; đã có service/client V2 độc lập,
+baseline `llama3.2:3b` chạy local cho text/transcript/OCR. Xem
+[thiết lập và giới hạn](16-ollama-served-ai.md). Phương án encoder/fusion bên dưới là
+thiết kế nghiên cứu trước quyết định này; chưa triển khai. Hướng hiện tại dùng LLM
+inference, chưa fine-tune, chưa vision và chưa nối sink/profile streaming V2.
+Các mô tả “chưa có classifier/inference V2” bên dưới là mốc 29/11 cho code lúc đó;
+service Ollama mới không đồng nghĩa đã hoàn tất classifier đa phương thức.
 
 AI chỉ phân loại chủ đề theo cây, theo giới hạn giảng viên mà nhóm xác nhận ngày **25/11/2026**. ABSA, sentiment và trích xuất thương hiệu như tác vụ riêng đã được bỏ khỏi kế hoạch.
 
@@ -73,4 +96,4 @@ Tách số nội dung đã phân loại, chưa xử lý, thiếu thông tin và 
 
 ## Khoảng cách với prototype
 
-`rules-v1` vẫn là runtime V1 với nhãn phẳng và brand/opinion. Code V2 đã có schema đa nền tảng, media/extraction, deterministic preparation, taxonomy validator, HTTP API và fixture. Không có V2 inference endpoint, STT/OCR provider, embedding/fusion, persistence/profile/dashboard mới. Cần tích hợp các bước này với migration/checkpoint có version sau khi chốt dữ liệu/chính sách; validator không thay đánh giá model.
+`rules-v1` vẫn là runtime V1 với nhãn phẳng và brand/opinion. Code V2 có schema đa nền tảng, media/extraction, deterministic preparation, taxonomy validator, HTTP API và fixture. Từ 10/12 có endpoint inference text tại service Ollama độc lập cổng 8002; chưa có STT/OCR provider, inference ảnh, embedding/fusion tự huấn luyện hoặc persistence/profile/dashboard V2. Cần tích hợp các bước còn lại với migration/checkpoint có version sau khi chốt dữ liệu/chính sách; validator không thay đánh giá model.
