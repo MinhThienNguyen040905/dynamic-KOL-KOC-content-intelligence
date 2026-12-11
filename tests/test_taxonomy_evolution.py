@@ -70,7 +70,7 @@ def make_client(tmp_path, *, approve=True, invalid_quote=False, fail_proposal=Fa
         elif "approve" in schema:
             decision = {"approve": approve, "reason": "Đã kiểm tra ví dụ và các nhánh hiện có."}
         else:
-            extended = any(n[0] == "technology.experimental_topic" for n in payload["taxonomy"])
+            extended = any(n[1] == "Chủ đề thử nghiệm mới" for n in payload["taxonomy"])
             decision = {
                 "status": "classified" if extended else "out_of_taxonomy",
                 "terminal_nodes": ["technology.experimental_topic"] if extended else [],

@@ -1,5 +1,10 @@
 # Thiết kế AI: phân loại chủ đề phân cấp, đa phương thức
 
+**Cập nhật triển khai 11/12/2026:** service hỗ trợ Ollama text/vision (mặc định vision
+`qwen3-vl:2b` khi dùng script), OCR, chunk/fusion cấp bài; worker hỗ trợ audio/STT.
+Đã có sink/profile V2. Đây là inference LLM pretrained, không phải encoder/fusion
+tự huấn luyện trong phương án nghiên cứu cũ. Xem [V2](19-v2-pipeline.md).
+
 **Bổ sung 11/12/2026:** theo yêu cầu người dùng, AI tự mở rộng taxonomy bằng node
 mới từ nhóm bài collected ngoài cây, qua kiểm tra xác định và lượt review riêng
 cùng model. Node được tự kích hoạt trong version experimental, không thành approved.

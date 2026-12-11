@@ -92,6 +92,7 @@ class TranscriptionRequest(Contract):
     media_id: str = Field(min_length=1)
     replace_existing: bool = False
     dry_run: bool = False
+    extract_audio: bool = False
 
 
 class STTProvenance(Contract):
@@ -178,6 +179,10 @@ class STTBackend:
         return media, path.suffix.lower(), data
 
     def transcribe(self, body):
+        if body.extract_audio:
+            from kol.audio import transcribe_video
+
+            return transcribe_video(self, body)
         media, suffix, data = self.video_bytes(body)
         old = next(
             (
@@ -297,7 +302,13 @@ class STTBackend:
                     endpoint,
                     headers={"Authorization": f"Bearer {s.api_key}"},
                     data=fields,
-                    files={"file": (f"media{suffix}", data, VIDEO_TYPES[suffix])},
+                    files={
+                        "file": (
+                            f"media{suffix}",
+                            data,
+                            {**VIDEO_TYPES, ".wav": "audio/wav"}[suffix],
+                        )
+                    },
                 )
                 response.raise_for_status()
                 # Compatibility endpoints may return additional fields; consume text only.
@@ -337,6 +348,9 @@ def main():
     parser.add_argument("--limit", type=int, default=1)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--replace-existing", action="store_true")
+    parser.add_argument(
+        "--extract-audio", action="store_true", help="Extract and split audio using FFmpeg"
+    )
     args = parser.parse_args()
     if args.limit < 1:
         parser.error("limit must be positive")
@@ -357,6 +371,7 @@ def main():
                     media_id=args.media_id,
                     dry_run=args.dry_run,
                     replace_existing=args.replace_existing,
+                    extract_audio=args.extract_audio,
                 )
             )
             if len(jobs) == args.limit:

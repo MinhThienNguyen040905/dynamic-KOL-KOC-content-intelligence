@@ -26,7 +26,10 @@
   Không sửa hai mirror draft khi có release runtime; không coi auto activation là
   human approval. Giữ snapshot/version cũ để validate và rollback.
 
-- Runtime Kafka/Spark/worker/database/dashboard hiện là V1 `rules-v1`. V2 có schema, preparation/validation và service Ollama text độc lập (10/12/2026); chưa có classifier đa phương thức hoặc sink/profile streaming V2. Xem `docs/16-ollama-served-ai.md`.
+- V1 `rules-v1` vẫn giữ riêng. Từ 11/12/2026 đã thêm pipeline V2: nhập Drive,
+  audio/STT/OCR, Ollama text/vision, Kafka/Spark, PostgreSQL canonical, profile/dashboard,
+  reprocess và Airflow. Đọc `docs/19-v2-pipeline.md` và context để phân biệt code đã có,
+  cấu hình cần thiết và kết quả đã chạy; không suy chất lượng AI từ chức năng/test.
 - Tool bên ngoài có collector và API annotation riêng. Thành công bên tool không đồng nghĩa các chức năng đó đã được tích hợp vào repo này.
 - `kol.replay` chỉ nhận V1. Không đưa normalized/export V2 vào topic/checkpoint/sink V1.
 - `content.jsonl` của pilot V1 và `content.jsonl` của tool V2 có schema khác nhau. Kiểm tra nội dung, không nhận diện bằng filename.

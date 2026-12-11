@@ -38,6 +38,7 @@ class MediaAsset(Contract):
     sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     status: Availability = "pending"
     reason: str | None = None
+    duration_seconds: float | None = Field(default=None, ge=0, allow_inf_nan=False)
 
     @model_validator(mode="after")
     def valid_asset(self):

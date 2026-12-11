@@ -19,7 +19,11 @@ def capabilities():
         "schema_version": "2",
         "sources": ["youtube", "tiktok", "facebook", "instagram", "synthetic"],
         "unit": "one source post or standalone video, including all its attachments",
-        "implemented": ["schema_validation", "input_preparation", "topic_path_validation"],
+        "implemented": [
+            "schema_validation",
+            "input_preparation",
+            "topic_path_validation",
+        ],
         "not_implemented": [
             "media_download",
             "speech_to_text",

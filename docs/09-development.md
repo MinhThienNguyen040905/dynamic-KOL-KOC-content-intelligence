@@ -1,5 +1,10 @@
 # Thiết lập và vận hành local
 
+**Pipeline V2 — 11/12/2026:** dùng [hướng dẫn V2](19-v2-pipeline.md) cho service
+vision, Drive import, worker, PostgreSQL, Spark V2 và dashboard mới. Script
+`start-v2.ps1` chạy API/worker local; `compose.v2.yaml` là overlay toàn stack V2.
+Hướng dẫn prototype V1 bên dưới vẫn áp dụng riêng V1. Dashboard cũ ở `/legacy`.
+
 **STT Groq (11/12/2026):** cấu hình `.env.stt`, restart service AI 8002, dùng
 `/v2/transcribe` hoặc `python -m kol.stt`; xem [hướng dẫn](17-speech-to-text.md).
 Không cần bật Kafka/PostgreSQL cho bước STT độc lập.

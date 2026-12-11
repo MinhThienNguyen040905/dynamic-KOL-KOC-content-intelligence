@@ -1,5 +1,11 @@
 # Kiến trúc hệ thống đề xuất
 
+**Cập nhật triển khai 11/12/2026:** đã bổ sung luồng V2 riêng: nhập Drive → raw topic
+V2 → Spark → job/request → worker media/STT/OCR → Ollama text/vision → result topic
+V2 → Spark canonical PostgreSQL → profile/dashboard. Local có thể dùng DB queue
+với cùng worker/sink. Có auto reprocess và DAG V2. Xem [vận hành V2](19-v2-pipeline.md);
+các sơ đồ/mốc "chưa có" cũ bên dưới cần đọc theo ngày ghi nhận.
+
 **Cập nhật 11/12/2026:** thêm bước STT HTTP/CLI độc lập qua Groq trước inference,
 trả request V2 có transcript và provenance; xem [STT](17-speech-to-text.md).
 Đây chưa phải media queue/worker Kafka trong sơ đồ mục tiêu bên dưới.

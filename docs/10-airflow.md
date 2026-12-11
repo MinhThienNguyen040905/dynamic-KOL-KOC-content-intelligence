@@ -1,5 +1,10 @@
 # Điều phối bằng Airflow
 
+**DAG V2 — 11/12/2026:** thêm `kol_v2_pipeline`, trigger với source_run, limit,
+stt/ocr. DAG gọi API nhập Drive rồi sensor chờ các job của bài gốc hoàn tất; lỗi
+import/job được báo failed. Mặc định pause, không tự chạy theo lịch. Worker đảm nhận
+download/STT/OCR/inference; xem [vận hành V2](19-v2-pipeline.md). DAG V1 bên dưới giữ nguyên.
+
 > DAG và kiểm chứng dưới đây hiện dùng prototype cũ. Theo phạm vi mới chỉ phân loại chủ đề theo cây, cần cập nhật sample/manifest/sensor khi chuyển output và ngừng gửi comment để inference. Kiến trúc điều phối các lượt hữu hạn được giữ lại.
 
 **Cập nhật đầu vào 29/11/2026:** [thiết kế đa phương thức](15-multimodal-system.md) bổ sung workflow media/STT/OCR. DAG hiện tại chưa điều phối các bước này và không nhận V2. Khi tích hợp cần sensor theo nội dung gốc, số artifact/trạng thái và deadline; không dùng số ảnh/video hay request STT làm số bài hoàn tất. Backfill media và training/evaluation cần workflow riêng có version và retry.

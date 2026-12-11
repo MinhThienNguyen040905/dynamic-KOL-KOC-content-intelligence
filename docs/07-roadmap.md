@@ -1,5 +1,11 @@
 # Lộ trình triển khai
 
+**Trạng thái chức năng 11/12/2026:** theo yêu cầu người dùng, đã lập trình các phần
+Drive import/media, audio segmentation/STT/OCR, Ollama vision/chunking, Kafka/Spark V2,
+PostgreSQL/profile/dashboard/reprocess và DAG V2. Xem [docs 19](19-v2-pipeline.md).
+Backlog lịch sử bên dưới không tự phản ánh tiến độ mới. Dataset nhãn chuẩn, quality
+evaluation, phê duyệt taxonomy và báo cáo nghiệm thu vẫn là công việc riêng.
+
 Các tuần là mốc tương đối theo học kỳ, chưa gán ngày hoặc người phụ trách. Điều chỉnh sau khi biết lịch môn, nhân sự và tài nguyên.
 
 **Ưu tiên hiện tại:** chốt cây/codebook và kiểm chứng nguồn media trước gán nhãn quy mô lớn. Theo cập nhật nhóm 29/11/2026, đích đến là đầu vào đa phương thức trên bốn nền tảng; V2 đã có schema/preparation/validation, chưa có model/provider hay streaming sink. Model/profile/dashboard phải chuyển khỏi prototype cũ; ABSA và sentiment đã ra khỏi phạm vi.

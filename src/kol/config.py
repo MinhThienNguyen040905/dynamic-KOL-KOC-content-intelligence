@@ -15,3 +15,4 @@ class Settings:
 settings = Settings()
 RAW_TOPICS = {"content": "content.raw", "comment": "comments.raw", "engagement": "engagement.raw"}
 TOPICS = [*RAW_TOPICS.values(), "ai.requests", "ai.results", "pipeline.dlq"]
+TOPICS += ["content.v2.raw", "ai.v2.requests", "ai.v2.results", "pipeline.v2.dlq"]

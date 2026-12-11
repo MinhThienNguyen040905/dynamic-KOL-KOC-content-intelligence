@@ -1,5 +1,11 @@
 # Served AI V2 với Ollama chạy local
 
+**Cập nhật 11/12/2026:** đã thêm vision bằng `OLLAMA_VISION_MODEL`, OCR tại `/v2/ocr`,
+chunk/fusion tại `/v2/analyze-content` và sink/profile V2 ở application service.
+Script AI mặc định dùng `qwen3-vl:2b-instruct` cho ảnh, `llama3.2:3b` cho text. Prompt mới
+`ollama-topics-content-v2` dùng mã node ngắn có enum, service dựng ID/path thật bằng
+snapshot đã pin. Xem [vận hành mới](19-v2-pipeline.md); text-only bên dưới mô tả baseline trước đó.
+
 **Bổ sung 11/12/2026:** script khởi động bật [taxonomy tự mở rộng](18-automatic-taxonomy.md).
 `/v2/analyze` có thể thêm tối đa hai lượt model để đề xuất/review nhánh, lưu snapshot
 experimental riêng và dùng ở request kế tiếp. Dùng `-DisableAutoExpansion` để tắt;

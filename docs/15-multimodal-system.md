@@ -1,5 +1,10 @@
 # Hệ thống phân loại nội dung đa nền tảng, đa phương thức
 
+**Cập nhật triển khai 11/12/2026:** đã có nhập Drive chính thức, materialize media,
+audio segmentation/STT, OCR, LLM text/vision và chunking cấp bài; topic/checkpoint,
+sink/profile/dashboard/reprocess và DAG V2 riêng. Xem [docs 19](19-v2-pipeline.md).
+Những mô tả thành phần chưa có ở mốc 29/11 bên dưới là lịch sử, không phải trạng thái mới.
+
 **Bổ sung 11/12/2026:** service V2 hỗ trợ [taxonomy tự mở rộng](18-automatic-taxonomy.md)
 theo yêu cầu người dùng. Cây runtime riêng có version, guard, model review và rollback;
 không thay draft gốc hoặc tích hợp Kafka/sink/profile V2. Chưa được giảng viên duyệt.

@@ -1,5 +1,11 @@
 # Speech-to-text qua Groq Whisper
 
+**Cập nhật 11/12/2026:** đã thêm `extract_audio=true` ở API và `--extract-audio` ở CLI,
+FFmpeg tách/chia WAV 600 giây, cache từng đoạn và giữ checksum video riêng với audio.
+Worker V2 tự gọi bước này khi policy STT bật; nhánh direct-video cũ vẫn giới hạn 24 MB.
+Xem [pipeline V2](19-v2-pipeline.md) về source limits, provenance và cấu hình. Những
+mô tả chưa có audio extraction/worker bên dưới là trạng thái trước bản cập nhật này.
+
 Cập nhật **11/12/2026**. Theo lựa chọn người dùng, thêm adapter gọi Groq Whisper,
 mặc định `whisper-large-v3-turbo`. Đây là bước chuẩn bị transcript cho classifier
 chủ đề; không thêm tác vụ AI sản phẩm. Code ở `src/kol/stt.py`.

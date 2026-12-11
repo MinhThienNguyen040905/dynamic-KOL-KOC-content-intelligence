@@ -2,6 +2,78 @@
 
 **Cập nhật: 11/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
 
+### Hoàn thiện chức năng pipeline V2 — 11/12/2026
+
+- Theo yêu cầu người dùng hoàn thành các phần còn thiếu, đã lập trình luồng riêng V2:
+  nhập Drive, tải/kiểm tra media, audio segmentation/STT/OCR, Ollama text/vision,
+  chunking cấp bài, Kafka/Spark, canonical PostgreSQL, profile/dashboard, reprocess
+  tự động và DAG V2. Xem [hướng dẫn vận hành](19-v2-pipeline.md). V1 không bị chuyển
+  giao thức, không sửa migration `001`, không xóa volume/checkpoint.
+- Module mới: `media_io.py`, `drive_import.py`, `audio.py`, `content_inference.py`,
+  `media_pipeline.py`, `v2_events.py`, `v2_store.py`, `v2_worker.py`, `v2_streaming.py`,
+  `v2_api.py`, `ollama_prepare.py`; dashboard `static/v2.html`, DAG `kol_v2_pipeline.py`.
+  CLI nhập Drive chính thức đã xử lý duration_seconds bằng schema main, giữ raw và
+  provenance/audio tracks/warnings; Facebook thiếu creator/time vẫn quarantine.
+- STT thêm `extract_audio=true` / `--extract-audio`: FFmpeg PCM 16 kHz mono, đoạn 600 s,
+  cache từng đoạn, manifest upload hash riêng SHA video nguồn, giữ revision/media ID.
+  Source mặc định tối đa 2 GB và 2 giờ/video; không cắt phần cuối hoặc lấy keyframe.
+  Key Groq vẫn **chưa cấu hình**, chưa gọi Groq thật. Worker đọc lại STT config mỗi job.
+- AI service hỗ trợ `OLLAMA_VISION_MODEL=qwen3-vl:2b-instruct`, `/v2/ocr` và
+  `/v2/analyze-content`; ảnh có kiểm tra bytes/hash/root, EXIF/RGB/JPEG90 tối đa 1024px.
+  Chia text UTF-8/nhóm tối đa 8 ảnh, tối đa 64 phần/bài rồi hợp paths bỏ tổ tiên dư thừa.
+  Final analysis dùng input_version của toàn bài và lưu provenance từng chunk.
+- Prompt `ollama-topics-content-v2`: mã node ngắn có enum, schema phân biệt classified
+  với trạng thái từ chối (từ chối phải paths rỗng), sau đó dựng ID/path thật theo cây pin.
+  Đã chọn tag **instruct** tường minh: tag `qwen3-vl:2b` đang trỏ bản thinking, các lượt
+  đầu hết 512 output tokens trong thinking hoặc vượt context; giữ artifact lỗi, không
+  đổi lỗi kỹ thuật thành nhãn. Instruct đã tải và `/ready` nhận đúng digest.
+- PostgreSQL thêm migration `002_v2_pipeline`, `003_v2_import_leases`: jobs, current,
+  taxonomy snapshots, outbox, imports. Đã áp dụng trên PostgreSQL local. Sửa migrator
+  để tự ghi version sau mỗi file; `002` đã chạy thành công trước khi thêm tracking nên
+  đã đối soát 6 bảng và ghi tracking tương ứng, không sửa SQL đã áp dụng/xóa dữ liệu.
+- Job hash run/content/input/policy; lease/heartbeat và import lease; outbox request/
+  result/DLQ. Chỉ desired job được chọn đóng góp profile; chống kết quả cũ ghi đè revision
+  mới và chống thay source text/timestamps/media hash. Profile hợp node mỗi bài một lần,
+  chia theo taxonomy/model, tỷ lệ theo partition, timeline UTC+7. Lọc version có query
+  lịch sử lấy một kết quả hoàn tất mới nhất/content/version/model.
+- Topic V2: `content.v2.raw`, `ai.v2.requests`, `ai.v2.results`, `pipeline.v2.dlq`;
+  Spark dùng `/data/checkpoints/normalize-v2`, `results-v2`, archive raw riêng. Không
+  đưa bytes media vào Kafka. Auto reconcile mỗi 60 s, tối đa 100 bài/phiên/lượt khi
+  model digest/prompt hoặc cây đổi; giữ lựa chọn STT/OCR và extraction ready cũ.
+- API ứng dụng `/v2/pipeline/*`: Drive/import jobs, submit/status, profile, lịch sử,
+  snapshots, reprocess. Root dashboard là V2; `/legacy` giữ UI V1. Có nhập Drive,
+  tiến độ từng bài, lọc creator/time/node/phiên bản, timeline và mở nguồn. Browser
+  access host không khả dụng; đã kiểm tra HTTP/API và cú pháp JS, chưa xem screenshot UI.
+- `scripts/start-v2.ps1` chạy API/worker background ẩn với config Drive đã cấp;
+  `compose.v2.yaml` cho full Docker (media mount cùng URI, Ollama/model init/AI V2,
+  worker/Spark V2). DAG `kol_v2_pipeline` mặc định pause/schedule=None; enqueue import
+  và chờ profile theo bài gốc. Đã compile DAG, chưa chạy scheduler/DAG V2 thật.
+- Kiểm tra đã quan sát: full **124 pytest passed** khi bật PostgreSQL; sau các thay
+  đổi hẹp đã chạy lại các test DB/media liên quan; Ruff check/format và Compose config
+  đạt, image ứng dụng build được. CI đã cài extras media/drive. Không suy chất lượng
+  AI từ test. Binary/dependency/model chỉ nằm local hoặc image, không đưa vào Git.
+- Import CLI thật từ run `tiktok-3-12-5-18`: nhận 3 bài tại
+  `data/raw/drive-v2-import-20261211-02/`, chưa submit hoặc tải toàn kho. FFmpeg dry-run
+  video thật tạo 257.912 byte audio, không upload; artifact
+  `data/experiments/audio-real-dryrun-20261211.json`.
+- Luồng thật **Kafka raw → Spark → worker/Ollama vision → Kafka result → Spark →
+  PostgreSQL → API/profile** hoàn tất với run `drive-v2-live-5206ced0`, job
+  `4c1a6cc3c518b574a9f825cf44c0893c43bab636a567d6969c6f4f721549c615`.
+  Một bài, một partition, status `needs_review`, không gán path giả; có used modalities
+  image/text. Artifact `data/experiments/v2-kafka-runtime-smoke-20261211.json`.
+- OCR trên một thumbnail thật trả HTTP 200, extraction ready, 87 ký tự; cache có
+  source checksum/model digest. Artifact `data/experiments/v2-ocr-real-20261211.json`,
+  chưa được người duyệt xác nhận. Không có request Groq hoặc transcript thật mới.
+- Kiểm tra cuối sau các sửa đổi: **118 pytest passed, 6 PostgreSQL tests skipped**
+  khi tắt DB tests để tránh worker đang chạy lấy nhầm job test; bộ full với DB trước
+  đó đạt 124 và test DB liên quan đã chạy lại riêng. Ruff/format, JS syntax và Compose đạt.
+- Runtime đang bật: PostgreSQL/Kafka/Spark V2 trong Docker, Ollama local 11434,
+  AI 8002, API/dashboard 8000, worker host transport Kafka. Không tự restart các
+  process host sau reboot. Airflow V2 có code/cấu hình nhưng chưa bật service trong
+  lượt này. Groq key thiếu; các giới hạn tài nguyên và cấu hình chi tiết nằm ở docs 19.
+- Chưa có dataset nhãn chuẩn, chất lượng/F1/ablation/benchmark hay phê duyệt cây;
+  collector vẫn ở tool riêng. Không coi mọi media đã ready hoặc toàn kho đã xử lý.
+
 ### Kiểm tra dữ liệu Google Drive và batch V2 thật — 11/12/2026
 
 - Người dùng đã đăng nhập lại bằng `drive-login` sau lỗi OAuth `invalid_grant`.
@@ -175,16 +247,17 @@ Các tài liệu main nói “chưa có collector TikTok/Facebook/Instagram” m
 | Hạ tầng | Docker Compose, Kafka, Spark Structured Streaming, PostgreSQL, FastAPI, Airflow | Cấu hình local, chưa benchmark scale/HA |
 | Runtime V1 | Replay → Kafka → Spark → AI request → worker → AI service → result → Spark → PostgreSQL → API/dashboard | AI là luật cố định `rules-v1`, nhãn phẳng/brand/opinion cũ |
 | Lưu trữ V1 | Lịch sử event, current pointer, analysis theo model; idempotent DB sink, raw archive Parquet, checkpoint | Profile tổng hợp lúc query; chưa materialized aggregate/window/watermark nghiên cứu |
-| Airflow | DAG `kol_replay_pipeline`: validate, publish, sensor hoàn tất, summary | Replay V1; chưa media workflow/training/collector trực tiếp |
-| Hợp đồng V2 | Content/media/extraction, prepare text/ảnh khả dụng, input hash/version, taxonomy/path validation; adapter STT API/CLI riêng | Không download/OCR/embedding/fusion; STT Groq mới kiểm tra bằng mock, chưa worker streaming |
-| API V2 | `/v2/capabilities`, `/v2/taxonomy`, `/v2/prepare`, `/v2/validate-analysis` trên API và AI service | Validate không lưu DB, không dự đoán nhãn và không cập nhật profile |
-| Served AI Ollama | Service/client HTTP V2 riêng cổng 8002, `llama3.2:3b` text baseline | Chưa vision, dataset đánh giá hoặc kết nối Kafka/sink/profile V2 |
-| Taxonomy tự mở rộng | Registry SQLite riêng, evidence guards/model review, tự activate snapshot, historical validation/rollback | Thử nghiệm theo yêu cầu người dùng, chưa giảng viên duyệt; chưa đo chất lượng nhánh, semantic clustering/backfill/profile V2 |
-| STT Groq | `/v2/transcribe` và CLI, video local ready ≤24 MB, cache/provenance, ghép request V2 | Chưa gọi API thật, tách/chia audio, downloader hoặc Kafka worker |
-| Tích hợp V2 | CLI/HTTP kiểm tra hợp đồng, fixture 6 bài đa nền tảng | Chưa V2 Kafka envelope/sink/profile/dashboard |
+| Airflow | DAG V1 và DAG V2 nhập Drive/chờ profile | V2 chưa chạy scheduler thật, không có training workflow |
+| Hợp đồng V2 | Content/media/extraction, duration, prepare/hash/version, validation, envelope riêng | Không phải schema raw đầy đủ của crawler; giữ provenance/quarantine |
+| API V2 | Contract API và `/v2/pipeline/*` cho queue/import/profile/history/reprocess | Shared capabilities chỉ phản ánh router contract; runtime capabilities ở pipeline |
+| Served AI Ollama | Text/vision/OCR/chunking, service 8002, worker và sink/profile V2 | Chưa dataset đánh giá chất lượng; CPU chậm và có giới hạn input |
+| Taxonomy tự mở rộng | Registry, guard/review/activation/rollback; worker reprocess theo release | Chưa giảng viên duyệt hoặc đo chất lượng nhánh/semantic clustering |
+| STT Groq | Direct API/CLI và FFmpeg segmentation, cache/provenance, worker V2 | Key trống, chưa gọi Groq thật; có giới hạn source/video |
+| Tích hợp V2 | Drive CLI/API, media worker, Kafka/Spark/PostgreSQL/profile/dashboard | Chưa xử lý toàn kho, DAG V2 chưa chạy thật |
 | Model/dataset | Kế hoạch đánh giá, cây draft, pilot metadata; adapter inference Ollama pretrained text | Chưa dataset nhãn chuẩn/split khóa, chưa huấn luyện/fine-tune hoặc điểm F1 |
 
-`ContentRecord` V2 chưa phải envelope Kafka hoàn chỉnh: còn cần run/mode/ingested time cùng topic/checkpoint phù hợp khi tích hợp. Reader `kol.replay` chủ động từ chối V2.
+`ContentRecord` là bản ghi nội dung. `ContentEnvelope` trong `kol.v2_events` bổ sung
+run/mode/ingested time cho topic/checkpoint V2. Reader `kol.replay` tiếp tục từ chối V2.
 
 ## 4. Taxonomy và dữ liệu đã có
 

@@ -1,5 +1,12 @@
 # AI tự mở rộng cây chủ đề
 
+**Cập nhật tích hợp 11/12/2026:** worker V2 đã có reconciliation theo model/prompt/
+taxonomy release, tự enqueue phân loại lại theo batch, canonical PostgreSQL và
+profile/dashboard theo version. Request kích hoạt nhánh vẫn giữ analysis theo cây cũ;
+các bài lịch sử được đưa qua hàng đợi riêng, không cộng cả kết quả cũ/mới.
+Xem [docs 19](19-v2-pipeline.md). Các mô tả chưa backfill/profile ở mốc ban đầu bên dưới
+đã được thay bằng chức năng V2 mới, trong giới hạn batch và cấu hình worker.
+
 Cập nhật **11/12/2026** theo yêu cầu trực tiếp của người dùng: cho AI tự thêm nhánh
 và kích hoạt cây mới, không cần người duyệt từng lần. Đây là phạm vi nhóm/người dùng
 bổ sung, **chưa được giảng viên xác nhận**. Cây gốc `draft-0.2` và hai bản mirror
