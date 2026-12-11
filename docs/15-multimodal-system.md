@@ -1,5 +1,9 @@
 # Hệ thống phân loại nội dung đa nền tảng, đa phương thức
 
+**Bổ sung 11/12/2026:** service V2 hỗ trợ [taxonomy tự mở rộng](18-automatic-taxonomy.md)
+theo yêu cầu người dùng. Cây runtime riêng có version, guard, model review và rollback;
+không thay draft gốc hoặc tích hợp Kafka/sink/profile V2. Chưa được giảng viên duyệt.
+
 **Cập nhật 11/12/2026:** có [adapter STT Groq](17-speech-to-text.md) tại service AI
 cổng 8002 và CLI cho video local ready, upload trực tiếp tối đa 24 MB, cache/provenance
 và ghép transcript V2. Đã kiểm tra bằng mock, chưa gọi Groq thật; chưa có STT worker

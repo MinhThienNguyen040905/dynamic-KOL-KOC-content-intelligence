@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import sqlite3
 from dataclasses import dataclass
 from threading import BoundedSemaphore
 from typing import Literal
@@ -24,7 +25,8 @@ from kol.multimodal import (
 )
 from kol.stt import STTSettings
 from kol.stt import create_router as create_stt_router
-from kol.taxonomy import load_taxonomy
+from kol.taxonomy import load_taxonomy, taxonomy_scope
+from kol.taxonomy_evolution import EvolutionSettings, EvolutionStore
 
 PROMPT_VERSION = "ollama-topics-text-v1"
 SYSTEM_PROMPT = """Classify ONE social-media post into the supplied topic tree.
@@ -37,7 +39,7 @@ The taxonomy and multi-label/internal-node policy are experimental drafts, not a
 Use insufficient_information for inadequate evidence, out_of_taxonomy for a known topic
 outside the tree, needs_review for unresolved ambiguity. Only classified has terminal_nodes.
 used_modalities must be a subset of supplied_modalities; do not claim image use.
-Taxonomy entries are [full_node_id, Vietnamese name]; dotted IDs encode ancestors.
+Taxonomy entries are [full_node_id, Vietnamese name, optional definition]; dotted IDs encode ancestors.
 """
 
 
@@ -88,6 +90,7 @@ class InferenceResponse(Contract):
     omitted_modalities: list[Modality]
     taxonomy_status: str = "draft"
     persisted: Literal[False] = False
+    evolution: dict | None = None
 
 
 class OllamaBackend:
@@ -145,14 +148,15 @@ class OllamaBackend:
         return f"ollama/{self.settings.model}@{model_digest}/{PROMPT_VERSION}/{policy}"
 
     def infer(self, request):
+        tree = load_taxonomy()  # Pin one immutable version for the whole inference.
         prepared = prepare(request)
         omitted = [m for m in prepared.available_modalities if m == "image"]
         modalities = [m for m in prepared.available_modalities if m != "image"]
         common = {
             "content_key": prepared.content_key,
             "input_version": prepared.input_version,
-            "taxonomy_id": load_taxonomy().taxonomy_id,
-            "taxonomy_version": load_taxonomy().version,
+            "taxonomy_id": tree.taxonomy_id,
+            "taxonomy_version": tree.version,
         }
         if not prepared.text_blocks:
             # A missing feature is a classification state, not an Ollama outage.
@@ -165,6 +169,7 @@ class OllamaBackend:
                 model=self.settings.model,
                 model_digest=None,
                 omitted_modalities=omitted,
+                taxonomy_status=tree.document["status"],
             )
         blocks = [b.model_dump(exclude_none=True) for b in prepared.text_blocks]
         text_size = sum(len(b.text.encode("utf-8")) for b in prepared.text_blocks)
@@ -173,9 +178,9 @@ class OllamaBackend:
         schema = ModelDecision.model_json_schema()
         user = {
             "taxonomy": [
-                [n["id"], n["name"]]
-                for n in load_taxonomy().nodes.values()
-                if n["id"] != load_taxonomy().root
+                [n["id"], n["name"], n.get("definition", "")]
+                for n in tree.nodes.values()
+                if n["id"] != tree.root
             ],
             "supplied_modalities": modalities,
             "text_blocks": blocks,
@@ -229,9 +234,9 @@ class OllamaBackend:
                 for terminal in decision.terminal_nodes:
                     path = []
                     node = terminal
-                    while node != load_taxonomy().root:
+                    while node != tree.root:
                         path.insert(0, node)
-                        node = load_taxonomy().nodes[node]["parent_id"]
+                        node = tree.nodes[node]["parent_id"]
                     if not path:
                         raise ValueError("Technical root is not a label")
                     paths.append(path)
@@ -250,6 +255,7 @@ class OllamaBackend:
                     model=self.settings.model,
                     model_digest=model_digest,
                     omitted_modalities=omitted,
+                    taxonomy_status=tree.document["status"],
                 )
         except httpx.TimeoutException as exc:
             raise HTTPException(504, "Ollama request timed out") from exc
@@ -266,12 +272,100 @@ class OllamaBackend:
         finally:
             self.slot.release()
 
+    def structured(self, system, payload, contract):
+        """One bounded expansion call; no retry and the same global inference slot."""
+        if not self.slot.acquire(blocking=False):
+            raise HTTPException(429, "AI service is busy")
+        schema = contract.model_json_schema()
+        try:
+            with self.client() as client:
+                self.check_version(client)
+                before = self.model_digest(client)
+                response = client.post(
+                    "api/chat",
+                    json={
+                        "model": self.settings.model,
+                        "stream": False,
+                        "format": schema,
+                        "truncate": False,
+                        "shift": False,
+                        "messages": [
+                            {"role": "system", "content": system},
+                            {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
+                        ],
+                        "options": {
+                            "temperature": 0,
+                            "seed": 42,
+                            "num_ctx": self.settings.num_ctx,
+                            "num_predict": 1536,
+                        },
+                    },
+                )
+                response.raise_for_status()
+                body = response.json()
+                expected = self.settings.model
+                if ":" not in expected.rsplit("/", 1)[-1]:
+                    expected += ":latest"
+                if (
+                    body.get("done") is not True
+                    or body.get("done_reason") != "stop"
+                    or body.get("model") != expected
+                    or self.model_digest(client) != before
+                ):
+                    raise ValueError("Incomplete expansion or model changed")
+                value = contract.model_validate_json(body["message"]["content"])
+                version = f"ollama/{expected}@{before}/" + digest(
+                    {
+                        "system": system,
+                        "schema": schema,
+                        "policy": "auto-taxonomy-v1",
+                        "num_ctx": self.settings.num_ctx,
+                        "num_predict": 1536,
+                        "temperature": 0,
+                        "seed": 42,
+                        "truncate": False,
+                        "shift": False,
+                    }
+                )
+                return value, version
+        finally:
+            self.slot.release()
 
-def create_app(settings=None, transport=None, stt_settings=None, stt_transport=None):
+
+def create_app(
+    settings=None, transport=None, stt_settings=None, stt_transport=None, evolution_settings=None
+):
     settings = settings or OllamaSettings.from_env()
     stt_settings = stt_settings or STTSettings.from_env()
     backend = OllamaBackend(settings, transport)
+    evolution_settings = evolution_settings or EvolutionSettings.from_env()
+    store = EvolutionStore(evolution_settings) if evolution_settings.enabled else None
     app = FastAPI(title="KOL Served AI V2 — Ollama text baseline", version="0.2.0")
+
+    if store is not None:
+
+        @app.middleware("http")
+        async def versioned_taxonomy(request, call_next):
+            with taxonomy_scope(store.load):
+                return await call_next(request)
+
+        @app.get("/v2/taxonomy/evolution")
+        def evolution_status():
+            return store.status()
+
+        class RollbackRequest(Contract):
+            version: str
+
+        @app.post("/v2/taxonomy/rollback")
+        def rollback(body: RollbackRequest):
+            try:
+                return store.rollback(body.version)
+            except ValueError as exc:
+                raise HTTPException(404, "Unknown taxonomy version") from exc
+
+        @app.post("/v2/taxonomy/resume")
+        def resume():
+            return store.resume()
 
     # Register before the shared router so this service reports its own capabilities.
     @app.get("/v2/capabilities")
@@ -296,6 +390,13 @@ def create_app(settings=None, transport=None, stt_settings=None, stt_transport=N
                 "v2_profile_dashboard",
             ],
             "taxonomy_status": load_taxonomy().document["status"],
+            "taxonomy_version": load_taxonomy().version,
+            "taxonomy_evolution": {
+                "enabled": store is not None,
+                "mode": "automatic_add_only",
+                "min_contents": evolution_settings.min_contents,
+                "min_creators": evolution_settings.min_creators,
+            },
             "prompt_version": PROMPT_VERSION,
             "max_text_bytes": settings.max_text_bytes,
             "num_ctx": settings.num_ctx,
@@ -331,6 +432,13 @@ def create_app(settings=None, transport=None, stt_settings=None, stt_transport=N
 
     @app.post("/v2/analyze", response_model=InferenceResponse)
     def analyze(request: PreparationRequest):
-        return backend.infer(request)
+        result = backend.infer(request)
+        if store is not None:
+            try:
+                store.observe(request, result)
+                result.evolution = store.evolve(backend)
+            except (OSError, ValueError, sqlite3.Error) as exc:
+                result.evolution = {"status": "failed", "error_type": type(exc).__name__}
+        return result
 
     return app

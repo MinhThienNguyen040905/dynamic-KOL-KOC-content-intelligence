@@ -2,6 +2,46 @@
 
 **Cập nhật: 11/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
 
+### Taxonomy tự mở rộng — 11/12/2026
+
+- Người dùng yêu cầu **AI tự thêm và kích hoạt nhánh, không duyệt từng lần**. Đây là
+  phạm vi bổ sung của người dùng, chưa được giảng viên xác nhận. Không đổi trạng thái
+  draft/approval của cây gốc hoặc coi node/nhãn tự sinh là ground truth.
+- Có `src/kol/taxonomy_evolution.py`, SQLite registry riêng tại
+  `data/taxonomy-runtime/state.sqlite3` (gitignore/Dockerignore), snapshot bất biến,
+  active pointer, proposal/model/prompt provenance và audit. Hai mirror draft giữ nguyên.
+- Service V2 `8002 /v2/analyze` tự gom collected `out_of_taxonomy`: mặc định ít nhất
+  3 content, 2 tài khoản creator nguồn; loại synthetic, replay trùng và text trùng chính xác.
+  Một lượt model đề xuất node có quote, guard kiểm tra cấu trúc/evidence, lượt riêng
+  cùng model review ngữ nghĩa. Đạt thì tự kích hoạt version `auto-<hash>` có status
+  `experimental_auto`, approval pending. Chỉ thêm con của node có sẵn, không thêm cấp 1,
+  đổi cha/xóa/gộp; tối đa depth 4 và 32 node mới trên nhánh phiên bản hiện hành.
+- Request tiếp theo dùng cây mới; request kích hoạt vẫn giữ analysis/version cũ.
+  Chưa backfill/reclassify lịch sử tự động, chưa Kafka/sink/profile V2. Gửi lại bài qua
+  analyze để phân loại lại nếu cần; không cộng kết quả cũ/mới vào profile.
+- Có `GET /v2/taxonomy?version=...`, `/v2/taxonomy/evolution`,
+  `POST /v2/taxonomy/rollback` (đổi pointer và pause bền vững), `/v2/taxonomy/resume`.
+  Historical validation và HTTP client resolve đúng snapshot theo version, không làm
+  đổi cây của API/V1/process khác. Script `start-ai-service.ps1` bật auto mặc định;
+  `-DisableAutoExpansion` tắt. Factory chạy trực tiếp cần `TAXONOMY_AUTO_EXPAND=1`.
+- Mỗi request thêm tối đa 2 lượt Ollama, không retry; SQLite reservation chặn trùng
+  batch, lỗi mở rộng không thay kết quả phân loại thành công. Client CLI timeout
+  mặc định tăng lên 1.000 giây. Xem [policy/vận hành](18-automatic-taxonomy.md).
+- Kiểm chứng lượt này: **107 pytest passed, 3 PostgreSQL tests skipped**, Ruff
+  check/format đạt. 11 test mới bao phủ activate/inference mới, historical client và
+  validation, rollback/restart/pause, lỗi/rejection/quote sai, duplicate/creator/synthetic,
+  giới hạn budget, stale support và reservation đồng thời. Đây là mock, chưa kiểm chứng
+  chất lượng nhánh bằng model thật. Không chạy lại Docker/PostgreSQL hoặc gọi Groq.
+- Đã bật service local 8002 và Ollama local 11434 bằng process background ẩn;
+  HTTP health/capabilities/taxonomy/evolution và `/ready` đạt, auto enabled, base
+  `draft-0.2` có 280 node, 0 pending/0 history. Không gọi inference hoặc tạo node giả.
+  Log mới: `.local/logs/ai-taxonomy.*.log`, `.local/logs/ollama-taxonomy.*.log`.
+  Các process không tự khởi động lại sau reboot.
+- Còn lại: đánh giá độ đúng/ổn định node trên dữ liệu thật, semantic clustering và
+  phát hiện cross-post/cắt lại; tinh chỉnh policy bằng dữ liệu đã duyệt; backfill V2.
+  Lượt review cùng model có thể đồng thuận sai; guard không bảo đảm ngữ nghĩa. Đánh
+  giá test khóa cần cố định cây hoặc tách riêng thí nghiệm evolution, tránh rò rỉ test.
+
 ### Cập nhật STT Groq — 11/12/2026
 
 - Người dùng chọn **Groq Whisper**. Có `src/kol/stt.py`, adapter multipart
@@ -99,6 +139,7 @@ Các tài liệu main nói “chưa có collector TikTok/Facebook/Instagram” m
 | Hợp đồng V2 | Content/media/extraction, prepare text/ảnh khả dụng, input hash/version, taxonomy/path validation; adapter STT API/CLI riêng | Không download/OCR/embedding/fusion; STT Groq mới kiểm tra bằng mock, chưa worker streaming |
 | API V2 | `/v2/capabilities`, `/v2/taxonomy`, `/v2/prepare`, `/v2/validate-analysis` trên API và AI service | Validate không lưu DB, không dự đoán nhãn và không cập nhật profile |
 | Served AI Ollama | Service/client HTTP V2 riêng cổng 8002, `llama3.2:3b` text baseline | Chưa vision, dataset đánh giá hoặc kết nối Kafka/sink/profile V2 |
+| Taxonomy tự mở rộng | Registry SQLite riêng, evidence guards/model review, tự activate snapshot, historical validation/rollback | Thử nghiệm theo yêu cầu người dùng, chưa giảng viên duyệt; chưa đo chất lượng nhánh, semantic clustering/backfill/profile V2 |
 | STT Groq | `/v2/transcribe` và CLI, video local ready ≤24 MB, cache/provenance, ghép request V2 | Chưa gọi API thật, tách/chia audio, downloader hoặc Kafka worker |
 | Tích hợp V2 | CLI/HTTP kiểm tra hợp đồng, fixture 6 bài đa nền tảng | Chưa V2 Kafka envelope/sink/profile/dashboard |
 | Model/dataset | Kế hoạch đánh giá, cây draft, pilot metadata; adapter inference Ollama pretrained text | Chưa dataset nhãn chuẩn/split khóa, chưa huấn luyện/fine-tune hoặc điểm F1 |

@@ -1,5 +1,11 @@
 # Yêu cầu và điều kiện nghiệm thu
 
+**FR-15 bổ sung 11/12/2026 theo yêu cầu người dùng, chưa được giảng viên xác nhận:**
+AI tự thêm/kích hoạt nhánh khi đủ evidence, qua guard và model review; có snapshot,
+version, lịch sử, historical validation và rollback. Đã có triển khai V2 riêng và
+test mock; chưa chứng minh độ đúng ngữ nghĩa hoặc profile/backfill. Xem
+[policy và vận hành](18-automatic-taxonomy.md).
+
 ## Căn cứ ưu tiên
 
 Ngày **25/11/2026**, nhóm xác nhận giảng viên giới hạn AI của đề tài vào **phân loại chủ đề theo cây**. Áp dụng chỉ đạo này thay cho yêu cầu AI rộng hơn trong đề xuất ban đầu. Giữ pipeline streaming/near-real-time và đánh giá hệ thống của SE363.

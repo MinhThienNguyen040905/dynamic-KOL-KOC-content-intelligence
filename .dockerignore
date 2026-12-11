@@ -11,6 +11,7 @@ docs
 data/raw
 data/normalized
 data/extractions
+data/taxonomy-runtime
 data/checkpoints
 *.egg-info
 

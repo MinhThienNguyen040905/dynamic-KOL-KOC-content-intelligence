@@ -1,5 +1,10 @@
 # Served AI V2 với Ollama chạy local
 
+**Bổ sung 11/12/2026:** script khởi động bật [taxonomy tự mở rộng](18-automatic-taxonomy.md).
+`/v2/analyze` có thể thêm tối đa hai lượt model để đề xuất/review nhánh, lưu snapshot
+experimental riêng và dùng ở request kế tiếp. Dùng `-DisableAutoExpansion` để tắt;
+client CLI mặc định timeout 1.000 giây. Cây gốc không được tự đổi thành approved.
+
 **Cập nhật 11/12/2026:** service có thêm `/v2/transcribe` qua Groq Whisper, xem
 [STT](17-speech-to-text.md). STT chạy riêng trước classifier; `/v2/analyze` không tự
 gọi STT. Code adapter đã kiểm tra bằng mock, chưa gọi Groq thật.
@@ -38,7 +43,8 @@ HTTP client → AI service :8002 /v2/analyze → Ollama :11434 /api/chat
 - `model_version` chứa model digest và hash prompt/schema/tham số/policy. Kiểm tra
   digest trước/sau inference để phát hiện tag model bị đổi giữa request.
 
-Service không ghi DB, không publish Kafka. Worker V1 vẫn gọi `/analyze` trên service
+Service không ghi analysis vào PostgreSQL, không publish Kafka; registry taxonomy
+tự mở rộng dùng SQLite local riêng khi được bật. Worker V1 vẫn gọi `/analyze` trên service
 `rules-v1` cổng 8001. **Không đổi `AI_SERVICE_URL` của worker V1 sang service V2**:
 cần envelope/worker/sink/profile V2 trước khi nối streaming. Main API và AI V1 vẫn
 báo đúng capabilities riêng; capabilities của service mới ở cổng 8002.

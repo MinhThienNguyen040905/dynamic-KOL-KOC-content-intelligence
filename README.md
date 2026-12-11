@@ -14,6 +14,12 @@ Runtime streaming/dashboard V1 còn nhãn phẳng và brand/opinion; test V1 đ�
 
 ## Chạy nhanh
 
+**Taxonomy tự mở rộng (11/12/2026):** script AI service bật cơ chế tự thêm nhánh sau
+ít nhất 3 bài collected từ 2 creator, kiểm tra cấu trúc/bằng chứng và lượt AI review.
+Các request tiếp theo dùng cây mới, có snapshot/history/rollback; chưa backfill hoặc
+nối profile V2. Đây là phạm vi người dùng bổ sung, chưa được giảng viên xác nhận.
+Xem [vận hành taxonomy tự động](docs/18-automatic-taxonomy.md).
+
 **STT Groq Whisper (11/12/2026):** có `/v2/transcribe` trên service AI cổng 8002 và
 CLI để upload video local, cache và ghép transcript vào request V2. Điền key trong
 `.env.stt`; xem [hướng dẫn STT](docs/17-speech-to-text.md). Chưa gọi Groq thật hoặc

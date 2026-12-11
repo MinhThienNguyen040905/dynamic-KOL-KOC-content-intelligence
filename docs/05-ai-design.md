@@ -1,5 +1,11 @@
 # Thiết kế AI: phân loại chủ đề phân cấp, đa phương thức
 
+**Bổ sung 11/12/2026:** theo yêu cầu người dùng, AI tự mở rộng taxonomy bằng node
+mới từ nhóm bài collected ngoài cây, qua kiểm tra xác định và lượt review riêng
+cùng model. Node được tự kích hoạt trong version experimental, không thành approved.
+Xem [thiết kế/vận hành](18-automatic-taxonomy.md); chưa được giảng viên xác nhận và
+chưa đánh giá chất lượng nhánh bằng model thật.
+
 **Cập nhật 11/12/2026:** có [adapter STT Groq Whisper](17-speech-to-text.md),
 upload video local để bổ sung transcript trước classifier. Chưa kiểm chứng bằng
 request Groq thật, chưa có WER hoặc đánh giá lợi ích transcript trên classifier.

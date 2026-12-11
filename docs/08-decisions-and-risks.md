@@ -4,6 +4,11 @@ Cập nhật phạm vi ngày **25/11/2026**, theo thông tin mới từ nhóm v�
 
 ## Nhật ký quyết định
 
+**D-21 — 11/12/2026:** người dùng yêu cầu AI tự thêm/kích hoạt nhánh, không duyệt
+từng lần. Đã thêm registry runtime versioned, evidence thresholds, model review và
+rollback ở service V2; kiểm chứng mock. Chưa được giảng viên xác nhận, chưa kiểm
+chứng chất lượng nhánh thật hoặc nối backfill/profile. Xem [docs 18](18-automatic-taxonomy.md).
+
 | ID | Lựa chọn | Trạng thái | Căn cứ / khi xem xét lại |
 | --- | --- | --- | --- |
 | D-01 | Dynamic KOL/KOC Content Intelligence | Giữ hướng ứng dụng | Đầu ra hiện tập trung vào profile chủ đề |

@@ -17,5 +17,6 @@ data/normalized/
 data/checkpoints/
 data/experiments/
 data/extractions/
+data/taxonomy-runtime/
 !data/**/.gitkeep
 

@@ -1,5 +1,12 @@
 # Kế hoạch đánh giá
 
+**Bổ sung 11/12/2026 — taxonomy tự mở rộng:** xem [policy](18-automatic-taxonomy.md).
+Đánh giá classifier trên test khóa phải cố định version cây, không dùng nội dung/nhãn
+test để tạo nhánh rồi báo F1 như cùng một bài toán cố định. Thí nghiệm evolution riêng
+cần báo precision của node mới qua người phân xử, mức trùng/ngữ nghĩa sai, support,
+tỷ lệ rollback, độ ổn định theo thời gian và chi phí/latency proposal + review. Hiện
+chưa có phép đo chất lượng này; test mock chỉ kiểm tra luồng/version/guard.
+
 ## Mục tiêu
 
 Đánh giá **phân loại chủ đề theo cây từ input đa phương thức/đa nền tảng** và pipeline streaming. Theo cập nhật nhóm 29/11/2026, video dùng transcript + thumbnail, post dùng text + ảnh và transcript/thumbnail của video đính kèm. Các tiêu chí ABSA/sentiment/entity extraction không áp dụng. Khóa taxonomy, chính sách nhãn, dataset split và mục tiêu trước test cuối. Xem [thiết kế hệ thống](15-multimodal-system.md).

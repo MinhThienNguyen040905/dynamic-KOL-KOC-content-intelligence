@@ -20,6 +20,12 @@
 
 ## Ranh giới code và dữ liệu
 
+- Người dùng đã yêu cầu AI tự thêm/kích hoạt nhánh ngày 11/12/2026. Service V2 có
+  registry taxonomy runtime riêng, guard evidence và model review; xem
+  `docs/18-automatic-taxonomy.md`. Đây chưa phải phạm vi được giảng viên duyệt.
+  Không sửa hai mirror draft khi có release runtime; không coi auto activation là
+  human approval. Giữ snapshot/version cũ để validate và rollback.
+
 - Runtime Kafka/Spark/worker/database/dashboard hiện là V1 `rules-v1`. V2 có schema, preparation/validation và service Ollama text độc lập (10/12/2026); chưa có classifier đa phương thức hoặc sink/profile streaming V2. Xem `docs/16-ollama-served-ai.md`.
 - Tool bên ngoài có collector và API annotation riêng. Thành công bên tool không đồng nghĩa các chức năng đó đã được tích hợp vào repo này.
 - `kol.replay` chỉ nhận V1. Không đưa normalized/export V2 vào topic/checkpoint/sink V1.

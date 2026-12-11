@@ -285,7 +285,7 @@ class TopicAnalysis(Contract):
             raise ValueError("Used modalities must be unique")
         if self.status == "classified" and not self.used_modalities:
             raise ValueError("Classification must identify its used modalities")
-        taxonomy = load_taxonomy()
+        taxonomy = load_taxonomy(self.taxonomy_version)
         if (self.taxonomy_id, self.taxonomy_version) != (taxonomy.taxonomy_id, taxonomy.version):
             raise ValueError("Unknown taxonomy ID/version")
         taxonomy.validate_paths(self.topic_paths)

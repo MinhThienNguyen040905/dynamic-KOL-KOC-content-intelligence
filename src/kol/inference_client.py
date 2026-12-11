@@ -8,13 +8,31 @@ import httpx
 
 from kol.multimodal import AnalysisValidationRequest, PreparationRequest
 from kol.ollama_service import InferenceResponse
+from kol.taxonomy import Taxonomy, load_taxonomy, taxonomy_scope
 
 
 def analyze(client, request):
     response = client.post("v2/analyze", json=request.model_dump(mode="json"))
     response.raise_for_status()
-    result = InferenceResponse.model_validate(response.json())
-    AnalysisValidationRequest(request=request, analysis=result.analysis)
+    body = response.json()
+    version = body["analysis"]["taxonomy_version"]
+    try:
+        tree = load_taxonomy(version)
+    except ValueError:
+        snapshot = client.get("v2/taxonomy", params={"version": version})
+        snapshot.raise_for_status()
+        tree = Taxonomy(snapshot.json())
+        if tree.version != version:
+            raise ValueError("Service returned a different taxonomy version")
+
+    def resolve(requested=None):
+        if requested is not None and requested != tree.version:
+            raise ValueError("Unknown taxonomy version")
+        return tree
+
+    with taxonomy_scope(resolve):
+        result = InferenceResponse.model_validate(body)
+        AnalysisValidationRequest(request=request, analysis=result.analysis)
     return result
 
 
@@ -24,7 +42,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True, help="New file for inference results")
     parser.add_argument("--service-url", default="http://127.0.0.1:8002")
     parser.add_argument("--limit", type=int, default=1)
-    parser.add_argument("--timeout", type=float, default=360)
+    parser.add_argument("--timeout", type=float, default=1000)
     args = parser.parse_args()
     if args.limit < 1 or args.timeout <= 0:
         parser.error("limit and timeout must be positive")

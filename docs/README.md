@@ -25,6 +25,7 @@ Bộ tài liệu này chuyển hướng đề tài đã thống nhất thành k�
 15. [Thiết kế hệ thống đa nền tảng/đa phương thức](15-multimodal-system.md) — cập nhật đầu vào ngày 29/11/2026, hợp đồng V2 và trạng thái triển khai.
 16. [Served AI với Ollama](16-ollama-served-ai.md) — service/client HTTP V2, Llama text local và giới hạn tích hợp.
 17. [Speech-to-text qua Groq Whisper](17-speech-to-text.md) — API/CLI video local, cache/provenance, cấu hình key và giới hạn.
+18. [AI tự mở rộng cây](18-automatic-taxonomy.md) — policy tự thêm nhánh, snapshot/runtime registry, rollback và giới hạn.
 
 ## Tài liệu nguồn trong thư mục
 
