@@ -10,7 +10,7 @@ Xem [docs 19](19-v2-pipeline.md). Các mô tả chưa backfill/profile ở mốc
 Cập nhật **11/12/2026** theo yêu cầu trực tiếp của người dùng: cho AI tự thêm nhánh
 và kích hoạt cây mới, không cần người duyệt từng lần. Đây là phạm vi nhóm/người dùng
 bổ sung, **chưa được giảng viên xác nhận**. Cây gốc `draft-0.2` và hai bản mirror
-không bị sửa, không đổi thành approved. Code: `src/kol/taxonomy_evolution.py`.
+không bị sửa, không đổi thành approved. Code: `projects/kol_content_intelligence/src/kol/taxonomy_evolution.py`.
 
 ## Luồng tự động trên service V2
 
@@ -50,9 +50,9 @@ digest, hash prompt/schema/tham số và review. Nhãn bài vẫn pending review
 Script hiện bật tự mở rộng mặc định, chỉ thay biến môi trường process:
 
 ```powershell
-.\scripts\start-ai-service.ps1
+.\scripts\local\start-ai-service.ps1
 # Tắt cơ chế và dùng lại cây gốc đóng gói:
-.\scripts\start-ai-service.ps1 -DisableAutoExpansion
+.\scripts\local\start-ai-service.ps1 -DisableAutoExpansion
 ```
 
 Nếu chạy uvicorn trực tiếp, phải đặt `TAXONOMY_AUTO_EXPAND=1`. Mặc định factory không

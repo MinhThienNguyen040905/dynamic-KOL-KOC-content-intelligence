@@ -27,6 +27,23 @@ def local_path(uri, root):
         or parsed.fragment
     ):
         raise ValueError("Expected local file URI")
+    # Resolve old host URIs at the filesystem boundary. Stored input/provenance stays intact.
+    mapping_file = os.getenv("MEDIA_PATH_MAP_FILE")
+    if mapping_file:
+        mappings = json.loads(Path(mapping_file).read_text(encoding="utf-8"))
+        for source, target in sorted(mappings.items(), key=lambda item: -len(item[0])):
+            prefix = source.rstrip("/")
+            if uri == prefix or uri.startswith(prefix + "/"):
+                mapped = urlsplit(target.rstrip("/") + uri[len(prefix) :])
+                if (
+                    mapped.scheme != "file"
+                    or mapped.netloc not in ("", "localhost")
+                    or mapped.query
+                    or mapped.fragment
+                ):
+                    raise ValueError("Expected local file URI in media path mapping")
+                parsed = mapped
+                break
     path = Path(url2pathname(parsed.path)).resolve()
     if not path.is_relative_to(Path(root).resolve()):
         raise ValueError("Media outside configured root")

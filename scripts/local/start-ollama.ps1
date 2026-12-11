@@ -1,7 +1,7 @@
 param([int]$Port = 11434)
 
 $ErrorActionPreference = 'Stop'
-$projectRoot = Split-Path -Parent $PSScriptRoot
+$projectRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $ollamaPath = Join-Path $projectRoot '.local\ollama\ollama.exe'
 if (-not (Test-Path -LiteralPath $ollamaPath)) {
     $ollamaCommand = Get-Command ollama -ErrorAction SilentlyContinue

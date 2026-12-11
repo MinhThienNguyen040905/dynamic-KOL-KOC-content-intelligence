@@ -34,7 +34,7 @@ Các tuần là mốc tương đối theo học kỳ, chưa gán ngày hoặc ng
 
 ## Thứ tự tích hợp
 
-Hợp đồng và ví dụ đa phương thức đã có trong `src/kol/multimodal.py`, `contracts_api.py` và [tài liệu V2](15-multimodal-system.md). Các phần còn lại cần triển khai theo thứ tự: nguồn media thật → STT/OCR provider → model text/ảnh → V2 streaming envelope/sink → profile/dashboard và sensor mới. Fixture bốn nền tảng không thay collector thật.
+Hợp đồng và ví dụ đa phương thức đã có trong `projects/kol_content_intelligence/src/kol/multimodal.py`, `contracts_api.py` và [tài liệu V2](15-multimodal-system.md). Các phần còn lại cần triển khai theo thứ tự: nguồn media thật → STT/OCR provider → model text/ảnh → V2 streaming envelope/sink → profile/dashboard và sensor mới. Fixture bốn nền tảng không thay collector thật.
 
 1. Collector/replay → Kafka → Spark → dữ liệu chuẩn hóa.
 2. AI request → worker/service → output được kiểm tra schema.

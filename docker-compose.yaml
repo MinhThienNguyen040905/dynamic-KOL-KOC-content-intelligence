@@ -1,0 +1,349 @@
+name: kol-intelligence
+
+x-app: &app
+  image: kol-intelligence:dev
+  build:
+    context: .
+    dockerfile: base/Dockerfile
+  init: true
+  restart: unless-stopped
+  environment: &app-env
+    DATABASE_URL: postgresql://${POSTGRES_USER:-kol}:${POSTGRES_PASSWORD:-kol_local_dev}@postgres:5432/${POSTGRES_DB:-kol_intelligence}
+    KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    V2_AI_SERVICE_URL: http://ai-v2:8002
+    V2_TRANSPORT: kafka
+    V2_MEDIA_ROOT: /app/data/raw
+    DRIVE_CONFIG_PATH: /data/drive-auth/google-drive.json
+    STT_ENV_FILE: /data/stt/.env.stt
+    STT_MEDIA_ROOT: /app/data/raw
+    STT_CACHE_DIR: /app/data/extractions/stt
+    MEDIA_PATH_MAP_FILE: /app/config/media-paths.json
+    V2_AUTO_REPROCESS: ${V2_AUTO_REPROCESS:-1}
+    TZ: Asia/Ho_Chi_Minh
+  volumes:
+    - ./data/raw:/app/data/raw
+    - ./data/extractions:/app/data/extractions
+    - ./.local/drive-auth:/data/drive-auth
+    - ./.env.stt:/data/stt/.env.stt:ro
+    - ${MEDIA_PATH_MAP_SOURCE:-./config/media-paths.json}:/app/config/media-paths.json:ro
+
+x-airflow: &airflow
+  image: kol-airflow:dev
+  build:
+    context: .
+    dockerfile: base/airflow.Dockerfile
+  init: true
+  user: "${AIRFLOW_UID:-50000}:0"
+  restart: unless-stopped
+  environment: &airflow-env
+    AIRFLOW__CORE__EXECUTOR: CeleryExecutor
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__CORE__PARALLELISM: "2"
+    AIRFLOW__CORE__AUTH_MANAGER: airflow.api_fastapi.auth.managers.simple.simple_auth_manager.SimpleAuthManager
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: admin:admin
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/auth/passwords.json
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-api-server:8080/execution/
+    AIRFLOW__CORE__DEFAULT_TIMEZONE: Asia/Ho_Chi_Minh
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD:-airflow_local_dev}@airflow-postgres:5432/airflow
+    AIRFLOW__CELERY__BROKER_URL: redis://redis:6379/0
+    AIRFLOW__CELERY__RESULT_BACKEND: db+postgresql://airflow:${AIRFLOW_DB_PASSWORD:-airflow_local_dev}@airflow-postgres:5432/airflow
+    AIRFLOW__CELERY__WORKER_CONCURRENCY: ${AIRFLOW_WORKER_CONCURRENCY:-1}
+    AIRFLOW__CELERY__SYNC_PARALLELISM: "1"
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+    AIRFLOW__API__WORKERS: "1"
+    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:-kol-airflow-local-development-secret}
+    AIRFLOW__API_AUTH__JWT_ISSUER: kol-airflow-local
+    AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-airflow_local_dev}
+    KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    PROJECT_API_URL: http://api:8000
+    PYTHONPATH: /opt/airflow/projects/kol_content_intelligence/src
+    TZ: Asia/Ho_Chi_Minh
+  volumes:
+    - ./dags:/opt/airflow/dags:ro
+    - ./config:/opt/airflow/config:ro
+    - ./plugins:/opt/airflow/plugins:ro
+    - ./projects:/opt/airflow/projects:ro
+    - ./data/samples:/opt/project/data/samples:ro
+    - airflow-logs:/opt/airflow/logs
+    - airflow-auth:/opt/airflow/auth
+  depends_on: &airflow-deps
+    airflow-init: {condition: service_completed_successfully}
+    redis: {condition: service_healthy}
+
+services:
+  postgres:
+    image: postgres:16.6-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-kol_intelligence}
+      POSTGRES_USER: ${POSTGRES_USER:-kol}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kol_local_dev}
+    ports: ["127.0.0.1:${POSTGRES_PORT:-5432}:5432"]
+    volumes: ["postgres-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  kafka:
+    image: apache/kafka:3.9.1
+    restart: unless-stopped
+    ports: ["127.0.0.1:${KAFKA_PORT:-9092}:9092"]
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:29092,EXTERNAL://:9092,CONTROLLER://:29093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:${KAFKA_PORT:-9092}
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data/logs
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+    volumes: ["kafka-data:/var/lib/kafka/data"]
+    healthcheck:
+      test: [CMD, /opt/kafka/bin/kafka-topics.sh, --bootstrap-server, localhost:29092, --list]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+
+  setup:
+    <<: *app
+    restart: "no"
+    volumes: []
+    command: [python, -m, kol.setup]
+    depends_on:
+      postgres: {condition: service_healthy}
+      kafka: {condition: service_healthy}
+
+  ollama-v2:
+    image: ollama/ollama:0.40.21
+    restart: unless-stopped
+    environment:
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+    volumes: ["${OLLAMA_MODELS_DIR:-./models/ollama}:/root/.ollama/models"]
+    healthcheck:
+      test: [CMD, ollama, list]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+
+  models-v2:
+    <<: *app
+    restart: "no"
+    volumes: []
+    environment:
+      OLLAMA_BASE_URL: http://ollama-v2:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
+      OLLAMA_VISION_MODEL: ${OLLAMA_VISION_MODEL:-qwen3-vl:2b-instruct}
+    command: [python, -m, kol.ollama_prepare]
+    depends_on:
+      ollama-v2: {condition: service_healthy}
+
+  ai-v2:
+    <<: *app
+    command: [uvicorn, 'kol.ollama_service:create_app', --factory, --host, 0.0.0.0, --port, "8002"]
+    environment:
+      <<: *app-env
+      OLLAMA_BASE_URL: http://ollama-v2:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
+      OLLAMA_VISION_MODEL: ${OLLAMA_VISION_MODEL:-qwen3-vl:2b-instruct}
+      TAXONOMY_AUTO_EXPAND: ${TAXONOMY_AUTO_EXPAND:-1}
+      TAXONOMY_STATE_PATH: /app/data/taxonomy-runtime/state.sqlite3
+    ports: ["127.0.0.1:${V2_AI_PORT:-8002}:8002"]
+    volumes:
+      - ./data/raw:/app/data/raw:ro
+      - ./data/extractions:/app/data/extractions
+      - ./data/taxonomy-runtime:/app/data/taxonomy-runtime
+      - ./.env.stt:/data/stt/.env.stt:ro
+      - ${MEDIA_PATH_MAP_SOURCE:-./config/media-paths.json}:/app/config/media-paths.json:ro
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8002/ready')"]
+      interval: 15s
+      timeout: 10s
+      retries: 30
+    depends_on:
+      models-v2: {condition: service_completed_successfully}
+
+  worker-v2:
+    <<: *app
+    command: [python, -m, kol.v2_worker, --transport, kafka]
+    depends_on:
+      setup: {condition: service_completed_successfully}
+      ai-v2: {condition: service_healthy}
+
+  spark-v2:
+    <<: *app
+    command: [spark-submit, --master, "local[2]", --driver-memory, 1g, --packages, "org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.7", --conf, "spark.jars.ivy=/tmp/ivy", /app/projects/kol_content_intelligence/src/kol/v2_streaming.py]
+    volumes:
+      - pipeline-data:/data
+      - spark-ivy:/tmp/ivy
+    depends_on:
+      setup: {condition: service_completed_successfully}
+
+  api:
+    <<: *app
+    command: [uvicorn, 'kol.api:app', --host, 0.0.0.0, --port, "8000"]
+    ports: ["127.0.0.1:${API_PORT:-8000}:8000"]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/v2/pipeline/health')"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+    depends_on:
+      setup: {condition: service_completed_successfully}
+
+  airflow-postgres:
+    image: postgres:16.6-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: airflow
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: ${AIRFLOW_DB_PASSWORD:-airflow_local_dev}
+    volumes: ["airflow-postgres-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U airflow -d airflow]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  redis:
+    image: redis:7.4.2-alpine
+    restart: unless-stopped
+    command: [redis-server, --appendonly, "yes"]
+    volumes: ["redis-data:/data"]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  airflow-init:
+    <<: *airflow
+    restart: "no"
+    command: [bash, -c, "airflow db migrate && python /opt/airflow/init_auth.py"]
+    depends_on:
+      airflow-postgres: {condition: service_healthy}
+
+  airflow-api-server:
+    <<: *airflow
+    command: [api-server]
+    ports: ["127.0.0.1:${AIRFLOW_PORT:-8080}:8080"]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8080/api/v2/monitor/health')"]
+      interval: 15s
+      timeout: 10s
+      retries: 30
+      start_period: 30s
+
+  airflow-scheduler:
+    <<: *airflow
+    hostname: airflow-scheduler
+    command: [scheduler]
+    depends_on:
+      <<: *airflow-deps
+      airflow-api-server: {condition: service_healthy}
+      api: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8974/health')"]
+      interval: 15s
+      timeout: 10s
+      retries: 30
+      start_period: 30s
+
+  airflow-dag-processor:
+    <<: *airflow
+    command: [dag-processor]
+    healthcheck:
+      test: [CMD-SHELL, 'airflow jobs check --job-type DagProcessorJob --hostname "$${HOSTNAME}"']
+      interval: 30s
+      timeout: 20s
+      retries: 10
+      start_period: 30s
+
+  airflow-worker:
+    <<: *airflow
+    command: [celery, worker]
+    environment:
+      <<: *airflow-env
+      DUMB_INIT_SETSID: "0"
+    depends_on:
+      <<: *airflow-deps
+      airflow-api-server: {condition: service_healthy}
+    healthcheck:
+      test: [CMD-SHELL, 'celery --app airflow.providers.celery.executors.celery_executor.app inspect ping -d "celery@$${HOSTNAME}"']
+      interval: 30s
+      timeout: 20s
+      retries: 10
+      start_period: 30s
+
+  airflow-triggerer:
+    <<: *airflow
+    command: [triggerer]
+    depends_on:
+      <<: *airflow-deps
+      airflow-api-server: {condition: service_healthy}
+    healthcheck:
+      test: [CMD-SHELL, 'airflow jobs check --job-type TriggererJob --hostname "$${HOSTNAME}"']
+      interval: 30s
+      timeout: 20s
+      retries: 10
+      start_period: 30s
+
+  ai:
+    <<: *app
+    profiles: [legacy]
+    command: [uvicorn, 'kol.ai:app', --host, 0.0.0.0, --port, "8001"]
+    ports: ["127.0.0.1:${AI_PORT:-8001}:8001"]
+    volumes: []
+
+  worker:
+    <<: *app
+    profiles: [legacy]
+    command: [python, -m, kol.worker]
+    volumes: []
+    environment:
+      <<: *app-env
+      AI_SERVICE_URL: http://ai:8001
+      MODEL_VERSION: rules-v1
+    depends_on:
+      setup: {condition: service_completed_successfully}
+      ai: {condition: service_started}
+
+  spark:
+    <<: *app
+    profiles: [legacy]
+    command: [spark-submit, --master, "local[2]", --driver-memory, 1g, --packages, "org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.7", --conf, "spark.jars.ivy=/tmp/ivy", /app/projects/kol_content_intelligence/src/kol/streaming.py]
+    volumes:
+      - pipeline-data:/data
+      - spark-ivy:/tmp/ivy
+    depends_on:
+      setup: {condition: service_completed_successfully}
+
+  replay:
+    <<: *app
+    profiles: [tools]
+    restart: "no"
+    volumes: []
+    command: [python, -m, kol.replay, --file, data/samples/demo.jsonl, --run-id, demo]
+    depends_on:
+      setup: {condition: service_completed_successfully}
+
+volumes:
+  postgres-data:
+  kafka-data:
+  pipeline-data:
+  spark-ivy:
+  airflow-postgres-data:
+  airflow-logs:
+  airflow-auth:
+  redis-data:

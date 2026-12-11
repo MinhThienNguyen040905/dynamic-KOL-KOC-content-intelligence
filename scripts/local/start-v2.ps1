@@ -5,7 +5,7 @@ param(
     [int]$Port = 8000
 )
 $ErrorActionPreference = 'Stop'
-$taskRoot = Split-Path -Parent $PSScriptRoot
+$taskRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $taskPython = Join-Path $taskRoot '.venv\Scripts\python.exe'
 $taskLogs = Join-Path $taskRoot '.local\logs'
 New-Item -ItemType Directory -Path $taskLogs -Force | Out-Null

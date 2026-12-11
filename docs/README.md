@@ -1,5 +1,10 @@
 # Bộ tài liệu đồ án
 
+**Runtime hiện hành sau refactor 11/12/2026:** xem [README](../README.md),
+[context](PROJECT_CONTEXT.md), [Airflow Celery](10-airflow.md) và [V2](19-v2-pipeline.md).
+Một `docker-compose.yaml` chạy toàn stack; source ở `projects/kol_content_intelligence/src/kol/`,
+DAG ở `dags/`, Dockerfile ở `base/`. Các mốc cũ bên dưới cần đọc theo ngày ghi nhận.
+
 Bộ tài liệu này chuyển hướng đề tài đã thống nhất thành kế hoạch có thể triển khai và kiểm chứng. Ngày khởi tạo: **25/11/2026**.
 
 **Bắt đầu cho phiên làm việc mới:** đọc [AGENTS.md](../AGENTS.md) và [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md). Context tổng hợp phạm vi, tiến độ đã kiểm chứng đến 30/11/2026, tool crawler/API annotation bên ngoài, giới hạn và bước tiếp theo; các tài liệu thiết kế bên dưới cung cấp chi tiết theo chủ đề.

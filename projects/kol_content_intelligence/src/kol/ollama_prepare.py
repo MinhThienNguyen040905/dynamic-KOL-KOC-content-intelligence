@@ -15,7 +15,13 @@ def main():
         timeout=3600,
         trust_env=False,
     ) as client:
+        response = client.get("/api/tags")
+        response.raise_for_status()
+        installed = {item["name"] for item in response.json().get("models", [])}
         for model in dict.fromkeys(models):
+            if not model or model in installed:
+                print("Already available " + model, flush=True)
+                continue
             response = client.post("/api/pull", json={"model": model, "stream": False})
             response.raise_for_status()
             if response.json().get("status") != "success":

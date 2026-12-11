@@ -2,6 +2,56 @@
 
 **Cập nhật: 11/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
 
+### Refactor cấu trúc và runtime Docker/Celery — 11/12/2026
+
+- Theo yêu cầu người dùng tổ chức giống dự án Airflow mẫu, runtime mặc định hiện chạy
+  **hoàn toàn trong Docker** bằng một `docker-compose.yaml`: V2, Ollama, PostgreSQL,
+  Kafka/Spark và Airflow **3.1.8 + CeleryExecutor + Redis + worker/triggerer**.
+  Hai file Compose cũ đã được thay thế. LocalExecutor và mô tả host runtime bên dưới
+  là mốc lịch sử trước refactor, không phải cách khởi động mặc định hiện hành.
+- Source chuyển từ `src/kol/` sang `projects/kol_content_intelligence/src/kol/`;
+  import/module CLI vẫn là `kol`. Cài lại editable package từ root khi dùng venv cũ.
+  DAG chuyển sang `dags/`, Dockerfile sang `base/`, có `config/`, `plugins/`,
+  `models/`, `logs/`. Test/pyproject/data vẫn ở root. Launcher host chuyển vào
+  `scripts/local/`; `scripts/start.ps1` khởi động Docker.
+- Mặc định chỉ chạy V2; V1 vẫn có service `ai`, `worker`, `spark` dưới profile
+  `legacy`. Giữ project Compose `kol-intelligence`, tên volume DB/Kafka/archive/
+  checkpoint cũ và các migration `001`–`003`; không xóa volume/checkpoint. Airflow
+  dùng metadata DB, Redis queue, auth và log volumes riêng.
+- `scripts/prepare_docker.py` chuẩn bị `.env`/`.env.stt` nếu thiếu, config/token
+  Drive riêng trong `.local/drive-auth/`, map raw root Windows sang mount Linux ở
+  `.local/media-paths.json`. Không in credential hoặc sửa file token crawler nguồn.
+  `--reuse-local-models` cấu hình mount kho `.local/ollama-models/`, không sao chép
+  hay tải lại model đã có. Model mới mặc định lưu trong `models/ollama/` ngoài Git.
+- Mapping URI chỉ diễn ra khi đọc filesystem qua `media_io.local_path` và STT;
+  giữ nguyên URI/provenance đã lưu, vẫn chặn thoát root và kiểm tra checksum.
+  Đã đọc/verify thành công cả **6 media** của batch Drive cũ từ AI container.
+- Đã build image ứng dụng và Airflow, `docker compose up -d --no-build --wait`
+  hoàn tất; các service có healthcheck healthy, ba init container exit 0.
+  Dashboard/API/AI readiness/Airflow HTTP 200; Drive liệt kê được 7 run.
+  Spark UI có 2 query RUNNING, giữ query ID/checkpoint trước refactor.
+- Đã chạy DAG chỉ đọc `kol_system_check`, run
+  `refactor-celery-check-20261211`: **success**, ba task application/AI/Kafka chạy
+  thật qua Celery worker. Không trigger import Drive, inference hoặc Groq trong
+  phép kiểm tra này. DAG V2 xử lý nội dung vẫn chưa được kiểm chứng bằng lượt import
+  thật qua Airflow; không suy từ DAG health rằng workflow đó đã chạy thành công.
+- Kiểm chứng code: **129 pytest passed**, gồm 6 PostgreSQL tests, 5 test mapping
+  media mới; Ruff lint/format, Compose default và profile legacy/tools đạt.
+  Đối soát trước/sau: 6 v2_contents, 10 v2_jobs, 1 v2_current, 1 v2_taxonomies,
+  schema migrations vẫn `001`, `002`, `003`. Artifact local:
+  `data/experiments/docker-refactor-before-20261211.json` và
+  `data/experiments/docker-refactor-runtime-20261211.json`.
+- Tool exporter ngoài repo còn hardcode `<project-root>/src/kol`. Sau refactor,
+  truyền **`--project-root <main>/projects/kol_content_intelligence`** và
+  **`--project-python <main>/.venv/Scripts/python.exe`** khi dùng exporter cũ.
+  Đã gọi validator thật của tool theo cách này: 6/6 fixture V2 hợp lệ, không gọi
+  mạng hoặc sửa code tool. Cấu hình `SE363_PROJECT_ROOT` cũ dùng trong test tool
+  chưa tự thích nghi cấu trúc mới; cần cập nhật tool nếu muốn tiếp tục chỉ truyền
+  main root. Drive import của main không phụ thuộc exporter đó.
+- Runtime host API/AI/worker/Ollama đã dừng; cổng 8000/8002/8080 hiện do Docker phục vụ.
+  Groq key vẫn chưa cấu hình. Chưa có nhãn chuẩn/F1/ablation/benchmark hoặc phê duyệt
+  taxonomy; refactor không thay phạm vi AI hay chất lượng model đã kiểm chứng.
+
 ### Hoàn thiện chức năng pipeline V2 — 11/12/2026
 
 - Theo yêu cầu người dùng hoàn thành các phần còn thiếu, đã lập trình luồng riêng V2:
@@ -44,8 +94,8 @@
   snapshots, reprocess. Root dashboard là V2; `/legacy` giữ UI V1. Có nhập Drive,
   tiến độ từng bài, lọc creator/time/node/phiên bản, timeline và mở nguồn. Browser
   access host không khả dụng; đã kiểm tra HTTP/API và cú pháp JS, chưa xem screenshot UI.
-- `scripts/start-v2.ps1` chạy API/worker background ẩn với config Drive đã cấp;
-  `compose.v2.yaml` cho full Docker (media mount cùng URI, Ollama/model init/AI V2,
+- `scripts/local/start-v2.ps1` chạy API/worker background ẩn với config Drive đã cấp;
+  `docker-compose.yaml` cho full Docker (media mount cùng URI, Ollama/model init/AI V2,
   worker/Spark V2). DAG `kol_v2_pipeline` mặc định pause/schedule=None; enqueue import
   và chờ profile theo bài gốc. Đã compile DAG, chưa chạy scheduler/DAG V2 thật.
 - Kiểm tra đã quan sát: full **124 pytest passed** khi bật PostgreSQL; sau các thay
@@ -119,7 +169,7 @@
 - Người dùng yêu cầu **AI tự thêm và kích hoạt nhánh, không duyệt từng lần**. Đây là
   phạm vi bổ sung của người dùng, chưa được giảng viên xác nhận. Không đổi trạng thái
   draft/approval của cây gốc hoặc coi node/nhãn tự sinh là ground truth.
-- Có `src/kol/taxonomy_evolution.py`, SQLite registry riêng tại
+- Có `projects/kol_content_intelligence/src/kol/taxonomy_evolution.py`, SQLite registry riêng tại
   `data/taxonomy-runtime/state.sqlite3` (gitignore/Dockerignore), snapshot bất biến,
   active pointer, proposal/model/prompt provenance và audit. Hai mirror draft giữ nguyên.
 - Service V2 `8002 /v2/analyze` tự gom collected `out_of_taxonomy`: mặc định ít nhất
@@ -156,7 +206,7 @@
 
 ### Cập nhật STT Groq — 11/12/2026
 
-- Người dùng chọn **Groq Whisper**. Có `src/kol/stt.py`, adapter multipart
+- Người dùng chọn **Groq Whisper**. Có `projects/kol_content_intelligence/src/kol/stt.py`, adapter multipart
   `/audio/transcriptions`, mặc định `whisper-large-v3-turbo`, language hint `vi`.
   Không dùng key annotation hoặc tự sửa cấu hình hệ thống.
 - API `POST /v2/transcribe` trên service AI riêng 8002; CLI `python -m kol.stt` có
@@ -186,7 +236,7 @@
 - Người dùng chọn hệ thống gọi AI service qua API; service dùng Ollama, trước mắt chạy
   trên máy Windows hiện tại (khoảng 16 GB RAM, Intel Iris Xe). Cấu hình baseline CPU
   `llama3.2:3b`, chỉ text/transcript/OCR. Mục tiêu đa phương thức chưa hoàn tất.
-- Có `src/kol/ollama_service.py`, endpoint `POST /v2/analyze`, `/health`, `/ready`,
+- Có `projects/kol_content_intelligence/src/kol/ollama_service.py`, endpoint `POST /v2/analyze`, `/health`, `/ready`,
   capabilities riêng; client HTTP/CLI `kol.inference_client`, fixture text tổng hợp,
   scripts khởi động và [hướng dẫn vận hành](16-ollama-served-ai.md).
 - Service mới ở cổng **8002**, Ollama **11434**. Model digest/prompt/policy/tham số
@@ -265,7 +315,7 @@ Taxonomy hiện hành để thử cấu trúc là `kol-content-topics`, version 
 
 - 16 lĩnh vực cấp 1; 279 node chủ đề, 196 lá; tối đa 4 tầng. Có 280 node nếu tính root kỹ thuật.
 - Chưa được giảng viên duyệt. Đa nhãn và cho dừng tại cha là chính sách đề xuất.
-- File gốc `data/taxonomies/kol-topics-draft-v0.2.json`; mirror đóng gói ở `src/kol/taxonomies/kol-topics-draft-v0.2.json`. Test kiểm tra hai file giống nhau.
+- File gốc `data/taxonomies/kol-topics-draft-v0.2.json`; mirror đóng gói ở `projects/kol_content_intelligence/src/kol/taxonomies/kol-topics-draft-v0.2.json`. Test kiểm tra hai file giống nhau.
 - Không tự coi đủ dữ liệu cho mọi lá; có thể chọn phạm vi thực nghiệm hẹp hơn với version/chính sách riêng đã xác định.
 
 Pilot main ngày 29/11/2026 có **206 video metadata** từ Vật Vờ Studio, Call Me Duy và Khoai Lang Thang, tại `data/raw/youtube-pilot-01/` trên máy hiện tại (gitignore). Đã audit, khảo sát 36 ca ranh giới; annotations vẫn unlabeled, chưa ground truth. Có 59 video không có mô tả. Không gán nhãn theo tên kênh; chú ý footer lặp và video tổng hợp/cắt lại gây rò rỉ split.
@@ -342,9 +392,9 @@ Proposal có `label_origin=llm_proposal`, `review_status=pending`, input/model/t
 | `ollama_service.py`, `inference_client.py` | Served AI V2 qua HTTP/Ollama text, chưa lưu DB/publish Kafka |
 | `stt.py` | API/CLI Groq Whisper cho video local, cache/provenance và ghép transcript V2 |
 | `pilot.py`, `collector_adapters.py` | Pilot YouTube metadata và sidecar reference |
-| `orchestration.py`, `airflow/dags/kol_replay_pipeline.py` | Workflow replay/sensor V1 |
+| `orchestration.py`, `dags/kol_replay_pipeline.py` | Workflow replay/sensor V1 |
 
-Đường dẫn module trong bảng là tương đối với `src/kol/`, trừ `airflow/`.
+Đường dẫn module trong bảng là tương đối với `projects/kol_content_intelligence/src/kol/`, trừ `dags/`.
 
 ## 8. Kiểm chứng và cách chạy
 
