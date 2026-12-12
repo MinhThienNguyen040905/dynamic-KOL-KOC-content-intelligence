@@ -2,6 +2,40 @@
 
 **Cập nhật: 12/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
 
+### Xóa dữ liệu Docker của project theo yêu cầu người dùng — 12/12/2026
+
+- Người dùng yêu cầu xóa dữ liệu Docker project vì ổ D gần đầy. Đây là ủy quyền
+  xóa dữ liệu rõ ràng, ngoại lệ cho quy tắc không xóa volume/checkpoint mặc định.
+  Đã chạy `docker compose --profile legacy --profile tools down --volumes
+  --remove-orphans`: xóa container project (kể cả Streamlit orphan), network và
+  **8 volume**, gồm PostgreSQL/Kafka/checkpoint/archive/Airflow/Redis/Ivy.
+  **Database, hàng đợi, profile và lịch sử Airflow cũ không còn trong Docker.**
+  Không coi các thống kê DB/runtime ở mốc trước là trạng thái dữ liệu hiện tại.
+- Đã xóa 6 image/tag: `kol-intelligence:dev`, `kol-airflow:dev`,
+  `kol-dashboard:dev`, `ollama/ollama:0.40.21`, `apache/kafka:3.9.1`,
+  `postgres:16.6-bookworm`. Giữ Redis image dùng chung và tài nguyên project khác.
+- Đã chọn **94 cache record** theo marker KOL/Airflow/dashboard và quan hệ phụ thuộc,
+  kiểm tra filter khớp trước khi prune theo ID; thu hồi **13,9 GB build cache**.
+  Không dùng system prune toàn máy. Docker còn 94 cache record/12,12 GB của nguồn
+  khác, 5 container và 7 volume project khác. Đã xác nhận project KOL còn 0 container,
+  0 volume trước khi dừng Desktop. Snapshot local `.local/docker-cache-before-cleanup.json`.
+- Giữ code, `.env`, credential, raw/extraction, taxonomy runtime SQLite và artifact
+  local. Cache model bind mount `.local/ollama-models` khoảng 5,84 GB vẫn còn:
+  lệnh xóa đã bị bộ kiểm tra tự động chặn (`blocked by policy`), không né qua tool khác.
+- Trước dọn, ổ D còn khoảng 0,995 GB trống; VHD Docker tại
+  `D:\Docker_Data\DockerDesktopWSL\disk\docker_data.vhdx` khoảng 48,917 GB.
+  Đã trim 23,6 GiB bên trong filesystem Docker rồi dừng Docker Desktop (không còn
+  WSL distro đang chạy). Compact VHD cần Administrator để trả chỗ trống về Windows;
+  đã chuẩn bị script chỉ compact đúng file này ở `.local/compact-docker-disk.ps1`
+  và gọi UAC, nhưng Windows hủy yêu cầu nâng quyền (Start-Process báo operation
+  canceled), không có process compact chạy hoặc file kết quả. Người dùng báo không
+  thấy hộp thoại; cần chạy script trực tiếp từ Terminal/PowerShell Administrator.
+  Kết quả/log local: `.local/compact-docker-disk-result.json`,
+  `.local/compact-docker-disk.log`; chưa coi compact thành công khi chưa có kết quả.
+- Lần khởi động sau phải build/pull lại image và tạo DB mới, nhập lại dữ liệu nguồn.
+  Tiếp tục ưu tiên chế độ remote Tailscale khi có máy AI đồng đội; không tự chạy
+  local hoặc khôi phục dữ liệu đã xóa. Tailscale/credential không bị xóa.
+
 ### Chuẩn bị Served AI qua Tailscale — 12/12/2026
 
 - Người dùng đã yêu cầu dừng hệ thống, sau đó thiết lập Ollama trên laptop Windows
