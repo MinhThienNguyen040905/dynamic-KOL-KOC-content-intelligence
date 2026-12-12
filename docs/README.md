@@ -32,6 +32,7 @@ Bộ tài liệu này chuyển hướng đề tài đã thống nhất thành k�
 17. [Speech-to-text qua Groq Whisper](17-speech-to-text.md) — API/CLI video local, cache/provenance, cấu hình key và giới hạn.
 18. [AI tự mở rộng cây](18-automatic-taxonomy.md) — policy tự thêm nhánh, snapshot/runtime registry, rollback và giới hạn.
 19. [Pipeline V2 hoàn chỉnh theo chức năng](19-v2-pipeline.md) — nhập Drive, media, vision, queue/streaming, PostgreSQL, profile/dashboard, reprocess và Airflow.
+20. [Served AI qua Tailscale](20-remote-ai-tailscale.md) — hai máy Windows, Ollama remote, preflight host/container và hướng dẫn máy đồng đội.
 
 ## Tài liệu nguồn trong thư mục
 

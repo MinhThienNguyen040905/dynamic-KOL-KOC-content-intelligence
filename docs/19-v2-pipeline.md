@@ -6,6 +6,10 @@ giữ nguyên giao thức; không đưa request V2 vào `kol.replay` hoặc work
 
 **Refactor Docker 11/12/2026:** runtime mặc định dùng một `docker-compose.yaml`; API/AI/Ollama/worker chạy trong container. Airflow dùng CeleryExecutor, Redis, worker và triggerer. DAG ở `dags/`, Dockerfile ở `base/`, source ở `projects/kol_content_intelligence/src/kol/`. Các lệnh host bên dưới là lựa chọn phát triển. Xem [README](../README.md).
 
+**Tùy chọn 12/12/2026:** có [Served AI qua Tailscale](20-remote-ai-tailscale.md),
+chuyển riêng Ollama/model sang máy đồng đội; FastAPI AI/media/taxonomy vẫn local.
+Đã kiểm tra cấu hình offline, chưa kiểm chứng kết nối hai máy thật.
+
 ## Các chức năng
 
 | Chức năng | Vị trí |

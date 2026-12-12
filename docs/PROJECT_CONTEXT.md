@@ -2,6 +2,38 @@
 
 **Cập nhật: 12/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
 
+### Chuẩn bị Served AI qua Tailscale — 12/12/2026
+
+- Người dùng đã yêu cầu dừng hệ thống, sau đó thiết lập Ollama trên laptop Windows
+  của đồng đội ở mạng khác. **Docker Desktop/stack vẫn đang dừng**; không tự chạy
+  lại model local trong khi chờ cấu hình máy đồng đội. Chưa có URL/IP máy AI,
+  GPU/VRAM hoặc kết nối remote thật. Đồng đội xác nhận chưa cài Tailscale.
+- Đã cài Tailscale Windows **1.106.4** từ gói winget chính thức
+  `Tailscale.Tailscale`. Sau khi người dùng xác nhận lượt đăng nhập mới, kiểm tra
+  CLI đạt **BackendState=Running**, IPv4 máy chính **100.88.195.102**, health rỗng,
+  **0 peer**. Lượt login CLI đầu hết thời gian chờ; lượt `up` mới đã exit 0/Success.
+  URL đăng nhập tạm không ghi vào repo. Chưa có peer được kiểm chứng. Không dùng auth key,
+  exit node, subnet route, hoặc thay cấu hình DNS (CLI dùng accept-dns/routes=false).
+- Có override `docker-compose.remote-ai.yaml`: giữ AI FastAPI/media/taxonomy local,
+  chỉ `OLLAMA_BASE_URL` trỏ máy đồng đội; local Ollama/model-init bị loại khỏi stack
+  remote bằng profile. Không đổi default local hoặc project/volume/checkpoint.
+  `scripts/start.ps1 -RemoteOllamaUrl URL -Build` kiểm tra host rồi container trước
+  khi khởi động stack; không tự fallback CPU hoặc tải model remote.
+- Module mới `kol.ollama_probe` chỉ đọc version/tags, kiểm tra minimum version và
+  model metadata, không inference/pull. Máy đồng đội có gói độc lập
+  `scripts/tailscale/README.md`, `serve-ollama.ps1`; server bind IP Tailscale, tùy chọn
+  firewall chỉ cho IP máy chính. Gói zip local `.local/tailscale-ai-teammate.zip`
+  để người dùng chuyển cho đồng đội, README trong zip đã điền IP máy chính nói trên;
+  chưa tự gửi qua dịch vụ nào. Source README dùng IP minh họa để tái sử dụng.
+- Kiểm chứng: **33 pytest passed** (probe/Ollama service); Ruff lint/format đạt;
+  hai script PowerShell parse hợp lệ, hàm giới hạn IP server qua kiểm tra mẫu.
+  Compose config local/remote và remote+legacy/tools đạt **offline**; default có
+  Ollama, remote không có local Ollama/model-init, project và volumes giữ nguyên.
+  Chưa build/chạy container probe mới, chưa gọi model trên máy đồng đội hoặc đo GPU.
+- Bước tiếp: đồng đội cài/share máy AI và tải đúng model, cung cấp IP;
+  kiểm tra host/container rồi mới start remote
+  và chạy một bài có giới hạn. Xem [hướng dẫn hai máy](20-remote-ai-tailscale.md).
+
 ### Sửa phân loại trả needs_review và chẩn đoán STT — 12/12/2026
 
 - Theo yêu cầu kiểm tra/sửa kết quả bài thật, đổi prompt sang

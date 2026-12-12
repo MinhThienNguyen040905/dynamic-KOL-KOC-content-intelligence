@@ -47,6 +47,13 @@ Trên Windows có thể dùng `./scripts/start.ps1 -Build -DriveConfig 'DUONG_DA
 
 Groq STT cần key trong `.env.stt`. Key trống không gọi provider; lỗi extraction được ghi riêng và classifier có thể dùng nguồn còn lại theo policy. Job hoàn tất không đồng nghĩa đã có transcript.
 
+Muốn giảm tải máy chính, có thể chạy Ollama trên máy đồng đội qua Tailscale:
+`./scripts/start.ps1 -RemoteOllamaUrl 'http://IP_TAILSCALE_MAY_AI:11434' -Build`.
+Xem [hướng dẫn hai máy](docs/20-remote-ai-tailscale.md) và
+[gói cho máy đồng đội](scripts/tailscale/README.md). FastAPI/media/taxonomy vẫn ở máy
+chính; chỉ model execution chuyển sang máy AI. Chưa có IP/kết nối thật thì chưa
+khởi động chế độ remote hoặc coi đã offload thành công.
+
 ## Airflow và pipeline
 
 ```text
