@@ -106,6 +106,7 @@ def test_http_client_to_service_to_ollama_validates_input_and_provenance(request
     [
         {"terminal_nodes": ["unknown"]},
         {"terminal_nodes": ["content"]},
+        {"terminal_nodes": []},
         {"terminal_nodes": ["beauty", "beauty"]},
         {"terminal_nodes": ["beauty", "beauty.skincare"]},
         {"used_modalities": ["transcript"]},

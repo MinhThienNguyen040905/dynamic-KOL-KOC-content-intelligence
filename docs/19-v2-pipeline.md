@@ -27,6 +27,21 @@ giữ nguyên giao thức; không đưa request V2 vào `kol.replay` hoặc work
 toàn hệ thống. Không cần train/fine-tune để gọi model pretrained. Cây gốc vẫn draft;
 cây tự mở rộng vẫn experimental, chưa có phê duyệt của giảng viên.
 
+### Phân biệt hoàn tất xử lý và có nhãn — 12/12/2026
+
+`completed` là trạng thái job; kết quả `needs_review` vẫn có thể hoàn tất nhưng không
+có đường dẫn chủ đề. Trạng thái này không tự đổi khi chờ hoặc làm mới dashboard.
+Prompt `ollama-topics-content-v3` dùng text và ảnh đã cung cấp, cho dừng ở node cha
+khi chỉ rõ chủ đề rộng; trạng thái draft của cây không phải lý do để từ chối phân loại.
+Schema sinh JSON được làm phẳng; validator vẫn bắt buộc paths hợp lệ, có nhãn khi
+classified và paths rỗng khi từ chối. Không ép mọi bài phải có nhãn.
+
+Worker lưu mã lỗi extraction và HTTP status an toàn trong `stages`: ví dụ
+`stt_not_configured`, `provider_rate_limited`, `provider_timeout`, hoặc
+`provider_failed`. Không lưu body lỗi provider/credential. Key STT rỗng vẫn không
+gọi Groq; cần cấu hình `.env.stt` để có transcript thật. Kết quả cũ giữ nguyên lịch sử;
+phân loại lại tạo job/version mới và chỉ kết quả hiện hành đóng góp profile.
+
 ## Phát triển local Windows (tùy chọn)
 
 Tại main repository:

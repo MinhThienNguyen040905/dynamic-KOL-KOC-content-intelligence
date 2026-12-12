@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 
 import httpx
+from fastapi import HTTPException
 
 from kol.media_io import DriveReader, checksum, local_path, read_media
 from kol.multimodal import ExtractedText, PreparationRequest, digest
@@ -141,12 +142,31 @@ class Pipeline:
                 except Exception as exc:
                     if policy.strict_media:
                         raise
+                    status = (
+                        exc.status_code
+                        if isinstance(exc, HTTPException)
+                        else exc.response.status_code
+                        if isinstance(exc, httpx.HTTPStatusError)
+                        else None
+                    )
+                    reason = "provider_failed"
+                    if (
+                        kind == "transcript"
+                        and isinstance(exc, HTTPException)
+                        and status == 503
+                        and str(exc.detail).startswith("Configure STT_API_KEY")
+                    ):
+                        reason = "stt_not_configured"
+                    elif status == 429:
+                        reason = "provider_rate_limited"
+                    elif status == 504 or isinstance(exc, httpx.TimeoutException):
+                        reason = "provider_timeout"
                     failure = ExtractedText(
                         media_id=asset.media_id,
                         kind=kind,
                         status="failed",
                         text="",
-                        reason="provider_failed",
+                        reason=reason,
                     )
                     request = PreparationRequest(
                         content=request.content,
@@ -162,6 +182,8 @@ class Pipeline:
                             "stage": kind,
                             "media_id": asset.media_id,
                             "error_type": type(exc).__name__,
+                            "http_status": status,
+                            "reason": reason,
                         }
                     )
             response = client.post(

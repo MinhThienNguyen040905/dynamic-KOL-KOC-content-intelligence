@@ -1,6 +1,40 @@
 # Ngữ cảnh và tiến độ dự án cho phiên làm việc mới
 
-**Cập nhật: 11/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+**Cập nhật: 12/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+
+### Sửa phân loại trả needs_review và chẩn đoán STT — 12/12/2026
+
+- Theo yêu cầu kiểm tra/sửa kết quả bài thật, đổi prompt sang
+  `ollama-topics-content-v3`: bỏ mâu thuẫn “chỉ dùng text” khi có ảnh; cho dùng node
+  cha khi chủ đề rộng rõ ràng; trạng thái draft không phải lý do từ chối phân loại.
+  Làm phẳng schema JSON đưa vào model thay cho oneOf lồng toàn bộ schema;
+  validator vẫn chặn classified không nhãn, path sai hoặc từ chối có paths.
+  Chưa tách ablation từng thay đổi để quy nguyên nhân cho riêng prompt/schema.
+- `media_pipeline.py` lưu mã lỗi extraction/HTTP status an toàn, không lưu body lỗi
+  provider. Xác nhận key STT local **chưa cấu hình** (chỉ kiểm tra boolean);
+  lỗi bài mẫu là HTTP 503 / `stt_not_configured`. Không gọi Groq, không bịa transcript.
+- Chạy lại riêng bài `063d3320...` (“Cơm tấm A Hào”) trong phiên `kol-v2`:
+  trước `needs_review`, sau `classified` với
+  `food → food.dining → food.dining.street_food`, dùng image/ocr/text; khoảng
+  **181,8 giây** trên CPU. Job mới
+  `bb2c986bbb54bc57c2aa2b4aa59cb44b20315f248de5194d19155c3fd7254de1`.
+  Lượt thử dùng worker/sink **database transport** để chỉ xử lý một bài; đã xác nhận
+  API profile trả nhãn mới. Đây chưa phải kiểm chứng Kafka mới hay nhãn chuẩn đã duyệt.
+  Lịch sử/input version cũ giữ nguyên, không sửa taxonomy/migration/checkpoint.
+  Artifact local: `data/experiments/review-fix-20261212.json`;
+  tiện ích thử: `.local/review_fix_probe.py` (không tự chạy lại).
+- **66 test liên quan passed** (Ollama, V2 pipeline, STT, audio); Ruff lint/format
+  các file thay đổi và diff check đạt. Có regression cho STT thiếu key/quota/timeout
+  và classified không nhãn. Không chạy DB tests/full stack smoke trong lượt này.
+- Docker engine/API đã treo trong lúc chẩn đoán; restart Docker Desktop thông thường
+  không hoàn tất nên đã force-stop rồi start, giữ nguyên volume/checkpoint. Chưa xác
+  định nguyên nhân Docker treo. Đã build lại image ứng dụng và triển khai AI/worker;
+  API/dashboard container được giữ để không thay giao diện đang phục vụ.
+- Phiên `kol-v2` đã nhập 30 bài từ `tiktok-3-12-5-18`; hàng đợi chưa xử lý hết.
+  Worker tiếp tục Kafka transport và auto reconcile theo release như cấu hình cũ;
+  job bị ngắt được phục hồi theo lease. Cần theo dõi tiến độ, các bài needs_review
+  còn lại và chất lượng nhãn trên dữ liệu đã duyệt. Khi lọc dashboard theo model
+  cũ, đổi sang phiên bản v3 hoặc bỏ lọc để thấy kết quả mới. STT vẫn cần key riêng.
 
 ### Refactor cấu trúc và runtime Docker/Celery — 11/12/2026
 
