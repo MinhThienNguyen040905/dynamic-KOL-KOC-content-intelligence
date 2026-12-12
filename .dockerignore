@@ -1,12 +1,19 @@
 .git
 .env
+.env.stt
+.env.stt.local
 .venv
+.local
 **/__pycache__
 .pytest_cache
 .ruff_cache
 docs
 data/raw
 data/normalized
+data/extractions
+data/taxonomy-runtime
 data/checkpoints
+models
+logs
 *.egg-info
 

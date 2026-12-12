@@ -1,5 +1,8 @@
 .env
+.env.stt
+.env.stt.local
 .venv/
+.local/
 __pycache__/
 *.py[cod]
 *.egg-info/
@@ -9,9 +12,16 @@ __pycache__/
 htmlcov/
 build/
 dist/
+logs/*
+!logs/.gitkeep
+models/*
+!models/.gitkeep
+!models/README.md
 data/raw/
 data/normalized/
 data/checkpoints/
 data/experiments/
+data/extractions/
+data/taxonomy-runtime/
 !data/**/.gitkeep
 

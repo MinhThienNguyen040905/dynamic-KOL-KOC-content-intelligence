@@ -1,5 +1,20 @@
 # Kiến trúc hệ thống đề xuất
 
+**Cập nhật triển khai 11/12/2026:** đã bổ sung luồng V2 riêng: nhập Drive → raw topic
+V2 → Spark → job/request → worker media/STT/OCR → Ollama text/vision → result topic
+V2 → Spark canonical PostgreSQL → profile/dashboard. Local có thể dùng DB queue
+với cùng worker/sink. Có auto reprocess và DAG V2. Xem [vận hành V2](19-v2-pipeline.md);
+các sơ đồ/mốc "chưa có" cũ bên dưới cần đọc theo ngày ghi nhận.
+
+**Cập nhật 11/12/2026:** thêm bước STT HTTP/CLI độc lập qua Groq trước inference,
+trả request V2 có transcript và provenance; xem [STT](17-speech-to-text.md).
+Đây chưa phải media queue/worker Kafka trong sơ đồ mục tiêu bên dưới.
+
+**Cập nhật 10/12/2026:** Served AI có thêm service độc lập `kol.ollama_service` cổng
+8002: client HTTP → `/v2/analyze` → Ollama → validator → response V2. Cấu hình local
+dùng `llama3.2:3b` cho text; chưa xử lý ảnh và chưa nối Kafka/sink/profile V2.
+Xem [hướng dẫn Ollama](16-ollama-served-ai.md). Luồng runtime V1 bên dưới được giữ nguyên.
+
 > Phạm vi AI mới: chỉ phân loại chủ đề theo cây. Giữ hạ tầng và Served AI; kết quả mục tiêu là đường dẫn node/taxonomy version và profile chủ đề. Prototype hiện còn logic bình luận/sentiment của hướng cũ, chưa được chuyển đổi. Comment và engagement không phải dữ liệu bắt buộc cho classifier. Xem [thiết kế mới](05-ai-design.md).
 
 > Bộ khung local đã hiện thực luồng V1 Kafka/Spark → AI service → database/API và collector pilot metadata YouTube riêng. Profile V1 tổng hợp lúc truy vấn; stateful window/watermark và model nghiên cứu chưa triển khai. V2 đã có schema/preparation/validation API, chưa nối streaming sink. Xem [trạng thái](09-development.md).

@@ -1,6 +1,13 @@
 # Bộ tài liệu đồ án
 
+**Runtime hiện hành sau refactor 11/12/2026:** xem [README](../README.md),
+[context](PROJECT_CONTEXT.md), [Airflow Celery](10-airflow.md) và [V2](19-v2-pipeline.md).
+Một `docker-compose.yaml` chạy toàn stack; source ở `projects/kol_content_intelligence/src/kol/`,
+DAG ở `dags/`, Dockerfile ở `base/`. Các mốc cũ bên dưới cần đọc theo ngày ghi nhận.
+
 Bộ tài liệu này chuyển hướng đề tài đã thống nhất thành kế hoạch có thể triển khai và kiểm chứng. Ngày khởi tạo: **25/11/2026**.
+
+**Bắt đầu cho phiên làm việc mới:** đọc [AGENTS.md](../AGENTS.md) và [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md). Context tổng hợp phạm vi, tiến độ đã kiểm chứng đến 30/11/2026, tool crawler/API annotation bên ngoài, giới hạn và bước tiếp theo; các tài liệu thiết kế bên dưới cung cấp chi tiết theo chủ đề.
 
 **Cập nhật phạm vi cùng ngày:** giảng viên giới hạn AI vào phân loại chủ đề theo cây; chưa cung cấp taxonomy. Chỉ đạo riêng này được ưu tiên so với đề xuất AI rộng trong tài liệu chung. Runtime vẫn là prototype cũ; xem [thiết kế AI](05-ai-design.md) và [bản thảo taxonomy](11-topic-taxonomy.md).
 
@@ -21,6 +28,11 @@ Bộ tài liệu này chuyển hướng đề tài đã thống nhất thành k�
 13. [Kết quả khảo sát YouTube lần 01](13-pilot-findings.md).
 14. [Thiết kế cây chủ đề mở rộng v0.2](14-topic-taxonomy-v0.2.md) — bản đề xuất hiện tại, kèm JSON taxonomy.
 15. [Thiết kế hệ thống đa nền tảng/đa phương thức](15-multimodal-system.md) — cập nhật đầu vào ngày 29/11/2026, hợp đồng V2 và trạng thái triển khai.
+16. [Served AI với Ollama](16-ollama-served-ai.md) — service/client HTTP V2, Llama text local và giới hạn tích hợp.
+17. [Speech-to-text qua Groq Whisper](17-speech-to-text.md) — API/CLI video local, cache/provenance, cấu hình key và giới hạn.
+18. [AI tự mở rộng cây](18-automatic-taxonomy.md) — policy tự thêm nhánh, snapshot/runtime registry, rollback và giới hạn.
+19. [Pipeline V2 hoàn chỉnh theo chức năng](19-v2-pipeline.md) — nhập Drive, media, vision, queue/streaming, PostgreSQL, profile/dashboard, reprocess và Airflow.
+20. [Served AI qua Tailscale](20-remote-ai-tailscale.md) — hai máy Windows, Ollama remote, preflight host/container và hướng dẫn máy đồng đội.
 
 ## Tài liệu nguồn trong thư mục
 

@@ -1,4 +1,19 @@
-# Thiết lập và vận hành local
+# Thiết lập và vận hành
+
+**Refactor 11/12/2026:** runtime mặc định chạy hoàn toàn bằng `docker-compose.yaml`, Airflow 3 CeleryExecutor + Redis/worker/triggerer. Source ở `projects/kol_content_intelligence/src/kol/`, DAG ở `dags/`, Dockerfile ở `base/`. Xem [README](../README.md) cho lệnh hiện hành. Hướng dẫn/kết quả V1 lịch sử bên dưới cần bật profile `legacy`; launcher host nằm ở `scripts/local/`.
+
+**Pipeline V2 — 11/12/2026:** dùng [hướng dẫn V2](19-v2-pipeline.md) cho service
+vision, Drive import, worker, PostgreSQL, Spark V2 và dashboard mới. Script
+`scripts/local/start-v2.ps1` chạy API/worker local tùy chọn; `docker-compose.yaml` là stack Docker mặc định.
+Hướng dẫn prototype V1 bên dưới vẫn áp dụng riêng V1. Dashboard cũ ở `/legacy`.
+
+**STT Groq (11/12/2026):** cấu hình `.env.stt`, restart service AI 8002, dùng
+`/v2/transcribe` hoặc `python -m kol.stt`; xem [hướng dẫn](17-speech-to-text.md).
+Không cần bật Kafka/PostgreSQL cho bước STT độc lập.
+
+**Service AI Ollama độc lập (10/12/2026):** xem [hướng dẫn](16-ollama-served-ai.md).
+Chạy bằng `scripts/local/start-ollama.ps1` và `scripts/local/start-ai-service.ps1`, API V2 cổng 8002,
+không cần bật stack dưới đây. Worker/AI V1 cổng 8001 vẫn dùng `rules-v1`.
 
 > **Phạm vi mới:** tài liệu mục tiêu đã chuyển sang phân loại chủ đề dạng cây theo chỉ đạo giảng viên. Runtime và các kết quả kiểm chứng bên dưới vẫn thuộc prototype `rules-v1` trước thay đổi; các trường brand/opinion/sentiment không còn là mục tiêu phát triển. Chưa có classifier phân cấp được triển khai hoặc đánh giá.
 
@@ -74,19 +89,19 @@ Remove-Item Env:RUN_DB_TESTS
 
 | Đường dẫn | Vai trò |
 | --- | --- |
-| `src/kol/models.py` | Schema, timestamp, định danh nguồn và xác thực bằng chứng |
-| `src/kol/multimodal.py` | Hợp đồng V2, chuẩn bị text/ảnh, hash input version và kiểm tra analysis khớp input |
-| `src/kol/taxonomy.py`, `src/kol/taxonomies/` | Load cây draft đóng gói, kiểm tra node/cha/con/path |
-| `src/kol/contracts_api.py` | `/v2/prepare`, `/v2/validate-analysis`, `/v2/taxonomy`, `/v2/capabilities` |
-| `src/kol/collector_adapters.py` | Chuyển metadata YouTube thật sang content/media reference V2 |
-| `src/kol/replay.py` | Phát JSONL vào các raw topic |
-| `src/kol/pilot.py` | Lấy mẫu title/description YouTube cho khảo sát taxonomy, chưa publish Kafka |
-| `src/kol/streaming.py` | Hai query Spark, archive, chuyển yêu cầu AI và sink database |
-| `src/kol/worker.py` | Gọi inference, retry và DLQ trước khi commit offset |
-| `src/kol/ai.py` | FastAPI và baseline luật |
-| `src/kol/db.py`, `src/kol/sql/` | Kết nối, migration và lưu dữ liệu idempotent |
-| `src/kol/api.py`, `src/kol/profiles.py` | Truy vấn profile hiện hành và snapshot |
-| `src/kol/static/` | Dashboard tích hợp API |
+| `projects/kol_content_intelligence/src/kol/models.py` | Schema, timestamp, định danh nguồn và xác thực bằng chứng |
+| `projects/kol_content_intelligence/src/kol/multimodal.py` | Hợp đồng V2, chuẩn bị text/ảnh, hash input version và kiểm tra analysis khớp input |
+| `projects/kol_content_intelligence/src/kol/taxonomy.py`, `projects/kol_content_intelligence/src/kol/taxonomies/` | Load cây draft đóng gói, kiểm tra node/cha/con/path |
+| `projects/kol_content_intelligence/src/kol/contracts_api.py` | `/v2/prepare`, `/v2/validate-analysis`, `/v2/taxonomy`, `/v2/capabilities` |
+| `projects/kol_content_intelligence/src/kol/collector_adapters.py` | Chuyển metadata YouTube thật sang content/media reference V2 |
+| `projects/kol_content_intelligence/src/kol/replay.py` | Phát JSONL vào các raw topic |
+| `projects/kol_content_intelligence/src/kol/pilot.py` | Lấy mẫu title/description YouTube cho khảo sát taxonomy, chưa publish Kafka |
+| `projects/kol_content_intelligence/src/kol/streaming.py` | Hai query Spark, archive, chuyển yêu cầu AI và sink database |
+| `projects/kol_content_intelligence/src/kol/worker.py` | Gọi inference, retry và DLQ trước khi commit offset |
+| `projects/kol_content_intelligence/src/kol/ai.py` | FastAPI và baseline luật |
+| `projects/kol_content_intelligence/src/kol/db.py`, `projects/kol_content_intelligence/src/kol/sql/` | Kết nối, migration và lưu dữ liệu idempotent |
+| `projects/kol_content_intelligence/src/kol/api.py`, `projects/kol_content_intelligence/src/kol/profiles.py` | Truy vấn profile hiện hành và snapshot |
+| `projects/kol_content_intelligence/src/kol/static/` | Dashboard tích hợp API |
 | `data/samples/` | Mẫu tổng hợp được commit |
 | `tests/`, `scripts/smoke.py` | Kiểm tra hợp đồng và tích hợp |
 

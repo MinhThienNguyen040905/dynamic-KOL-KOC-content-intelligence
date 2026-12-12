@@ -1,5 +1,25 @@
 # Hệ thống phân loại nội dung đa nền tảng, đa phương thức
 
+**Cập nhật triển khai 11/12/2026:** đã có nhập Drive chính thức, materialize media,
+audio segmentation/STT, OCR, LLM text/vision và chunking cấp bài; topic/checkpoint,
+sink/profile/dashboard/reprocess và DAG V2 riêng. Xem [docs 19](19-v2-pipeline.md).
+Những mô tả thành phần chưa có ở mốc 29/11 bên dưới là lịch sử, không phải trạng thái mới.
+
+**Bổ sung 11/12/2026:** service V2 hỗ trợ [taxonomy tự mở rộng](18-automatic-taxonomy.md)
+theo yêu cầu người dùng. Cây runtime riêng có version, guard, model review và rollback;
+không thay draft gốc hoặc tích hợp Kafka/sink/profile V2. Chưa được giảng viên duyệt.
+
+**Cập nhật 11/12/2026:** có [adapter STT Groq](17-speech-to-text.md) tại service AI
+cổng 8002 và CLI cho video local ready, upload trực tiếp tối đa 24 MB, cache/provenance
+và ghép transcript V2. Đã kiểm tra bằng mock, chưa gọi Groq thật; chưa có STT worker
+streaming, tách/chia audio hoặc downloader. Các mô tả chưa có provider bên dưới là
+mốc thiết kế cũ, không phủ nhận adapter mới.
+
+**Cập nhật 10/12/2026:** đã thêm [service Ollama V2 độc lập](16-ollama-served-ai.md)
+và client HTTP, baseline Llama text local. Các mô tả chưa có inference bên dưới ghi
+trạng thái ngày 29/11; hiện đã có `/v2/analyze` ở service mới cổng 8002, chưa có ảnh,
+STT/OCR provider hoặc V2 streaming/sink/profile. Mục tiêu đa phương thức vẫn chưa hoàn tất.
+
 Cập nhật **29/11/2026** theo phạm vi nhóm đã thống nhất: video YouTube/TikTok; bài Facebook/Instagram có thể có chữ, nhiều ảnh và nhiều video. AI sản phẩm vẫn chỉ **phân loại chủ đề theo cây**. STT/OCR và bộ mã hóa là thành phần chuẩn bị/biểu diễn dữ liệu, không thêm tác vụ sentiment, ABSA hoặc brand extraction.
 
 ## Một nội dung gốc là một đơn vị phân loại
@@ -57,7 +77,7 @@ Transcript dài cần chia đoạn có ID, thứ tự và mốc thời gian khi 
 
 ## Hợp đồng V2 đã có trong code
 
-`src/kol/multimodal.py` cung cấp:
+`projects/kol_content_intelligence/src/kol/multimodal.py` cung cấp:
 
 | Kiểu | Ý nghĩa |
 | --- | --- |
@@ -106,9 +126,9 @@ API/AI service sau khi cập nhật image có các endpoint không cần databas
 | `POST /v2/prepare` | Body `PreparationRequest`; chuẩn bị input và báo modalities thiếu |
 | `POST /v2/validate-analysis` | Body `{request, analysis}`; kiểm tra kết quả khớp input và cây, trả các node đóng góp duy nhất |
 
-`validate-analysis` chỉ kiểm tra hợp đồng, **không chứng minh nhãn đúng**, không chạy inference, không lưu database, không cập nhật profile. Không có endpoint inference V2 hoạt động. Kết quả phải có paths khi `classified`; các trạng thái từ chối không mang paths cuối. `used_modalities` phải tồn tại trong input; path không chứa root kỹ thuật, không node lạ/sai cha, không duplicate hoặc đường dẫn cha dư thừa. Taxonomy draft được dùng kiểm tra cấu trúc, không được xem như đã phê duyệt.
+`validate-analysis` chỉ kiểm tra hợp đồng, **không chứng minh nhãn đúng**, không chạy inference, không lưu database, không cập nhật profile. Từ 10/12 có inference text V2 tại service Ollama riêng cổng 8002; các endpoint chuẩn bị ở API/AI V1 không tự gọi service này. Kết quả phải có paths khi `classified`; các trạng thái từ chối không mang paths cuối. `used_modalities` phải tồn tại trong input; path không chứa root kỹ thuật, không node lạ/sai cha, không duplicate hoặc đường dẫn cha dư thừa. Taxonomy draft được dùng kiểm tra cấu trúc, không được xem như đã phê duyệt.
 
-JSON taxonomy gốc nằm trong `data/taxonomies/`; bản mirror trong `src/kol/taxonomies/` phục vụ wheel/container. Test kiểm tra hai bản giống nhau. Khi sửa cây phải cập nhật cả hai cùng phiên bản.
+JSON taxonomy gốc nằm trong `data/taxonomies/`; bản mirror trong `projects/kol_content_intelligence/src/kol/taxonomies/` phục vụ wheel/container. Test kiểm tra hai bản giống nhau. Khi sửa cây phải cập nhật cả hai cùng phiên bản.
 
 ## Collector và tương thích với prototype
 
