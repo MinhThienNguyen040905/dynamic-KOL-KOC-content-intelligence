@@ -8,7 +8,7 @@ mô tả chưa có audio extraction/worker bên dưới là trạng thái trư�
 
 Cập nhật **11/12/2026**. Theo lựa chọn người dùng, thêm adapter gọi Groq Whisper,
 mặc định `whisper-large-v3-turbo`. Đây là bước chuẩn bị transcript cho classifier
-chủ đề; không thêm tác vụ AI sản phẩm. Code ở `src/kol/stt.py`.
+chủ đề; không thêm tác vụ AI sản phẩm. Code ở `projects/kol_content_intelligence/src/kol/stt.py`.
 
 ```text
 Video local đã ready và có checksum
@@ -79,9 +79,9 @@ ngôn ngữ đã được provider xác nhận.
 Sau khi đổi key/config, khởi động lại service:
 
 ```powershell
-.\scripts\start-ai-service.ps1
+.\scripts\local\start-ai-service.ps1
 # Hoặc chọn file config riêng:
-.\scripts\start-ai-service.ps1 -SttEnvFile .env.stt.local
+.\scripts\local\start-ai-service.ps1 -SttEnvFile .env.stt.local
 ```
 
 `GET /v2/capabilities` có mục `stt.configured`; chỉ báo key đã cấu hình, không kiểm

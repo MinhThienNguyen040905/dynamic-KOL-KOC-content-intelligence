@@ -42,7 +42,7 @@ Bình luận không phải đầu vào mặc định. Không dùng danh tính KO
 
 ## Output minh họa
 
-Ví dụ bên dưới mô tả ý tưởng đường dẫn của bản cũ `example-v0`. Hợp đồng thực thi V2 dùng `content_key`, `input_version`, `used_modalities`, taxonomy ID/version và ID đầy đủ kiểu `beauty.skincare`; xem `TopicAnalysis` trong `src/kol/multimodal.py`. Không gửi ví dụ cũ vào validator draft-0.2.
+Ví dụ bên dưới mô tả ý tưởng đường dẫn của bản cũ `example-v0`. Hợp đồng thực thi V2 dùng `content_key`, `input_version`, `used_modalities`, taxonomy ID/version và ID đầy đủ kiểu `beauty.skincare`; xem `TopicAnalysis` trong `projects/kol_content_intelligence/src/kol/multimodal.py`. Không gửi ví dụ cũ vào validator draft-0.2.
 
 ```json
 {

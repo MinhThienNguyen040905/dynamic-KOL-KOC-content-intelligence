@@ -12,6 +12,11 @@ __pycache__/
 htmlcov/
 build/
 dist/
+logs/*
+!logs/.gitkeep
+models/*
+!models/.gitkeep
+!models/README.md
 data/raw/
 data/normalized/
 data/checkpoints/

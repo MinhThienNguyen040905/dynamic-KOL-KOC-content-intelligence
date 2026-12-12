@@ -1,0 +1,11 @@
+# Use together with docker-compose.yaml. Only Ollama/model execution is remote.
+# Keep media validation, taxonomy runtime and the application AI API on this machine.
+services:
+  ollama-v2:
+    profiles: [local-ollama]
+  models-v2:
+    profiles: [local-ollama]
+  ai-v2:
+    environment:
+      OLLAMA_BASE_URL: ${REMOTE_OLLAMA_URL:?Set REMOTE_OLLAMA_URL to the teammate Tailscale Ollama URL}
+    depends_on: !reset {}

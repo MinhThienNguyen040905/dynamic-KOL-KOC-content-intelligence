@@ -13,5 +13,7 @@ data/normalized
 data/extractions
 data/taxonomy-runtime
 data/checkpoints
+models
+logs
 *.egg-info
 

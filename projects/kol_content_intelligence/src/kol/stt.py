@@ -10,7 +10,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
-from urllib.request import url2pathname
 
 import httpx
 from fastapi import APIRouter, HTTPException
@@ -159,10 +158,12 @@ class STTBackend:
         uri = urlsplit(media.storage_uri)
         if uri.scheme != "file" or uri.netloc not in ("", "localhost") or uri.query or uri.fragment:
             raise HTTPException(422, "STT currently requires a local file URI")
-        path = Path(url2pathname(uri.path)).resolve()
-        root = self.settings.media_root.resolve()
-        if not path.is_relative_to(root):
-            raise HTTPException(403, "Media is outside STT_MEDIA_ROOT")
+        from kol.media_io import local_path
+
+        try:
+            path = local_path(media.storage_uri, self.settings.media_root)
+        except ValueError as exc:
+            raise HTTPException(403, "Media is outside STT_MEDIA_ROOT") from exc
         if path.suffix.lower() not in VIDEO_TYPES:
             raise HTTPException(422, "Supported video containers: mp4, webm, mpeg")
         try:

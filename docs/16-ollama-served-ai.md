@@ -73,7 +73,7 @@ kiểm tra SHA-256 với release rồi giải nén vào `.local/ollama/`; hoặc
 Mở PowerShell tại repository, khởi động Ollama:
 
 ```powershell
-.\scripts\start-ollama.ps1
+.\scripts\local\start-ollama.ps1
 ```
 
 Trong PowerShell khác, tải model **một lần** (khoảng 2 GB):
@@ -94,7 +94,7 @@ Project cần `.venv` và `pip install -e '.[dev]'` theo tài liệu phát tri�
 Kafka hoặc PostgreSQL cho service này.
 
 ```powershell
-.\scripts\start-ai-service.ps1
+.\scripts\local\start-ai-service.ps1
 ```
 
 - API docs: <http://127.0.0.1:8002/docs>.

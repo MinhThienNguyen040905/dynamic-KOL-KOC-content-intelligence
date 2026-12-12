@@ -1,9 +1,11 @@
 import copy
 import hashlib
 import json
+from types import SimpleNamespace
 
 import httpx
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from kol.content_inference import chunks, infer_content, split_text
@@ -285,3 +287,46 @@ def test_pipeline_stt_ocr_failures_keep_original_request_and_separate_status(
     assert result["request"]["extractions"][0]["status"] == "failed"
     assert result["result"]["analysis"]["status"] == "classified"
     assert result["taxonomy"]["version"] == "draft-0.2"
+
+
+@pytest.mark.parametrize(
+    "key,status,reason",
+    [
+        ("", 503, "stt_not_configured"),
+        ("test", 429, "provider_rate_limited"),
+        ("test", 504, "provider_timeout"),
+    ],
+)
+def test_pipeline_records_safe_stt_failure_reason(
+    tmp_path, request_data, monkeypatch, key, status, reason
+):
+    video = tmp_path / "video.mp4"
+    video.write_bytes(b"verified video fixture")
+    request_data["content"].update(
+        content_type="video",
+        media=[
+            {
+                "media_id": "video",
+                "kind": "video",
+                "status": "ready",
+                "storage_uri": video.as_uri(),
+                "sha256": hashlib.sha256(video.read_bytes()).hexdigest(),
+            }
+        ],
+    )
+    monkeypatch.setenv("V2_MEDIA_ROOT", str(tmp_path))
+
+    class FailingSTT:
+        settings = SimpleNamespace(api_key=key)
+
+        def transcribe(self, body):
+            if not key:
+                raise HTTPException(status, "Configure STT_API_KEY before transcription")
+            raise HTTPException(status, "private provider detail must not be persisted")
+
+    ai = TestClient(create_app(OllamaSettings(), httpx.MockTransport(backend_handler)))
+    result = Pipeline(client=ai, stt=FailingSTT()).run(request_data, ProcessingPolicy())
+    assert result["request"]["extractions"][0]["reason"] == reason
+    assert result["stages"][0]["http_status"] == status
+    assert "private provider" not in json.dumps(result)
+    assert result["result"]["analysis"]["status"] == "classified"

@@ -4,6 +4,12 @@ Cập nhật 11/12/2026, triển khai theo yêu cầu người dùng hoàn thàn
 thiếu. Luồng V2 có topic, worker, bảng PostgreSQL, checkpoint và API riêng. V1 vẫn
 giữ nguyên giao thức; không đưa request V2 vào `kol.replay` hoặc worker `rules-v1`.
 
+**Refactor Docker 11/12/2026:** runtime mặc định dùng một `docker-compose.yaml`; API/AI/Ollama/worker chạy trong container. Airflow dùng CeleryExecutor, Redis, worker và triggerer. DAG ở `dags/`, Dockerfile ở `base/`, source ở `projects/kol_content_intelligence/src/kol/`. Các lệnh host bên dưới là lựa chọn phát triển. Xem [README](../README.md).
+
+**Tùy chọn 12/12/2026:** có [Served AI qua Tailscale](20-remote-ai-tailscale.md),
+chuyển riêng Ollama/model sang máy đồng đội; FastAPI AI/media/taxonomy vẫn local.
+Đã kiểm tra cấu hình offline, chưa kiểm chứng kết nối hai máy thật.
+
 ## Các chức năng
 
 | Chức năng | Vị trí |
@@ -17,15 +23,30 @@ giữ nguyên giao thức; không đưa request V2 vào `kol.replay` hoặc work
 | Công việc bền vững, lease/heartbeat, trạng thái/lỗi và outbox | `kol.v2_store`, `kol.v2_worker` |
 | Kafka raw/request/result/DLQ và hai query Spark riêng | `kol.v2_events`, `kol.v2_streaming` |
 | Canonical PostgreSQL, profile theo cây/thời gian, lọc cha và bài nguồn | `kol.v2_store`, `kol.v2_api` |
-| Dashboard V2, nhập Drive, tiến độ, lọc phiên bản và phân loại lại | `/`, `src/kol/static/v2.html` |
+| Dashboard V2, nhập Drive, tiến độ, lọc phiên bản và phân loại lại | `/`, `projects/kol_content_intelligence/src/kol/static/v2.html` |
 | Tự phân loại lại khi digest model/prompt/cây đổi | `kol.v2_worker.reconcile` |
-| Airflow nhập Drive → chờ hoàn tất profile | `airflow/dags/kol_v2_pipeline.py` |
+| Airflow nhập Drive → chờ hoàn tất profile | `dags/kol_v2_pipeline.py` |
 
 Đây là chức năng được lập trình, không phải tuyên bố chất lượng AI hoặc nghiệm thu
 toàn hệ thống. Không cần train/fine-tune để gọi model pretrained. Cây gốc vẫn draft;
 cây tự mở rộng vẫn experimental, chưa có phê duyệt của giảng viên.
 
-## Chạy local Windows
+### Phân biệt hoàn tất xử lý và có nhãn — 12/12/2026
+
+`completed` là trạng thái job; kết quả `needs_review` vẫn có thể hoàn tất nhưng không
+có đường dẫn chủ đề. Trạng thái này không tự đổi khi chờ hoặc làm mới dashboard.
+Prompt `ollama-topics-content-v3` dùng text và ảnh đã cung cấp, cho dừng ở node cha
+khi chỉ rõ chủ đề rộng; trạng thái draft của cây không phải lý do để từ chối phân loại.
+Schema sinh JSON được làm phẳng; validator vẫn bắt buộc paths hợp lệ, có nhãn khi
+classified và paths rỗng khi từ chối. Không ép mọi bài phải có nhãn.
+
+Worker lưu mã lỗi extraction và HTTP status an toàn trong `stages`: ví dụ
+`stt_not_configured`, `provider_rate_limited`, `provider_timeout`, hoặc
+`provider_failed`. Không lưu body lỗi provider/credential. Key STT rỗng vẫn không
+gọi Groq; cần cấu hình `.env.stt` để có transcript thật. Kết quả cũ giữ nguyên lịch sử;
+phân loại lại tạo job/version mới và chỉ kết quả hiện hành đóng góp profile.
+
+## Phát triển local Windows (tùy chọn)
 
 Tại main repository:
 
@@ -38,10 +59,10 @@ docker compose up -d postgres kafka
 Khởi động Ollama, tải cả model text và vision một lần:
 
 ```powershell
-.\scripts\start-ollama.ps1
+.\scripts\local\start-ollama.ps1
 # Trong PowerShell khác, tại repository:
 .\.venv\Scripts\python.exe -m kol.ollama_prepare
-.\scripts\start-ai-service.ps1
+.\scripts\local\start-ai-service.ps1
 ```
 
 API AI ở `127.0.0.1:8002`; script bật `OLLAMA_VISION_MODEL=qwen3-vl:2b-instruct`. Đặt
@@ -51,7 +72,7 @@ và model có trên Ollama; không coi OCR là thay thế ảnh. Máy CPU có th
 Trong PowerShell khác, mở API và worker V2:
 
 ```powershell
-.\scripts\start-v2.ps1 `
+.\scripts\local\start-v2.ps1 `
   -DriveConfig 'D:\Data\Project\tool\crawl-data-for-se363\.auth\google-drive.json'
 ```
 
@@ -172,21 +193,21 @@ V2; prototype cũ vẫn tại `/legacy`. Các cổng mặc định chỉ bind lo
 
 ## Docker/Spark và Airflow
 
-`compose.v2.yaml` overlay thêm Ollama, model init, AI V2, worker V2 và Spark V2; mount
+`docker-compose.yaml` mặc định gồm Ollama, model init, AI V2, worker V2, Spark V2 và Airflow Celery/Redis; mount
 cùng `/app/data/raw` để URI nhất quán. Không nối container worker đến AI host với URI
 filesystem khác nhau. Chuẩn bị `.env.stt` và `.local/drive-auth/google-drive.json`,
 token tương ứng trước khi dùng Drive trong Docker; config container phải trỏ token
 đến `/data/drive-auth/token.json`, không dùng đường dẫn Windows trong container.
-Credential chỉ mount runtime, ngoài Docker build context và Git.
+Credential chỉ mount runtime, ngoài Docker build context và Git. Dùng `python scripts/prepare_docker.py --drive-config <config-da-dang-nhap>` để chuẩn bị; thêm `--reuse-local-models` nếu có `.local/ollama-models/`. Mapping URI host cũ áp dụng khi đọc file, vẫn kiểm tra root và checksum; không sửa dữ liệu đã lưu.
 
 ```powershell
-docker compose -f compose.yaml -f compose.v2.yaml up -d --build
+docker compose up -d --build
 ```
 
 Nếu host đang dùng cổng 8000/8002, dừng đúng process trước hoặc cấu hình cổng khác.
-Overlay tải model vào volume riêng một lần. Máy 16 GB nên bắt đầu bằng chế độ local
-PostgreSQL + một worker, rồi bật Spark/Airflow theo tài nguyên; không cần toàn bộ stack
-để dùng các API trực tiếp. Không xóa checkpoint/volume để chuyển schema.
+Model mặc định nằm ở `models/ollama/`; `OLLAMA_MODELS_DIR` cho phép tái sử dụng kho cũ.
+Celery concurrency mặc định 1 và Spark driver 1 GB để bắt đầu trên máy hiện tại;
+đo tài nguyên trước khi tăng tải. Không xóa checkpoint/volume để chuyển schema.
 
 Topic: `content.v2.raw`, `ai.v2.requests`, `ai.v2.results`, `pipeline.v2.dlq`.
 Checkpoint `/data/checkpoints/normalize-v2`, `/data/checkpoints/results-v2` độc lập V1.

@@ -13,5 +13,5 @@ jobs:
       - run: ruff format --check .
       - run: pytest -q
       - run: docker compose config --quiet
-      - run: docker compose -f compose.yaml -f compose.v2.yaml config --quiet
+      - run: docker compose --profile legacy --profile tools config --quiet
 

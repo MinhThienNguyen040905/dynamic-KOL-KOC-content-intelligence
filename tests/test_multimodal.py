@@ -226,7 +226,9 @@ def test_analysis_rejects_invalid_paths_or_stale_input(request_data, problem):
 
 
 def test_taxonomy_integrity_and_packaged_copy_match():
-    resource = ROOT / "src/kol/taxonomies/kol-topics-draft-v0.2.json"
+    resource = (
+        ROOT / "projects/kol_content_intelligence/src/kol/taxonomies/kol-topics-draft-v0.2.json"
+    )
     assert (
         resource.read_bytes() == (ROOT / "data/taxonomies/kol-topics-draft-v0.2.json").read_bytes()
     )

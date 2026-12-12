@@ -37,11 +37,17 @@
 - Nhãn API là proposal chờ duyệt, không tự thành ground truth hoặc dataset training hoàn chỉnh.
 - Profile mục tiêu đếm mỗi content/node tối đa một lần, không cộng cả kết quả cũ/mới và không trộn version taxonomy/model tùy tiện.
 
+## Cấu trúc và runtime hiện hành
+
+- Runtime mặc định chạy hoàn toàn bằng `docker-compose.yaml`: V2 + Airflow 3 CeleryExecutor, Redis, worker và triggerer. V1 ở profile `legacy`.
+- Source: `projects/kol_content_intelligence/src/kol/`; DAG: `dags/`; Dockerfile: `base/`; launcher host tùy chọn: `scripts/local/`. Import Python vẫn là `kol`.
+- Giữ project Compose `kol-intelligence`, tên volume và đường dẫn checkpoint cũ. Không chạy host và container đồng thời trên cùng port/model/state.
+
 ## Quy tắc triển khai
 
 - Đọc module/test liên quan trước khi sửa. Thực hiện thay đổi cần cho yêu cầu, không tự chuyển toàn bộ V1 sang V2 như một tác vụ phụ.
-- Migration đã áp dụng trong `src/kol/sql/` phải giữ nguyên; thay đổi schema bằng file migration đánh số mới. Không xóa volume/checkpoint để sửa lỗi mặc định; thiết kế version/replay khi chuyển schema.
-- Taxonomy có hai bản mirror: `data/taxonomies/` và `src/kol/taxonomies/`. Khi thay đổi phải đồng bộ, xác định version/chính sách và ảnh hưởng dataset; không tự đổi trạng thái draft thành approved.
+- Migration đã áp dụng trong `projects/kol_content_intelligence/src/kol/sql/` phải giữ nguyên; thay đổi schema bằng file migration đánh số mới. Không xóa volume/checkpoint để sửa lỗi mặc định; thiết kế version/replay khi chuyển schema.
+- Taxonomy có hai bản mirror: `data/taxonomies/` và `projects/kol_content_intelligence/src/kol/taxonomies/`. Khi thay đổi phải đồng bộ, xác định version/chính sách và ảnh hưởng dataset; không tự đổi trạng thái draft thành approved.
 - Không đọc/in credential ngoài nhu cầu công việc. Không ghi key vào code, báo cáo, chat hoặc dataset. Chỉ dùng file local/biến môi trường được cấu hình cho tác vụ; không tự sửa cấu hình hệ thống/Claude Code/VS Code/OpenClaw để chạy tool.
 - Cào thật hoặc gọi API có thể tiêu quota/phí. Chỉ chạy trong phạm vi người dùng đã ủy quyền, đặt giới hạn phù hợp; ưu tiên test local/dry-run khi chỉ kiểm tra code. Không yêu cầu lại quyền đã được cấp trong phiên.
 - Báo cáo bằng tiếng Việt, nêu rõ thay đổi, kiểm chứng và giới hạn. Không khẳng định chất lượng model từ việc output qua validator.

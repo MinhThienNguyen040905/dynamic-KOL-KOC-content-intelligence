@@ -77,7 +77,7 @@ Transcript dài cần chia đoạn có ID, thứ tự và mốc thời gian khi 
 
 ## Hợp đồng V2 đã có trong code
 
-`src/kol/multimodal.py` cung cấp:
+`projects/kol_content_intelligence/src/kol/multimodal.py` cung cấp:
 
 | Kiểu | Ý nghĩa |
 | --- | --- |
@@ -128,7 +128,7 @@ API/AI service sau khi cập nhật image có các endpoint không cần databas
 
 `validate-analysis` chỉ kiểm tra hợp đồng, **không chứng minh nhãn đúng**, không chạy inference, không lưu database, không cập nhật profile. Từ 10/12 có inference text V2 tại service Ollama riêng cổng 8002; các endpoint chuẩn bị ở API/AI V1 không tự gọi service này. Kết quả phải có paths khi `classified`; các trạng thái từ chối không mang paths cuối. `used_modalities` phải tồn tại trong input; path không chứa root kỹ thuật, không node lạ/sai cha, không duplicate hoặc đường dẫn cha dư thừa. Taxonomy draft được dùng kiểm tra cấu trúc, không được xem như đã phê duyệt.
 
-JSON taxonomy gốc nằm trong `data/taxonomies/`; bản mirror trong `src/kol/taxonomies/` phục vụ wheel/container. Test kiểm tra hai bản giống nhau. Khi sửa cây phải cập nhật cả hai cùng phiên bản.
+JSON taxonomy gốc nằm trong `data/taxonomies/`; bản mirror trong `projects/kol_content_intelligence/src/kol/taxonomies/` phục vụ wheel/container. Test kiểm tra hai bản giống nhau. Khi sửa cây phải cập nhật cả hai cùng phiên bản.
 
 ## Collector và tương thích với prototype
 
