@@ -56,6 +56,13 @@ khởi động chế độ remote hoặc coi đã offload thành công.
 
 ## Airflow và pipeline
 
+**Theo dõi tự động:** chuẩn bị source crawler bằng
+`python scripts/prepare_docker.py --crawler-root 'DUONG_DAN_TOOL'`, build Compose,
+rồi dùng **Theo dõi creator** trên dashboard. Mặc định 6 giờ/10 bài; collector
+đưa raw local vào cùng pipeline V2 và tìm tài khoản liên quan theo bằng chứng
+profile. Xem [vận hành và giới hạn nguồn](docs/22-collection-automation.md).
+Thiếu tool hoặc nền tảng không trả feed sẽ được báo trạng thái, không tự có bài.
+
 ```text
 Crawler ngoài repo → Drive → nhập metadata
   → Kafka raw V2 → Spark → worker media/STT/OCR

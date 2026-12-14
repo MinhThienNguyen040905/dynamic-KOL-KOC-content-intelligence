@@ -1,0 +1,5 @@
+# Versions already used by the existing local crawler tool.
+yt-dlp[default,curl-cffi]==2026.10.21
+instaloader==4.16
+playwright==1.65.2
+curl-cffi==0.16.3

@@ -1,5 +1,6 @@
 param(
     [string]$DriveConfig = '',
+    [string]$CrawlerRoot = '',
     [switch]$ReuseLocalModels,
     [string]$RemoteOllamaUrl = '',
     [switch]$Build
@@ -13,6 +14,7 @@ $taskPreviousRemote = $env:REMOTE_OLLAMA_URL
 try {
     $taskArgs = @('scripts/prepare_docker.py')
     if ($DriveConfig) { $taskArgs += @('--drive-config', $DriveConfig) }
+    if ($CrawlerRoot) { $taskArgs += @('--crawler-root', $CrawlerRoot) }
     if ($ReuseLocalModels) { $taskArgs += '--reuse-local-models' }
     & $taskPython @taskArgs
     if ($LASTEXITCODE -ne 0) { throw 'Docker preparation failed.' }

@@ -4,6 +4,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 
+from kol.automation_api import router as automation_router
 from kol.config import settings
 from kol.contracts_api import router as contracts_router
 from kol.db import connect, profile_rows
@@ -13,6 +14,7 @@ from kol.v2_api import router as v2_router
 app = FastAPI(title="Dynamic KOL/KOC Content Intelligence", version="0.1.0")
 app.include_router(contracts_router)
 app.include_router(v2_router)
+app.include_router(automation_router)
 
 
 @app.get("/", include_in_schema=False)

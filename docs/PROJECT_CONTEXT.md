@@ -2,6 +2,47 @@
 
 **Cập nhật: 14/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
 
+### Theo dõi nguồn và nhóm creator tự động — 14/12/2026
+
+- Người dùng đã chọn toàn luồng tự động và cung cấp seed
+  `https://www.tiktok.com/@duyluandethuong?lang=en`, mặc định 6 giờ/10 bài,
+  STT/OCR bật, tối đa 3 nguồn liên quan có đủ bằng chứng. Đã triển khai
+  `kol.automation`, `collector_agent`, `source_profiles`, `identity_links`,
+  `automation_api` và dashboard mặc định person; xem [docs 22](22-collection-automation.md).
+- Collector Compose dùng snapshot source Python của tool ngoài repo trong
+  `.local/crawler-snapshots/`, read-only, manifest checksum; prepare qua
+  `scripts/prepare_docker.py --crawler-root` hoặc launcher `-CrawlerRoot`.
+  Không sửa tool ngoài, không copy credential. Image riêng ghim dependency,
+  Chromium/Node; app source mount read-only. Raw local → outbox/Kafka V2 →
+  pipeline cũ, không vòng Drive hoặc đưa vào V1. Migration **005 đã áp dụng live**;
+  giữ nguyên migration này và 001–004 khi sửa tiếp.
+- Danh tính person dùng reciprocal public-profile links + tên chuẩn hóa bổ trợ,
+  khác nền tảng, snapshot hiệu lực 7 ngày. Không nối chỉ vì cùng tên; không
+  human approval. Có audit/history và thu hồi khi hết hạn/đổi bằng chứng/handle
+  bị ID khác dùng. Tối đa 3 watch con/root, không đệ quy; Facebook identity chưa
+  hỗ trợ tin cậy, không theo Linktree. Những đoạn phía dưới ghi chưa có mapping
+  là trạng thái lịch sử trước thay đổi này.
+- Build/recreate API và collector thành công, heartbeat available/online true;
+  Playwright launch và dependency smoke đạt. **46 pytest passed** gồm 6 DB test
+  automation, creator và pipeline hiện có trong schema tạm riêng; thêm **14 unit
+  passed** sau fallback HTTP→browser và chuẩn hóa tên có dấu. Linux collector
+  lifecycle giả lập crawl→outbox→resume không phát trùng đạt; DOM mock đạt đăng
+  ký/tạm dừng/person/account/run. Không đưa fixture vào DB live hoặc suy chất
+  lượng AI/danh tính thật từ các test này.
+- Seed đã đăng ký watch `4dadb49b57174c75ae4ac172b9f7bd81`, bật chu kỳ 6 giờ/10
+  bài. Task thật `14856c85b4ed46478f6e3112fc7a25d6` lấy được snapshot **Duy Luân
+  Dễ Thương**, secUid, không có social links; raw/profile nằm dưới
+  `data/raw/collections/`. Crawl **partial, exit 1, accepted=0/quarantined=0**:
+  yt-dlp không đọc được secondary ID từ profile. Preflight bằng secUid trả lỗi
+  JSON feed; browser render thông thường không thấy video link. Không có bài
+  thật vào pipeline hoặc profile chủ đề mới; chưa chứng minh end-to-end thật.
+  Cần sửa khả năng đọc feed TikTok/session hợp lệ; chưa kết luận nguyên nhân
+  duy nhất là cookie/CAPTCHA. Lịch vẫn bật, không retry dồn; không lấy credential
+  từ browser, không giải challenge. Máy/Docker phải bật để chạy lịch.
+- UI hiện cho chọn cấu hình khi tạo, tạm dừng/tiếp tục; chưa có sửa cấu hình watch
+  đã tạo. Dừng nguồn không hủy job AI đã enqueue. Hoàn tất collector khác hoàn
+  tất phân loại; metadata thiếu bị quarantine, không tự điền tác giả/timestamp.
+
 ### Hồ sơ creator xuyên lượt cào/phiên nhập — 14/12/2026
 
 - Theo yêu cầu người dùng triển khai đề xuất tách creator khỏi phiên nhập, có

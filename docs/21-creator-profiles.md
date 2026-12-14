@@ -13,7 +13,9 @@ Không cần sửa raw hoặc tạo lại job để dữ liệu cũ xuất hiệ
 - Cùng nền tảng, cùng ID: một hồ sơ xuyên tất cả các phiên đã nhập vào main.
 - Cùng ID nhưng khác nền tảng: hai tài khoản riêng.
 - Không suy cùng người từ tên, URL hoặc nội dung tương tự. Chưa có alias/mapping
-  nhiều tài khoản thành một người; chưa tự nối ID cũ/mới khi đổi username.
+  nhiều tài khoản thành một người trong module này. Lớp person bổ sung ở
+  [docs 22](22-collection-automation.md) dùng bằng chứng profile công khai và giữ
+  nguyên danh tính tài khoản; chưa tự nối ID cũ/mới khi đổi username.
 - Crawler hiện ưu tiên `channel_id`, fallback `uploader_id` ở adapter yt-dlp;
   Instagram dùng `owner_id`. Độ ổn định phụ thuộc ID mà nguồn cung cấp. Không coi
   username/fallback là định danh bất biến đã được chứng minh.
@@ -47,7 +49,8 @@ Tổng hợp được tính lúc query, chưa materialized/benchmark ở quy mô
 
 ## Giao diện
 
-- Mặc định **Xem theo → Creator xuyên phiên**. Danh sách creator có tìm ID/nền
+- Từ bản tự động hóa, mặc định **KOL/KOC tự động**; chọn **Creator xuyên phiên**
+  để xem riêng một tài khoản. Danh sách creator có tìm ID/nền
   tảng, phân trang, số bài gốc, số phiên nhập và lần quan sát gần nhất.
 - Chọn creator để xem bài gốc, trạng thái, biểu đồ/cây theo version, bộ lọc
   ngày/cây/model và tiến độ các lượt xử lý xuyên phiên.

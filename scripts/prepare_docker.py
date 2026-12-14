@@ -1,6 +1,7 @@
 """Prepare repo-local Docker mounts without printing credentials or changing source data."""
 
 import argparse
+import hashlib
 import json
 import shutil
 from pathlib import Path
@@ -22,7 +23,7 @@ def set_env_defaults(values):
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def prepare(drive_config=None, reuse_local_models=False):
+def prepare(drive_config=None, reuse_local_models=False, crawler_root=None):
     for target, example in ((".env", ".env.example"), (".env.stt", ".env.stt.example")):
         if not (ROOT / target).exists():
             shutil.copyfile(ROOT / example, ROOT / target)
@@ -33,6 +34,29 @@ def prepare(drive_config=None, reuse_local_models=False):
     mapping_path = ROOT / ".local/media-paths.json"
     mapping_path.write_text(json.dumps(mapping, indent=2) + "\n", encoding="utf-8")
     values = {"MEDIA_PATH_MAP_SOURCE": "./.local/media-paths.json"}
+    for directory in (".local/crawler-runtime", ".local/collector-auth"):
+        (ROOT / directory).mkdir(parents=True, exist_ok=True)
+    if crawler_root:
+        package = Path(crawler_root).resolve() / "se363_crawler"
+        if not (package / "__main__.py").is_file():
+            raise ValueError("Crawler source package is missing")
+        files = {}
+        for source in sorted(package.rglob("*.py")):
+            if not source.resolve().is_relative_to(package):
+                raise ValueError("Crawler source escapes package root")
+            files[source.relative_to(package).as_posix()] = hashlib.sha256(
+                source.read_bytes()
+            ).hexdigest()
+        fingerprint = hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
+        destination = ROOT / ".local/crawler-snapshots" / fingerprint
+        for relative in files:
+            target = destination / "se363_crawler" / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(package / relative, target)
+        (destination / "manifest.json").write_text(
+            json.dumps({"sha256": fingerprint, "files": files}, indent=2), encoding="utf-8"
+        )
+        values["CRAWLER_RUNTIME_DIR"] = "./" + destination.relative_to(ROOT).as_posix()
     if reuse_local_models:
         if not (ROOT / ".local/ollama-models/manifests").is_dir():
             raise ValueError("Local Ollama models are missing")
@@ -63,8 +87,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--drive-config", type=Path)
     parser.add_argument("--reuse-local-models", action="store_true")
+    parser.add_argument("--crawler-root", type=Path)
     args = parser.parse_args()
-    prepare(args.drive_config, args.reuse_local_models)
+    prepare(args.drive_config, args.reuse_local_models, args.crawler_root)
 
 
 if __name__ == "__main__":

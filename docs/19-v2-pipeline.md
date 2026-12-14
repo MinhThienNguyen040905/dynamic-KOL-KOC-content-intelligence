@@ -12,6 +12,12 @@ chuyển riêng Ollama/model sang máy đồng đội; FastAPI AI/media/taxonomy
 
 ## Các chức năng
 
+**Bổ sung 14/12/2026:** [theo dõi creator tự động](22-collection-automation.md)
+thêm đầu vào link tài khoản → collector local → cùng Kafka V2, không cần vòng
+Drive. Dashboard mặc định hồ sơ person với các tài khoản đủ bằng chứng liên kết;
+chế độ account/run và nhập Drive vẫn được giữ. Lượt TikTok thật đầu tiên chưa
+thu được bài do lỗi đọc feed; không coi code/test là bằng chứng end-to-end thật.
+
 | Chức năng | Vị trí |
 | --- | --- |
 | Nhập run crawler từ Drive, giữ raw/provenance, quarantine metadata thiếu | `kol.drive_import`, `kol.media_io` |

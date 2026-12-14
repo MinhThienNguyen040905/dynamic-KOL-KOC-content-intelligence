@@ -217,4 +217,18 @@ def content_detail(key, content_key):
             ) ORDER BY i.created_at DESC,i.import_id""",
             (content_key, source, creator_id),
         ).fetchall()
-    return {"content": current, "history": history, "memberships": membership, "imports": imports}
+        collections = conn.execute(
+            """SELECT t.task_id,t.state,w.url,t.created_at,i.raw_sha256,i.line_number
+            FROM v2_collection_items i JOIN v2_collection_tasks t USING(task_id)
+            JOIN v2_watches w USING(watch_id)
+            WHERE i.content_key=%s AND i.creator_key=%s AND i.disposition='accepted'
+            ORDER BY t.created_at DESC""",
+            (content_key, key),
+        ).fetchall()
+    return {
+        "content": current,
+        "history": history,
+        "memberships": membership,
+        "imports": imports,
+        "collections": collections,
+    }

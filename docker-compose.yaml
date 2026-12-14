@@ -72,6 +72,35 @@ x-airflow: &airflow
     redis: {condition: service_healthy}
 
 services:
+  collector:
+    image: kol-collector:dev
+    build:
+      context: .
+      dockerfile: base/collector.Dockerfile
+      additional_contexts:
+        app: service:api
+    init: true
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+      COLLECTION_ROOT: /app/data/raw/collections
+      PYTHONPATH: /opt/project-src:/opt/crawler
+      COLLECTOR_COOKIES: ${COLLECTOR_COOKIES:-}
+      COLLECTOR_FACEBOOK_STATE: ${COLLECTOR_FACEBOOK_STATE:-}
+      COLLECTOR_INSTAGRAM_USER: ${COLLECTOR_INSTAGRAM_USER:-}
+      COLLECTOR_INSTAGRAM_SESSION: ${COLLECTOR_INSTAGRAM_SESSION:-}
+    volumes:
+      - ./data/raw:/app/data/raw
+      - ./projects/kol_content_intelligence/src:/opt/project-src:ro
+      - ${CRAWLER_RUNTIME_DIR:-./.local/crawler-runtime}:/opt/crawler:ro
+      - ./.local/collector-auth:/data/collector-auth
+    depends_on:
+      setup: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, python, -c, "from kol.automation import collector_status; s=collector_status(); assert s['online']"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
   postgres:
     image: postgres:16.6-bookworm
     restart: unless-stopped
