@@ -90,7 +90,8 @@ lại sau reboot. Không chạy hai worker với cấu hình filesystem/model kh
 
 ## Nhập Drive và đưa bài vào hàng đợi
 
-Dashboard: chọn lượt cào, phiên dữ liệu, giới hạn số bài, bật/tắt STT và OCR rồi bấm
+Dashboard: bấm **Nhập nội dung** để mở hộp nhập, chọn lượt cào, phiên dữ liệu,
+giới hạn số bài, bật/tắt STT và OCR rồi bấm
 **Nhập và xử lý**. Import chỉ tải metadata; media worker materialize từng file khi xử lý.
 Lượt nhập sau bỏ qua source/revision đã có trong cùng phiên, lấy các bài tiếp theo.
 Raw, collection warnings, Drive metadata và audio track chưa được schema main nhận
@@ -190,6 +191,20 @@ Timeline theo ngày UTC+7; tỷ lệ node dùng số bài trong partition làm m
 cộng vượt 100% khi đa nhãn. Dashboard root là
 V2; prototype cũ vẫn tại `/legacy`. Các cổng mặc định chỉ bind loopback, chưa có auth
 để xuất bản Internet; đây là vận hành local theo quyết định hiện hành.
+
+**Giao diện cập nhật 14/12/2026:** thanh điều hướng dẫn tới tổng quan, cây, bài nguồn
+và tiến độ. Bộ lọc creator/ngày/cây/model nằm trong hộp **Bộ lọc**; ngày kết thúc
+không được tính vào khoảng lọc. **Phiên bản thống kê** chọn riêng một partition cho
+biểu đồ diễn biến, trạng thái phân loại và cây; bảng bài nguồn vẫn theo bộ lọc hồ sơ.
+Khi có nhiều partition, giao diện báo rõ phạm vi này, không cộng các version vào
+biểu đồ. Biểu đồ trạng thái tách hoàn tất xử lý khỏi có nhãn chủ đề.
+
+Cây mở/thu từng nhánh và tìm theo tên/ID. Bài nguồn có tìm kiếm cục bộ và phân trang
+6 bài; bấm tiêu đề để mở metadata, nguồn và lịch sử ở bảng chi tiết. Tiến độ mặc định
+hiện 5 lượt gần nhất, **Xem thêm** mở tối đa 100 lượt do API trả. **Phân loại lại**
+mở hộp chọn giới hạn/STT/OCR và áp dụng cho cả phiên trong giới hạn đó, không chỉ
+các dòng đang hiển thị. Trang tự cập nhật mỗi 15 giây khi tab hiện và không mở hộp
+thao tác. Trạng thái kết nối trên thanh đầu chỉ kiểm tra API/database.
 
 ## Docker/Spark và Airflow
 

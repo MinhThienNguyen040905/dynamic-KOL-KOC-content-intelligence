@@ -1,6 +1,44 @@
 # Ngữ cảnh và tiến độ dự án cho phiên làm việc mới
 
-**Cập nhật: 12/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+**Cập nhật: 14/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+
+### Thiết kế lại dashboard V2 — 14/12/2026
+
+- Theo yêu cầu người dùng làm lại giao diện, thay `static/v2.html` bằng bố cục nền
+  sáng/tím, sidebar, thẻ tiến độ, biểu đồ SVG, cây thu gọn/tìm kiếm, bài nguồn phân
+  trang và bảng chi tiết có lịch sử. Nhập Drive, bộ lọc và phân loại lại dùng hộp
+  thao tác riêng; giữ API và chính sách đếm/version. Biểu đồ/cây chọn một partition
+  riêng, bảng bài nguồn theo bộ lọc hồ sơ; không trộn model/taxonomy trong biểu đồ.
+- Đã kiểm tra giao diện thật bằng Chrome desktop và responsive khoảng 405 px,
+  mở/đóng bộ lọc và menu di động. Browser access host không khả dụng; dùng native
+  Computer Use. Kiểm tra DOM bằng jsdom với HTTP mock đạt: tiến độ, hai version,
+  biểu đồ, mở/tìm/lọc cây, phân trang, tìm bài, lịch sử, jobs, bộ lọc, payload POST,
+  lỗi, dữ liệu rỗng, chống response cũ và text/URL nguồn không an toàn.
+  Harness local `.local/dashboard-checks/redesign-smoke.cjs`; không gửi POST thật.
+- JavaScript syntax, ID/reference và diff check đạt. API đang chạy trả `/runs=[]`
+  trong lượt kiểm tra; chưa đối soát với dữ liệu lịch sử đã ghi trong bàn giao.
+  Không nhập dữ liệu giả vào DB, không gọi inference/STT hoặc trigger DAG để thử UI.
+  Xem hướng dẫn thao tác cập nhật trong docs 19. Không thay backend/migration/cây.
+- Đã build image ứng dụng và recreate riêng `api` bằng
+  `docker compose up -d --no-deps --wait api`; API healthy. HTTP dashboard và các
+  endpoint health/runs/taxonomies đều 200; SHA-256 HTML được phục vụ khớp file source
+  cuối cùng. Không restart worker/model/Spark/Airflow trong lượt cập nhật UI.
+
+### Khởi động lại stack local — 14/12/2026
+
+- Theo yêu cầu người dùng khởi động hệ thống, đã chạy `scripts/start.ps1` thành công
+  khoảng 21:03 giờ Việt Nam. Dùng Compose local mặc định và kho model đã có tại
+  `.local/ollama-models`; chưa có URL remote trong cấu hình đã kiểm tra, Tailscale
+  chỉ hiển thị máy chính. Trạng thái dừng ngày 12/12 bên dưới là mốc lịch sử.
+- Các container dài hạn đều running; mọi service có healthcheck đều healthy, gồm
+  Celery worker và scheduler. Ba init container `setup`, `models-v2`, `airflow-init`
+  hoàn tất thành công. Dashboard `/`, API `/v2/pipeline/health` và AI `/ready` trả
+  HTTP 200; Airflow `/api/v2/monitor/health` báo metadatabase, scheduler, triggerer,
+  dag_processor đều healthy. Model text `llama3.2:3b`, vision `qwen3-vl:2b-instruct`.
+- Worker/Spark V2 đã bật với transport Kafka, có thể tiếp tục hàng đợi cũ. Không
+  trigger thêm import/DAG hoặc gửi inference thử trong lượt khởi động này; chưa
+  đối soát tiến độ hàng đợi, chất lượng nhãn hay kết nối Ollama remote. Giữ nguyên
+  volume/checkpoint; không chạy lại pytest vì không thay code ứng dụng.
 
 ### Chuẩn bị Served AI qua Tailscale — 12/12/2026
 
