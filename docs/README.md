@@ -33,6 +33,7 @@ Bộ tài liệu này chuyển hướng đề tài đã thống nhất thành k�
 18. [AI tự mở rộng cây](18-automatic-taxonomy.md) — policy tự thêm nhánh, snapshot/runtime registry, rollback và giới hạn.
 19. [Pipeline V2 hoàn chỉnh theo chức năng](19-v2-pipeline.md) — nhập Drive, media, vision, queue/streaming, PostgreSQL, profile/dashboard, reprocess và Airflow.
 20. [Served AI qua Tailscale](20-remote-ai-tailscale.md) — hai máy Windows, Ollama remote, preflight host/container và hướng dẫn máy đồng đội.
+21. [Hồ sơ creator xuyên phiên](21-creator-profiles.md) — danh tính tài khoản, chọn revision hiện hành, chống đếm trùng và truy vết lượt nhập.
 
 ## Tài liệu nguồn trong thư mục
 

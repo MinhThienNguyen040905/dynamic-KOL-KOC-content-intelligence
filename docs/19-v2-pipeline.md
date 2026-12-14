@@ -172,6 +172,11 @@ cũ; tái sử dụng extraction đã có. `V2_AUTO_REPROCESS=0` tắt tự đ�
 
 ## API ứng dụng
 
+Từ 14/12/2026 có thêm [hồ sơ creator xuyên phiên](21-creator-profiles.md), dùng
+cặp source/creator_id và loại trùng bài nguồn trên toàn bộ phiên đã nhập. Dashboard
+mặc định mở chế độ creator; chọn **Xem theo → Phiên dữ liệu** để dùng luồng run
+bên dưới. Chức năng này không tự liên kết cùng người trên các nền tảng khác nhau.
+
 Prefix `/v2/pipeline`:
 
 | API | Chức năng |

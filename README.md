@@ -117,6 +117,11 @@ Import vẫn là `kol`; editable install cũ cần cài lại sau khi chuyển `
 
 ## Trạng thái và giới hạn
 
+Dashboard mặc định có [hồ sơ creator xuyên phiên](docs/21-creator-profiles.md):
+cùng `source + creator_id` được gom qua các lượt nhập, mỗi bài nguồn chỉ đếm một
+lần. Chọn creator để xem hồ sơ; chuyển **Xem theo → Phiên dữ liệu** để kiểm tra
+riêng một phiên và phân loại lại. Chưa tự gộp tài khoản khác nền tảng/cùng tên.
+
 V2 có Drive/media, STT segmentation, OCR, Ollama text/vision/chunking, canonical PostgreSQL/profile, reprocess và DAG. Collector ở tool ngoài repo. Taxonomy `draft-0.2` chưa được duyệt; nhánh tự mở rộng là experimental. Chưa có dataset nhãn chuẩn, F1/ablation/benchmark hoặc nghiệm thu chất lượng model. Test/schema hợp lệ không chứng minh nhãn đúng.
 
 Xem [mục lục tài liệu](docs/README.md), [phạm vi](docs/01-project-proposal.md), [đánh giá](docs/06-evaluation-plan.md) và [taxonomy tự động](docs/18-automatic-taxonomy.md). Các mốc lịch sử phải đọc cùng context mới nhất.

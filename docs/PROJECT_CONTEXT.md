@@ -2,6 +2,42 @@
 
 **Cập nhật: 14/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
 
+### Hồ sơ creator xuyên lượt cào/phiên nhập — 14/12/2026
+
+- Theo yêu cầu người dùng triển khai đề xuất tách creator khỏi phiên nhập, có
+  `kol.creator_profiles`: danh tính tài khoản `(source, creator_id)` chính xác,
+  creator_key v1 độc lập run và link `/?creator=...`. Không suy cùng người từ tên
+  hoặc tự gộp khác nền tảng/ID thay đổi. Crawler ưu tiên channel_id, có fallback
+  uploader_id nên vẫn phụ thuộc độ ổn định ID nguồn; chưa có alias/person mapping.
+- Hồ sơ đọc toàn bộ phiên đã nhập, chọn một nguồn hiện hành/content_key theo
+  observed_at rồi desired-job sequence. Chọn trước lọc creator/ngày/version; không
+  dùng kết quả revision cũ khi revision mới pending/lỗi. Lịch sử model/cây chỉ lấy
+  trên revision hiện hành, tách partition, mỗi content/node một lần. Giữ nguyên
+  mọi run/job/raw và profile V1/V2 theo từng run. Không tự gọi lại model/gộp job.
+- API mới: danh sách `/v2/pipeline/creators`, profile/jobs/contents dưới creator_key.
+  Dashboard mặc định creator xuyên phiên: danh sách có search/phân trang, chọn
+  tài khoản, hồ sơ/cây/timeline, coverage, lịch sử có run ID và memberships.
+  Import Drive được liên kết khi report chứa job của bài; lượt bị skip trước khi
+  tạo job hoặc CLI thiếu report chưa có liên kết source_run đầy đủ. Chuyển
+  **Phiên dữ liệu** để xem/phân loại lại một run cụ thể. Xem [docs 21](21-creator-profiles.md).
+- Migration mới `004_creator_profiles.sql` chỉ thêm ba index đọc; đã áp dụng trên
+  DB live, tracking 001–004. Không sửa migration cũ, volume, checkpoint hoặc cây.
+  Đã build image và recreate riêng API; healthy; HTTP dashboard/health/runs/creators
+  đạt, key sai trả 404, SHA-256 HTML phục vụ khớp source.
+- Kiểm chứng: **27 pytest passed**, gồm 12 ca mới cho creator và 3 test PostgreSQL
+  V2 cũ; chạy với RUN_DB_TESTS trong schema tạm riêng, đã dọn sau test, worker live
+  không chạm job test. Bao phủ hai phiên trùng bài, revision pending, lịch sử
+  model, bài cũ nhập muộn, trùng ID khác nền tảng, sửa attribution và provenance.
+  Ruff check/format, JS syntax, ID/reference và diff check đạt. jsdom HTTP mock
+  kiểm tra creator mặc định/deep link/chuyển scope và các thao tác dashboard đạt.
+- Đã xem Chrome desktop và chuyển hai chế độ bằng native Computer Use; browser
+  access host không khả dụng. DB live hiện có **0 v2_contents**, runs/creators đều
+  rỗng; chưa đối soát nguyên nhân khác với lịch sử bàn giao. Không nhập fixture vào
+  DB live, không gọi Drive/model/STT hoặc trigger DAG. Chưa benchmark profile lớn,
+  chưa chứng minh chất lượng nhãn/danh tính người; chưa chạy full suite lần này.
+  Harness local: `.local/run_creator_checks.py`,
+  `.local/dashboard-checks/creator-smoke.cjs`.
+
 ### Thiết kế lại dashboard V2 — 14/12/2026
 
 - Theo yêu cầu người dùng làm lại giao diện, thay `static/v2.html` bằng bố cục nền

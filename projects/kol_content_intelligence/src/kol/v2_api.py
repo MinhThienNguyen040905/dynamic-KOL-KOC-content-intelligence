@@ -7,7 +7,7 @@ from datetime import datetime
 from fastapi import APIRouter, HTTPException, Query
 from psycopg.types.json import Jsonb
 
-from kol import v2_store
+from kol import creator_profiles, v2_store
 from kol.db import connect
 from kol.multimodal import Contract
 from kol.v2_events import ContentEnvelope, ProcessingPolicy
@@ -35,6 +35,7 @@ def capabilities():
             "kafka_spark_v2",
             "postgresql_canonical_sink",
             "topic_profiles",
+            "creator_profiles_across_runs",
             "topic_dashboard",
             "automatic_reclassification",
             "airflow_v2_workflow",
@@ -101,6 +102,58 @@ def profile(
         model_version,
         node_id,
     )
+
+
+def require_creator(key):
+    try:
+        found = creator_profiles.exists(key)
+    except ValueError:
+        found = False
+    if not found:
+        raise HTTPException(404, "Creator not found")
+
+
+@router.get("/creators")
+def creators(
+    search: str = Query(default="", max_length=200),
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
+):
+    return creator_profiles.creators(search.strip(), limit, offset)
+
+
+@router.get("/creators/{creator_key}/profile")
+def creator_profile(
+    creator_key: str,
+    since: datetime | None = None,
+    until: datetime | None = None,
+    taxonomy_version: str | None = None,
+    model_version: str | None = None,
+    node_id: str | None = None,
+):
+    if any(t is not None and t.tzinfo is None for t in (since, until)) or (
+        since and until and since >= until
+    ):
+        raise HTTPException(422, "Use timezone-aware timestamps and since < until")
+    require_creator(creator_key)
+    return creator_profiles.profile(
+        creator_key, since, until, taxonomy_version, model_version, node_id
+    )
+
+
+@router.get("/creators/{creator_key}/jobs")
+def creator_jobs(creator_key: str, limit: int = Query(default=100, ge=1, le=1000)):
+    require_creator(creator_key)
+    return creator_profiles.jobs(creator_key, limit)
+
+
+@router.get("/creators/{creator_key}/contents/{content_key}")
+def creator_content(creator_key: str, content_key: str):
+    require_creator(creator_key)
+    result = creator_profiles.content_detail(creator_key, content_key)
+    if result is None:
+        raise HTTPException(404, "Content not found for this creator")
+    return result
 
 
 @router.get("/contents/{content_key}")

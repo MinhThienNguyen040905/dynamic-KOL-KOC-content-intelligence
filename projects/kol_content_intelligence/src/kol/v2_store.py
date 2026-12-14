@@ -332,6 +332,10 @@ def summarize(rows, taxonomy_version=None, model_version=None, node_id=None):
                 "title": source.get("title") or source.get("text") or source.get("caption", ""),
                 "analysis": analysis,
                 "job_id": row.get("desired_job_id"),
+                "run_id": row.get("run_id"),
+                "run_ids": row.get("run_ids", [row["run_id"]] if row.get("run_id") else []),
+                "source": source.get("source"),
+                "source_revision": source.get("source_revision"),
             }
         )
     for group in groups.values():
