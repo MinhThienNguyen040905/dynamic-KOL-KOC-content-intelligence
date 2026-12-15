@@ -15,6 +15,13 @@ from kol.v2_events import ContentEnvelope, ProcessingPolicy
 router = APIRouter(prefix="/v2/pipeline", tags=["V2 application"])
 
 
+@router.get("/storage/status")
+def storage_status():
+    from kol.media_archive import status
+
+    return status()
+
+
 @router.get("/streaming/metrics")
 def streaming_metrics(minutes: int = Query(default=60, ge=1, le=1440), run_id: str | None = None):
     return streaming_status.metrics(minutes, run_id)

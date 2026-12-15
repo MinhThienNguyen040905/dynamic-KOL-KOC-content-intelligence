@@ -6,6 +6,7 @@ from pathlib import Path
 import httpx
 from fastapi import HTTPException
 
+from kol.media_guard import uses_media
 from kol.media_io import DriveReader, checksum, local_path, read_media
 from kol.multimodal import ExtractedText, PreparationRequest, digest
 from kol.stt import STTBackend, STTSettings, TranscriptionRequest
@@ -22,6 +23,7 @@ class Pipeline:
         self.injected_stt = stt
         self.drive_factory = drive_factory
 
+    @uses_media
     def run(self, request, policy):
         self.stt = self.injected_stt or STTBackend(STTSettings.from_env())
         request = PreparationRequest.model_validate(request)

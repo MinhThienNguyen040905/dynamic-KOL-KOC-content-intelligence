@@ -9,6 +9,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import url2pathname
 
+from kol.media_guard import uses_media
+
 
 def checksum(path):
     value = hashlib.sha256()
@@ -18,7 +20,7 @@ def checksum(path):
     return value.hexdigest()
 
 
-def local_path(uri, root):
+def local_path(uri, root, *, allow_archive=True):
     parsed = urlsplit(uri)
     if (
         parsed.scheme != "file"
@@ -47,9 +49,25 @@ def local_path(uri, root):
     path = Path(url2pathname(parsed.path)).resolve()
     if not path.is_relative_to(Path(root).resolve()):
         raise ValueError("Media outside configured root")
+    if allow_archive and not path.exists() and os.getenv("MEDIA_ARCHIVE_ROOT"):
+        archived = archive_path(path, root)
+        if archived.is_file():
+            return archived
     return path
 
 
+def archive_path(path, root):
+    root = Path(root).resolve()
+    archive = Path(os.environ["MEDIA_ARCHIVE_ROOT"]).resolve()
+    if archive.is_relative_to(root) or root.is_relative_to(archive):
+        raise ValueError("Archive and raw roots must be separate")
+    target = (archive / Path(path).resolve().relative_to(root)).resolve()
+    if not target.is_relative_to(archive):
+        raise ValueError("Archive path outside configured root")
+    return target
+
+
+@uses_media
 def read_media(uri, expected, root, max_bytes):
     path = local_path(uri, root)
     with path.open("rb") as stream:

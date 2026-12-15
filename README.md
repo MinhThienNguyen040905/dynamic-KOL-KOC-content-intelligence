@@ -48,6 +48,11 @@ Trên Windows có thể dùng `./scripts/start.ps1 -Build -DriveConfig 'DUONG_DA
 
 Groq STT cần key trong `.env.stt`. Key trống không gọi provider; lỗi extraction được ghi riêng và classifier có thể dùng nguồn còn lại theo policy. Job hoàn tất không đồng nghĩa đã có transcript.
 
+Video đã xử lý có thể tự chuyển sang kho local trên ổ khác sau thời hạn lưu;
+giữ URI/checksum và đọc lại được khi reprocess. Bật bằng `MEDIA_ARCHIVE_ENABLED=1`,
+chọn `MEDIA_ARCHIVE_DIR`; mặc định mẫu tắt và hạn lưu 7 ngày. Xem
+[chính sách lưu video](docs/25-media-retention.md).
+
 Muốn giảm tải máy chính, có thể chạy Ollama trên máy đồng đội qua Tailscale:
 `./scripts/start.ps1 -RemoteOllamaUrl 'http://IP_TAILSCALE_MAY_AI:11434' -Build`.
 Xem [hướng dẫn hai máy](docs/20-remote-ai-tailscale.md) và

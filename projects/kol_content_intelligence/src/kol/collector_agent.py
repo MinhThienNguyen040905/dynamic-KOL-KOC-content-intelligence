@@ -17,6 +17,7 @@ from kol import automation, identity_links, v2_store
 from kol.creator_profiles import account_key
 from kol.db import connect
 from kol.drive_import import adapt
+from kol.media_guard import uses_media
 from kol.media_io import checksum
 from kol.multimodal import digest
 from kol.streaming_status import pressure
@@ -342,6 +343,7 @@ def crawler_arguments(task, root, resume=False):
     return argv
 
 
+@uses_media
 def process(task, runner=run_command):
     import fcntl
 

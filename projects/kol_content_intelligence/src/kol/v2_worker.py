@@ -13,6 +13,7 @@ from psycopg.types.json import Jsonb
 from kol import v2_store
 from kol.db import connect
 from kol.drive_import import import_run
+from kol.media_guard import uses_media
 from kol.media_io import DriveReader
 from kol.media_pipeline import Pipeline
 from kol.v2_events import ProcessingPolicy
@@ -57,6 +58,7 @@ def import_one():
     return True
 
 
+@uses_media
 def process_one(pipeline, transport="database", job_id=None):
     job = v2_store.claim(job_id)
     if job is None:

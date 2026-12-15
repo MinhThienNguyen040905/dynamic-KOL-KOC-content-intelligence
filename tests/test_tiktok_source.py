@@ -204,25 +204,49 @@ def test_cdn_download_uses_live_session_and_never_marks_failed_bytes_ready(
 
 
 @pytest.mark.parametrize("changed", [False, True])
+@pytest.mark.parametrize("archived", [False, True])
 def test_runtime_resume_refreshes_only_urls_and_always_restores_external_hooks(
-    tmp_path, monkeypatch, changed
+    tmp_path, monkeypatch, changed, archived
 ):
     import sys
+    from contextlib import nullcontext
     from types import ModuleType
 
-    from kol import crawler_runtime, tiktok_source
+    from kol import crawler_runtime, media_guard, tiktok_source
+
+    if archived:
+        monkeypatch.setattr(media_guard, "media_use", nullcontext)
+        raw = tmp_path / "raw"
+        raw.mkdir()
+        archive = tmp_path / "archive"
+        archive.mkdir()
+        target = archive / "old.mp4"
+        target.write_bytes(b"previous video")
+        monkeypatch.setenv("V2_MEDIA_ROOT", str(raw))
+        monkeypatch.setenv("MEDIA_ARCHIVE_ROOT", str(archive))
+        monkeypatch.delenv("MEDIA_PATH_MAP_FILE", raising=False)
+        previous = {"storage_uri": (raw / "old.mp4").as_uri()}
 
     parent = ModuleType("se363_crawler")
     parent.__path__ = []
     modules = {
         n: ModuleType("se363_crawler." + n)
-        for n in ["cli", "bulk", "discovery", "media", "storage"]
+        for n in ["cli", "bulk", "discovery", "media", "storage", "history"]
     }
     for n, m in modules.items():
         setattr(parent, n, m)
         monkeypatch.setitem(sys.modules, "se363_crawler." + n, m)
     monkeypatch.setitem(sys.modules, "se363_crawler", parent)
     events = []
+
+    def original_ready(*args):
+        if archived:
+            asset = args[0] if len(args) == 2 else args[2]["media"][0]
+            assert asset["storage_uri"] == target.as_uri()
+        return True
+
+    modules["bulk"].media_file_ready = original_ready
+    modules["history"].History = type("History", (), {"ready": original_ready})
     record = item_job(item(), URL, "123")["record"]
     record["media"][0].update(status="failed", source_uri="https://v16.tiktokcdn.com/expired")
 
@@ -241,7 +265,15 @@ def test_runtime_resume_refreshes_only_urls_and_always_restores_external_hooks(
     modules["bulk"].download_media = download
     modules["storage"].redact = lambda x: x
     modules["storage"].write_json = lambda *args: events.append("provenance")
-    modules["cli"].main = lambda: modules["bulk"].download_media(record, tmp_path, {}, {})
+
+    def cli():
+        if archived:
+            assert modules["bulk"].media_file_ready(previous)
+            assert modules["history"].History().ready(tmp_path, {"media": [previous]})
+            assert previous["storage_uri"] == (raw / "old.mp4").as_uri()
+        return modules["bulk"].download_media(record, tmp_path, {}, {})
+
+    modules["cli"].main = cli
 
     class Reader:
         def __init__(self, options):
@@ -270,3 +302,5 @@ def test_runtime_resume_refreshes_only_urls_and_always_restores_external_hooks(
     assert modules["discovery"].video_jobs is original_jobs
     assert modules["media"].download_direct is original_direct
     assert modules["bulk"].download_media is download
+    assert modules["bulk"].media_file_ready is original_ready
+    assert modules["history"].History.ready is original_ready

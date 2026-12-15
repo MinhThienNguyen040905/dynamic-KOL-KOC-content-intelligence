@@ -15,6 +15,7 @@ import httpx
 from fastapi import APIRouter, HTTPException
 from pydantic import Field, StrictStr, ValidationError
 
+from kol.media_guard import uses_media
 from kol.models import utcnow
 from kol.multimodal import Contract, ExtractedText, PreparationRequest, digest, prepare
 
@@ -149,6 +150,7 @@ class STTBackend:
         self.settings = settings
         self.transport = transport
 
+    @uses_media
     def video_bytes(self, body):
         media = next((a for a in body.request.content.media if a.media_id == body.media_id), None)
         if media is None or media.kind != "video" or media.role != "attachment":

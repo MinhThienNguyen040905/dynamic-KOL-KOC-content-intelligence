@@ -1,16 +1,33 @@
 """Project-owned adapter around an immutable external crawler snapshot."""
 
+import os
 
+from kol.media_guard import uses_media
+from kol.media_io import local_path
+
+
+def archived_media(item):
+    """Give the external verifier an archive URI without rewriting source records."""
+    uri = item.get("storage_uri", "")
+    if uri.startswith("file:") and os.getenv("MEDIA_ARCHIVE_ROOT"):
+        path = local_path(uri, os.getenv("V2_MEDIA_ROOT", "data/raw"))
+        return {**item, "storage_uri": path.as_uri()}
+    return item
+
+
+@uses_media
 def main():
     from contextlib import ExitStack, contextmanager
 
-    from se363_crawler import bulk, cli, discovery, media
+    from se363_crawler import bulk, cli, discovery, history, media
 
     from kol.tiktok_source import BrowserDetails, SourceError, item_job, jobs, media_uri
 
     original = discovery.video_jobs
     original_download = media.download_direct
     original_media = bulk.download_media
+    original_ready = bulk.media_file_ready
+    original_history = history.History.ready
     lifetime = ExitStack()
     active = None
 
@@ -68,12 +85,27 @@ def main():
         return original_media(record, run, plans, options)
 
     bulk.download_media = download_media
+
+    def media_ready(item, drive=None):
+        try:
+            return original_ready(archived_media(item), drive)
+        except (OSError, ValueError):
+            return False
+
+    def history_ready(self, previous, record):
+        mapped = {**record, "media": [archived_media(item) for item in record["media"]]}
+        return original_history(self, previous, mapped)
+
+    bulk.media_file_ready = media_ready
+    history.History.ready = history_ready
     try:
         return cli.main()
     finally:
         discovery.video_jobs = original
         media.download_direct = original_download
         bulk.download_media = original_media
+        bulk.media_file_ready = original_ready
+        history.History.ready = original_history
         lifetime.close()
 
 

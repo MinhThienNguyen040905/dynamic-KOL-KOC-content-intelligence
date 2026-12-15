@@ -18,12 +18,16 @@ x-app: &app
     STT_MEDIA_ROOT: /app/data/raw
     STT_CACHE_DIR: /app/data/extractions/stt
     MEDIA_PATH_MAP_FILE: /app/config/media-paths.json
+    MEDIA_ARCHIVE_ROOT: /app/media-archive
+    MEDIA_ARCHIVE_ENABLED: ${MEDIA_ARCHIVE_ENABLED:-0}
+    MEDIA_RETENTION_DAYS: ${MEDIA_RETENTION_DAYS:-7}
     V2_AUTO_REPROCESS: ${V2_AUTO_REPROCESS:-1}
     COLLECTOR_MAX_PENDING: ${COLLECTOR_MAX_PENDING:-100}
     COLLECTOR_MIN_FREE_MB: ${COLLECTOR_MIN_FREE_MB:-1024}
     TZ: Asia/Ho_Chi_Minh
   volumes:
     - ./data/raw:/app/data/raw
+    - ${MEDIA_ARCHIVE_DIR:-./data/media-archive}:/app/media-archive:ro
     - ./data/extractions:/app/data/extractions
     - ./.local/drive-auth:/data/drive-auth
     - ./.env.stt:/data/stt/.env.stt:ro
@@ -93,9 +97,11 @@ services:
       COLLECTOR_INSTAGRAM_SESSION: ${COLLECTOR_INSTAGRAM_SESSION:-}
     volumes:
       - ./data/raw:/app/data/raw
+      - ${MEDIA_ARCHIVE_DIR:-./data/media-archive}:/app/media-archive:ro
       - ./projects/kol_content_intelligence/src:/opt/project-src:ro
       - ${CRAWLER_RUNTIME_DIR:-./.local/crawler-runtime}:/opt/crawler:ro
       - ./.local/collector-auth:/data/collector-auth
+      - ${MEDIA_PATH_MAP_SOURCE:-./config/media-paths.json}:/app/config/media-paths.json:ro
     depends_on:
       setup: {condition: service_completed_successfully}
     healthcheck:
@@ -193,6 +199,7 @@ services:
     ports: ["127.0.0.1:${V2_AI_PORT:-8002}:8002"]
     volumes:
       - ./data/raw:/app/data/raw:ro
+      - ${MEDIA_ARCHIVE_DIR:-./data/media-archive}:/app/media-archive:ro
       - ./data/extractions:/app/data/extractions
       - ./data/taxonomy-runtime:/app/data/taxonomy-runtime
       - ./.env.stt:/data/stt/.env.stt:ro
@@ -204,6 +211,16 @@ services:
       retries: 30
     depends_on:
       models-v2: {condition: service_completed_successfully}
+
+  media-archive:
+    <<: *app
+    command: [python, -m, kol.media_archive, --apply, --loop]
+    volumes:
+      - ./data/raw:/app/data/raw
+      - ${MEDIA_ARCHIVE_DIR:-./data/media-archive}:/app/media-archive
+      - ${MEDIA_PATH_MAP_SOURCE:-./config/media-paths.json}:/app/config/media-paths.json:ro
+    depends_on:
+      setup: {condition: service_completed_successfully}
 
   outbox-v2:
     <<: *app

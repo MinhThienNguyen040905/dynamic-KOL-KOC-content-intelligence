@@ -11,6 +11,7 @@ from pathlib import Path
 
 from fastapi import HTTPException
 
+from kol.media_guard import uses_media
 from kol.media_io import checksum, local_path
 from kol.multimodal import ExtractedText, PreparationRequest, digest, prepare
 from kol.stt import STTProvenance, TranscriptionResponse, cache_lock
@@ -80,6 +81,7 @@ def audio_segments(path, directory, max_duration=7200):
     return paths
 
 
+@uses_media
 def transcribe_video(backend, body):
     settings = backend.settings
     asset = next(

@@ -2,6 +2,49 @@
 
 **Cập nhật: 15/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
 
+### Đã bật lưu video 3 ngày rồi chuyển sang C: — 15/12/2026
+
+- Người dùng đồng ý chính sách archive, sau đó chọn rõ **3 ngày, lưu trữ trên C:**.
+  `.env` local đã đặt `MEDIA_ARCHIVE_ENABLED=1`, `MEDIA_RETENTION_DAYS=3`,
+  `MEDIA_ARCHIVE_DIR=C:/Data/KOLMediaArchive`. Mẫu/code vẫn mặc định 7 ngày, writer
+  tắt nếu chưa bật. Service Compose `media-archive` kiểm tra mỗi giờ; không tự purge
+  kho. C: còn ~62,16 GiB, D: ~17,59 GiB sau triển khai. Đây vẫn là dung lượng máy
+  local, không phải backup/cloud hay giải pháp đảm bảo D: không bao giờ đầy.
+- `kol.media_archive` chỉ chọn video local có kết quả completed, tất cả tham chiếu
+  đã kết thúc, checksum nhất quán, hoạt động job gần nhất và mtime đủ hạn. Không
+  chuyển ảnh/thumbnail/raw JSON/quarantine/media chưa xử lý. Copier kiểm tra SHA-256,
+  receipt copied commit trước khi bỏ nguồn, xác minh nguồn lần nữa; lỗi/thiếu chỗ
+  giữ gốc. Chừa 2 GiB ở kho, tối đa 20 candidate/lượt, dừng sau tổng >=2 GiB.
+- `kol.media_guard` khóa chia sẻ khi worker/Pipeline/crawler/STT/read_media sử dụng
+  file; mover try-lock độc quyền và kiểm tra backlog, bận thì hoãn. Không hỗ trợ
+  tool/host ngoài Compose tự truy cập cùng raw mà không có khóa. Tải liên tục có
+  thể trì hoãn archive; không tuyên bố đây là cleanup không phụ thuộc backlog.
+- `media_io.local_path` tìm archive theo cùng relative path nếu gốc thiếu, giữ
+  URI/checksum/provenance/input_version. `crawler_runtime` kiểm tra history/resume
+  qua resolver, tránh tải lại vì archive; không sửa external tool hoặc raw. Tool
+  bên ngoài chạy trực tiếp/validator filesystem chưa hỗ trợ archive. Đọc lại không
+  tự tạo reprocess/job, không tự thay nhãn hoặc tăng số bài/profile.
+- **007_media_archive.sql ĐÃ ÁP DỤNG LIVE**, từ đây giữ nguyên như 001–006.
+  SHA-256 `921af7c59442b3280f9347a3d68a6bf5b95e8b0c16d8d2dabb6cd309a2410c2f`.
+  Bảng receipt `v2_media_archives`, trạng thái lượt kiểm tra `v2_media_archive_checks`.
+  Build image app, recreate API/AI/worker/collector, bật mover. Dịch vụ dài hạn running,
+  những service có healthcheck healthy. Không đổi model/credential/checkpoint/volume.
+  API `GET /v2/pipeline/storage/status` báo enabled/3 ngày, lượt thật checked,
+  files rỗng/0 byte: **chưa có video live đủ hạn, chưa chuyển dữ liệu thật**.
+  DB vẫn 2 v2_contents (hai run của một bài gốc), 1 job completed + 2 failed;
+  watch vẫn 6 giờ/10 bài. Không sửa timestamp live để thử dọn.
+- Kiểm chứng: main **178 passed, 30 skipped** (DB cần chạy riêng); archive với DB
+  schema tạm **9 passed**. Regression DB liên quan khác 23 passed/1 Linux skipped.
+  Ruff, format, Compose config và diff check đạt. Smoke container với đúng bind
+  D:→C: chuyển file **synthetic 55 byte**, checksum/read-again/URI không đổi đạt;
+  xóa đúng file/schema fixture tạo riêng sau kiểm tra, không đụng bài thật. Artifact
+  `data/experiments/media-retention-runtime-20261215.json`; helper local
+  `.local/media_archive_runtime_check.py`, `.local/media_archive_evidence.py`.
+- Vận hành/giới hạn/rollback: [docs 25](25-media-retention.md). Khi tắt writer vẫn
+  giữ mount/resolver để đọc các file đã chuyển. Kho không tự purge; lỗi/mất mount
+  không tự tải lại để che lỗi. STT/model quality và nguồn TikTok còn các giới hạn
+  bên dưới, archive không khắc phục chất lượng nhãn hoặc nguồn bị chặn.
+
 ### Đã sửa nguồn TikTok, có một bài thật qua pipeline/profile — 15/12/2026
 
 - Người dùng yêu cầu sửa nguồn đang partial/0 bài. Probe giới hạn cho thấy trang
