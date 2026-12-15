@@ -2,7 +2,46 @@
 
 **Cập nhật: 15/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
 
-### Đã bật lưu video 3 ngày rồi chuyển sang C: — 15/12/2026
+### Hiện hành: xóa video sau 3 ngày, kể cả phân loại thất bại — 15/12/2026
+
+- Người dùng thay chính sách lưu kho: chấp nhận xóa cả video chưa phân loại được,
+  cần thì thu thập lại. Đã đặt `.env` **MEDIA_RETENTION_ACTION=delete**, giữ
+  MEDIA_ARCHIVE_ENABLED=1, MEDIA_RETENTION_DAYS=3. Chính sách archive bên dưới là
+  lịch sử, không còn là action đang bật. Không chuyển mới sang C: nữa.
+- Theo yêu cầu dọn thư mục C: tiếp theo, đã xác minh `C:/Data/KOLMediaArchive`
+  rỗng, đổi MEDIA_ARCHIVE_DIR local sang `./data/media-archive` (thư mục tương
+  thích rỗng trong project), recreate các service đang mount kho rồi xóa đúng
+  thư mục C: bằng thao tác không đệ quy. Kiểm tra Test-Path=false; Docker không
+  còn cấu hình tạo lại thư mục C:. API vẫn enabled/delete/3 ngày/purge_enabled.
+- `media_archive.candidates(action='delete')` chọn video ready được job tham chiếu,
+  tất cả job đã terminal (completed/failed/superseded), không mâu thuẫn checksum,
+  hoạt động gần nhất và mtime đủ hạn. Không đòi completed/STT/nhãn đúng. Giữ
+  khóa media và kiểm tra backlog như trước; không xóa file đang được xử lý.
+- `delete_video` kiểm tra root/tuổi/checksum từng bản D: và C: nếu có, ghi audit
+  planned đã commit trước unlink, purged sau khi xóa; retry phục hồi sau crash.
+  Không sửa/xóa raw JSON, thumbnail, source timestamp, checksum, transcript/OCR,
+  kết quả hoặc profile. Không dọn mồ côi/quarantine/pending không có job tham chiếu.
+- **008_media_deletion.sql ĐÃ ÁP DỤNG LIVE**, giữ nguyên 001–008 từ đây.
+  SHA-256 `977e3279f888d5ed0cc472b8a9ba1768132d48fffde0aeb03799a949d59009e6`.
+  Bảng `v2_media_deletions`: planned/purged, URI/checksum/byte/timestamp. API
+  storage/status có action, purge_enabled và deletions. Các aggregate receipt là
+  lịch sử xử lý, không phải kiểm kê dung lượng còn hiện hữu trong filesystem.
+- Build app/recreate API và service media-archive. Lượt thật checked: **3 ngày,
+  action delete, purge_enabled true, files rỗng/0 byte**, chưa video live đủ hạn.
+  DB vẫn 1 job completed, 2 failed. Không backdate bài thật để thử. Crawler history
+  kiểm tra file thật: khi bài còn trong cửa sổ feed và được collector thu thập lại,
+  media thiếu không được skip và sẽ tải lại. Không tự kích cào vì xóa; reprocess
+  job cũ không tự tải lại URL. Nguồn bị xóa/chặn hoặc ngoài cửa sổ feed có thể mất
+  khả năng lấy lại; người dùng đã chấp nhận xóa khi phân loại thất bại.
+- Kiểm chứng: tests media/path/crawler/pipeline/audio/STT **66 passed,12 DB skipped**;
+  DB liên quan trong schema riêng **37 passed,1 Linux skipped**, gồm 14 archive/
+  deletion tests. Ruff/format/Compose/diff đạt. Smoke container bind D:/C: xóa đúng
+  **112 byte synthetic ở hai bản**, dry-run giữ file, audit purged, metadata và
+  thumbnail nguyên vẹn, resolver báo thiếu để collector kiểm tra lại; dọn đúng
+  fixture/schema riêng. Helper `.local/media_delete_runtime_check.py`. Chưa gọi
+  crawl/model/STT thật cho lần thay đổi này. Xem [docs 25](25-media-retention.md).
+
+### Trước đó: lưu video 3 ngày rồi chuyển sang C: — 15/12/2026
 
 - Người dùng đồng ý chính sách archive, sau đó chọn rõ **3 ngày, lưu trữ trên C:**.
   `.env` local đã đặt `MEDIA_ARCHIVE_ENABLED=1`, `MEDIA_RETENTION_DAYS=3`,

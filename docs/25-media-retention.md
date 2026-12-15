@@ -1,11 +1,53 @@
-# Lưu video theo thời hạn
+# Lưu và xóa video theo thời hạn
 
-Runtime Compose có service `media-archive`, kiểm tra mỗi giờ. Chỉ bật việc chuyển
-file khi `MEDIA_ARCHIVE_ENABLED=1`; mặc định bản mẫu tắt. Trên máy hiện tại cấu hình
-**3 ngày theo lựa chọn người dùng**, kho `C:/Data/KOLMediaArchive`, mount
-`/app/media-archive` trong container. Giá trị mặc định của code/file mẫu là 7 ngày.
-Đây là kho local trên cùng máy, vẫn chiếm dung lượng C:, không phải bản backup.
-Kho không có tác vụ tự xóa vĩnh viễn.
+Runtime Compose có service `media-archive`, kiểm tra mỗi giờ. Biến bật tác vụ vẫn
+giữ tên `MEDIA_ARCHIVE_ENABLED` để tương thích. **Chính sách hiện tại trên máy này
+là xóa video sau 3 ngày, kể cả phân loại thất bại**, theo yêu cầu mới của người dùng:
+
+```dotenv
+MEDIA_ARCHIVE_ENABLED=1
+MEDIA_RETENTION_DAYS=3
+MEDIA_RETENTION_ACTION=delete
+```
+
+Thư mục `C:/Data/KOLMediaArchive` trước đây đã được xác minh rỗng và xóa;
+MEDIA_ARCHIVE_DIR local hiện là `./data/media-archive`, thư mục tương thích rỗng.
+Các service đã bỏ bind vào C:, không tự tạo lại thư mục cũ.
+
+Chế độ `delete` không sao chép video sang C:. Nó xóa bản local trong raw và bản
+archive cùng URI/checksum nếu có. Giữ nguyên thumbnail/ảnh, text, raw JSON,
+manifest, ngày nguồn, checksum/revision/provenance, transcript/OCR đã có, kết quả,
+profile và checkpoint. Không cần nhãn thành công, STT thành công hoặc human approval.
+Job failed/superseded cũng đủ điều kiện nếu media đã tải ready và mọi tham chiếu
+đã kết thúc; không xóa media pending/quarantine/mồ côi không có job tham chiếu.
+
+Hạn tính từ hoạt động job gần nhất và mtime file, không từ ngày đăng. Không xóa
+file đang dùng: cùng khóa/bộ kiểm tra backlog mô tả bên dưới. Trước khi unlink,
+kiểm tra root/tuổi/checksum của từng bản và ghi receipt `planned` đã commit; xong
+mới ghi `purged`. Migration **008_media_deletion.sql** thêm `v2_media_deletions`,
+không sửa migration 007. Retry phục hồi được khi đã unlink nhưng chưa ghi `purged`.
+Không sửa request lịch sử từ ready sang trạng thái bịa; receipt phản ánh việc xóa.
+
+`/v2/pipeline/storage/status` có `action=delete`, `purge_enabled=true`, `deletions`
+và lượt kiểm tra gần nhất. Dry-run vẫn là `python -m kol.media_archive`; `--apply`
+thực hiện **action đã cấu hình**, vì thế trong chế độ này là xóa vĩnh viễn.
+
+Khi collector **thu thập lại** bài vẫn có trong feed, history/resume kiểm tra file
+thật; file đã xóa không được dùng để skip và collector có thể tải lại rồi gửi job
+mới. Không tự tạo lượt cào chỉ vì xóa, không đảm bảo bài còn trong cửa sổ feed
+hoặc tải lại được nếu bị chặn/xóa. Nút reprocess job cũ không phải lệnh tải lại URL;
+muốn video gốc phải thu thập lại. Chưa cấu hình STT thì transcript chưa có vẫn
+không được tự sinh; xóa video chấp nhận phải lấy lại nguồn sau này.
+
+Đổi `MEDIA_ARCHIVE_ENABLED=0` và recreate service để dừng xóa mới. Xóa đã hoàn tất
+không rollback từ ổ local được. Bản mẫu vẫn tắt tác vụ, default 7 ngày và action
+`archive`; cấu hình máy này ghi đè thành 3 ngày/`delete`.
+
+## Chế độ archive tùy chọn (chính sách trước đây)
+
+Các phần còn lại mô tả `MEDIA_RETENTION_ACTION=archive`, hiện **không bật trên máy
+này**. Chế độ này chuyển video sang `C:/Data/KOLMediaArchive`, mount
+`/app/media-archive`, và không tự purge kho. Kho local vẫn chiếm dung lượng.
 
 ## Điều kiện và dữ liệu giữ lại
 
@@ -55,6 +97,7 @@ Trong `.env` đặt thư mục đích trên ổ phù hợp, không đặt bên t
 ```dotenv
 MEDIA_ARCHIVE_ENABLED=1
 MEDIA_RETENTION_DAYS=3
+MEDIA_RETENTION_ACTION=archive
 MEDIA_ARCHIVE_DIR=C:/Data/KOLMediaArchive
 ```
 

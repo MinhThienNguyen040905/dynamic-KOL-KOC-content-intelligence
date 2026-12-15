@@ -167,6 +167,7 @@ def test_eligibility_requires_completed_video_and_latest_activity_old(video, arc
     assert row in media_archive.candidates(archive_db, cutoff)
     archive_db.execute("UPDATE v2_jobs SET state='failed' WHERE job_id=%s", (e.job_id,))
     assert row not in media_archive.candidates(archive_db, cutoff)
+    assert row in media_archive.candidates(archive_db, cutoff, action="delete")
     archive_db.execute("UPDATE v2_jobs SET state='completed' WHERE job_id=%s", (e.job_id,))
     from kol import v2_store
     from kol.v2_events import ProcessingPolicy
@@ -180,6 +181,7 @@ def test_eligibility_requires_completed_video_and_latest_activity_old(video, arc
     )
     # Another queued reference blocks an older completed result of the same file.
     assert row not in media_archive.candidates(archive_db, cutoff)
+    assert row not in media_archive.candidates(archive_db, cutoff, action="delete")
     archive_db.execute("UPDATE v2_jobs SET state='failed' WHERE job_id=%s", (retry.job_id,))
     assert row in media_archive.candidates(archive_db, cutoff)
     other = retry.request.model_dump(mode="json")
@@ -199,3 +201,76 @@ def test_eligibility_requires_completed_video_and_latest_activity_old(video, arc
     archive_db.execute("DELETE FROM v2_current WHERE run_id=%s", (e.run_id,))
     archive_db.execute("DELETE FROM v2_jobs WHERE job_id=%s", (e.job_id,))
     archive_db.execute("DELETE FROM v2_contents WHERE run_id=%s", (e.run_id,))
+
+
+@db_test
+def test_delete_both_copies_preserves_metadata_thumbnail_and_audit(video, archive_db):
+    raw, _, source, row, cutoff = video
+    target = archive_path(source, raw)
+    target.parent.mkdir()
+    target.write_bytes(source.read_bytes())
+    os.utime(target, (source.stat().st_mtime, source.stat().st_mtime))
+    metadata = source.with_name("content.jsonl")
+    thumbnail = source.with_suffix(".jpg")
+    metadata.write_bytes(b"source metadata")
+    thumbnail.write_bytes(b"thumbnail")
+    size = 2 * source.stat().st_size
+    assert media_archive.delete_video(archive_db, row, raw, cutoff) == {
+        "state": "eligible_delete",
+        "bytes": size,
+    }
+    assert source.exists() and target.exists()
+    assert media_archive.delete_video(archive_db, row, raw, cutoff, dry_run=False) == {
+        "state": "purged",
+        "bytes": size,
+    }
+    assert not source.exists() and not target.exists()
+    assert metadata.read_bytes() == b"source metadata" and thumbnail.read_bytes() == b"thumbnail"
+    receipt = archive_db.execute(
+        "SELECT * FROM v2_media_deletions WHERE original_uri=%s", (row["uri"],)
+    ).fetchone()
+    assert receipt["state"] == "purged" and receipt["size_bytes"] == size
+    assert media_archive.delete_video(archive_db, row, raw, cutoff, dry_run=False)["bytes"] == 0
+    assert not local_path(row["uri"], raw).exists()
+
+
+@db_test
+@pytest.mark.parametrize("failure", ["checksum", "recent", "receipt"])
+def test_delete_refuses_unverified_recent_or_unaudited_file(video, archive_db, failure):
+    raw, _, source, row, cutoff = video
+    original = source.read_bytes()
+    if failure == "checksum":
+        with pytest.raises(ValueError, match="checksum"):
+            media_archive.delete_video(
+                archive_db, {**row, "sha256": "f" * 64}, raw, cutoff, dry_run=False
+            )
+    elif failure == "recent":
+        os.utime(source, None)
+        assert (
+            media_archive.delete_video(archive_db, row, raw, cutoff, dry_run=False)["state"]
+            == "recent_file"
+        )
+    else:
+
+        class BrokenReceipt:
+            autocommit = True
+
+            def execute(self, *args):
+                raise OSError("simulated audit failure")
+
+        with pytest.raises(OSError):
+            media_archive.delete_video(BrokenReceipt(), row, raw, cutoff, dry_run=False)
+    assert source.read_bytes() == original
+
+
+@db_test
+def test_delete_recovers_after_unlink_before_final_receipt(video, archive_db):
+    raw, _, source, row, cutoff = video
+    archive_db.execute(
+        "INSERT INTO v2_media_deletions(original_uri,sha256,state,size_bytes) VALUES (%s,%s,'planned',%s)",
+        (row["uri"], row["sha256"], source.stat().st_size),
+    )
+    source.unlink()
+    assert (
+        media_archive.delete_video(archive_db, row, raw, cutoff, dry_run=False)["state"] == "purged"
+    )

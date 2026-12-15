@@ -1,4 +1,4 @@
-"""Move aged, processed videos to verified local archive; never purge the archive."""
+"""Retention for attempted videos: explicit archive or permanent deletion policy."""
 
 import argparse
 import json
@@ -23,7 +23,14 @@ def retention_days():
     return days
 
 
-def candidates(conn, cutoff, limit=20):
+def retention_action():
+    action = os.getenv("MEDIA_RETENTION_ACTION", "archive")
+    if action not in ("archive", "delete"):
+        raise ValueError("Unknown media retention action")
+    return action
+
+
+def candidates(conn, cutoff, limit=20, *, action="archive"):
     # Check ALL references, including failed/reprocessed jobs and materialized Drive
     # results. A failed attempt alone is never sufficient evidence to archive.
     return conn.execute(
@@ -38,14 +45,17 @@ def candidates(conn, cutoff, limit=20):
         FROM refs WHERE m->>'kind'='video' AND m->>'storage_uri' LIKE 'file:%%'
         GROUP BY m->>'storage_uri'
         HAVING count(DISTINCT m->>'sha256')=1
-          AND bool_or(processed AND state='completed' AND m->>'status'='ready')
+          AND bool_or(m->>'status'='ready' AND (%s OR (processed AND state='completed')))
           AND bool_and(state IN ('completed','failed','superseded'))
           AND max(updated_at)<=%s
         ) SELECT uri,sha256 FROM eligible e
-        WHERE NOT EXISTS(SELECT 1 FROM v2_media_archives a
+        WHERE (%s OR NOT EXISTS(SELECT 1 FROM v2_media_archives a
             WHERE a.original_uri=e.uri AND a.state='archived')
+        ) AND (%s OR NOT EXISTS(SELECT 1 FROM v2_media_deletions d
+            WHERE d.original_uri=e.uri AND d.sha256=e.sha256 AND d.state='purged'
+            AND d.purged_at >= e.last_activity))
         ORDER BY last_activity LIMIT %s""",
-        (cutoff, limit),
+        (action == "delete", cutoff, action == "delete", action == "archive", limit),
     ).fetchall()
 
 
@@ -128,10 +138,65 @@ def move_video(conn, row, root, cutoff, *, dry_run=True, min_free=2 * 1024**3):
     return {"state": "archived", "bytes": size}
 
 
+def delete_video(conn, row, root, cutoff, *, dry_run=True):
+    """Delete only verified, DB-referenced bytes; log intent before unlink for recovery."""
+    if not conn.autocommit:
+        raise ValueError("Deletion receipts require an autocommit connection")
+    source = local_path(row["uri"], root, allow_archive=False)
+    paths = [source]
+    if os.getenv("MEDIA_ARCHIVE_ROOT"):
+        paths.append(archive_path(source, root))
+    checked = []
+    for path in paths:
+        if not path.exists():
+            continue
+        stat = path.stat()
+        if not path.is_file():
+            raise ValueError("Expected a video file")
+        if stat.st_mtime > cutoff.timestamp():
+            return {"state": "recent_file", "bytes": 0}
+        if checksum(path) != row["sha256"]:
+            raise ValueError("Video checksum mismatch; refusing deletion")
+        checked.append((path, stat))
+    size = sum(stat.st_size for _, stat in checked)
+    if not checked:
+        receipt = conn.execute(
+            "SELECT state FROM v2_media_deletions WHERE original_uri=%s AND sha256=%s",
+            (row["uri"], row["sha256"]),
+        ).fetchone()
+        if receipt is None:
+            return {"state": "missing_file", "bytes": 0}
+    if dry_run:
+        return {"state": "eligible_delete", "bytes": size}
+    conn.execute(
+        """INSERT INTO v2_media_deletions(original_uri,sha256,state,size_bytes)
+        VALUES (%s,%s,'planned',%s) ON CONFLICT(original_uri,sha256) DO UPDATE
+        SET state='planned',planned_at=now(),purged_at=NULL,
+        size_bytes=greatest(v2_media_deletions.size_bytes,excluded.size_bytes)""",
+        (row["uri"], row["sha256"], size),
+    )
+    for path, before in checked:
+        now = path.stat()
+        if (now.st_size, now.st_mtime_ns, now.st_ino, now.st_dev) != (
+            before.st_size,
+            before.st_mtime_ns,
+            before.st_ino,
+            before.st_dev,
+        ) or checksum(path) != row["sha256"]:
+            raise ValueError("Video changed during deletion")
+        path.unlink()
+    conn.execute(
+        "UPDATE v2_media_deletions SET state='purged',purged_at=now() WHERE original_uri=%s AND sha256=%s",
+        (row["uri"], row["sha256"]),
+    )
+    return {"state": "purged", "bytes": size}
+
+
 def _run_once(*, dry_run=True):
     days = retention_days()
-    report = {"dry_run": dry_run, "retention_days": days, "files": {}, "bytes": 0}
-    if not os.getenv("MEDIA_ARCHIVE_ROOT"):
+    action = retention_action()
+    report = {"dry_run": dry_run, "retention_days": days, "action": action, "files": {}, "bytes": 0}
+    if action == "archive" and not os.getenv("MEDIA_ARCHIVE_ROOT"):
         return {**report, "state": "not_configured"}
     if not dry_run and os.getenv("MEDIA_ARCHIVE_ENABLED", "0") != "1":
         return {**report, "state": "disabled"}
@@ -150,11 +215,12 @@ def _run_once(*, dry_run=True):
             if busy:
                 return {**report, "state": "pipeline_busy"}
             budget = 2 * 1024**3
-            for row in candidates(conn, cutoff):
+            for row in candidates(conn, cutoff, action=action):
                 if report["bytes"] >= budget:
                     break
                 try:
-                    result = move_video(conn, row, root, cutoff, dry_run=dry_run)
+                    handler = delete_video if action == "delete" else move_video
+                    result = handler(conn, row, root, cutoff, dry_run=dry_run)
                     report["bytes"] += result["bytes"]
                     state = result["state"]
                 except (OSError, ValueError) as exc:
@@ -186,19 +252,27 @@ def status():
         last_check = conn.execute(
             "SELECT checked_at,report FROM v2_media_archive_checks"
         ).fetchone()
+        deletions = conn.execute(
+            "SELECT state,count(*) AS files,coalesce(sum(size_bytes),0) AS bytes FROM v2_media_deletions GROUP BY state"
+        ).fetchall()
     return {
         "configured": bool(os.getenv("MEDIA_ARCHIVE_ROOT")),
         "enabled": os.getenv("MEDIA_ARCHIVE_ENABLED", "0") == "1",
         "retention_days": retention_days(),
         "archive": archived,
         "last_check": last_check,
-        "purge_enabled": False,
+        "action": retention_action(),
+        "deletions": deletions,
+        "purge_enabled": retention_action() == "delete"
+        and os.getenv("MEDIA_ARCHIVE_ENABLED", "0") == "1",
     }
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--apply", action="store_true", help="Move verified eligible video files")
+    parser.add_argument(
+        "--apply", action="store_true", help="Apply configured video retention action"
+    )
     parser.add_argument("--loop", action="store_true", help="Check hourly")
     args = parser.parse_args()
     while True:

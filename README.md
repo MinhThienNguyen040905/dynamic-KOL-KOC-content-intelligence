@@ -48,9 +48,11 @@ Trên Windows có thể dùng `./scripts/start.ps1 -Build -DriveConfig 'DUONG_DA
 
 Groq STT cần key trong `.env.stt`. Key trống không gọi provider; lỗi extraction được ghi riêng và classifier có thể dùng nguồn còn lại theo policy. Job hoàn tất không đồng nghĩa đã có transcript.
 
-Video đã xử lý có thể tự chuyển sang kho local trên ổ khác sau thời hạn lưu;
-giữ URI/checksum và đọc lại được khi reprocess. Bật bằng `MEDIA_ARCHIVE_ENABLED=1`,
-chọn `MEDIA_ARCHIVE_DIR`; mặc định mẫu tắt và hạn lưu 7 ngày. Xem
+Video có thể tự xóa sau thời hạn lưu với `MEDIA_ARCHIVE_ENABLED=1` và
+`MEDIA_RETENTION_ACTION=delete`, kể cả phân loại thất bại; giữ metadata, thumbnail,
+transcript/OCR và kết quả. Máy hiện tại dùng **3 ngày rồi xóa**, không chuyển sang C:.
+Thu thập lại để lấy video khi cần; không bảo đảm nguồn còn tải được. Mẫu mặc định
+tắt tác vụ, hạn 7 ngày, action `archive` là tùy chọn lưu kho. Xem
 [chính sách lưu video](docs/25-media-retention.md).
 
 Muốn giảm tải máy chính, có thể chạy Ollama trên máy đồng đội qua Tailscale:
