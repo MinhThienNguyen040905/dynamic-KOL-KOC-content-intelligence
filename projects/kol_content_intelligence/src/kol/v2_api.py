@@ -2,17 +2,42 @@
 
 import os
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from fastapi import APIRouter, HTTPException, Query
 from psycopg.types.json import Jsonb
 
-from kol import creator_profiles, v2_store
+from kol import creator_profiles, streaming_profiles, streaming_status, v2_store
 from kol.db import connect
 from kol.multimodal import Contract
 from kol.v2_events import ContentEnvelope, ProcessingPolicy
 
 router = APIRouter(prefix="/v2/pipeline", tags=["V2 application"])
+
+
+@router.get("/streaming/metrics")
+def streaming_metrics(minutes: int = Query(default=60, ge=1, le=1440), run_id: str | None = None):
+    return streaming_status.metrics(minutes, run_id)
+
+
+@router.get("/streaming/profile")
+def streaming_profile(
+    source: str | None = None,
+    creator_id: str | None = None,
+    since: date | None = None,
+    until: date | None = None,
+    limit: int = Query(default=500, ge=1, le=5000),
+    offset: int = Query(default=0, ge=0),
+):
+    if since and until and since >= until:
+        raise HTTPException(422, "Use since < until")
+    return {
+        "scope": "current_source_across_runs",
+        "timeline_timezone": "+07:00",
+        "limit": limit,
+        "offset": offset,
+        "buckets": streaming_profiles.buckets(source, creator_id, since, until, limit, offset),
+    }
 
 
 @router.get("/health")
@@ -39,6 +64,10 @@ def capabilities():
             "topic_dashboard",
             "automatic_reclassification",
             "airflow_v2_workflow",
+            "incremental_collection_handoff",
+            "independent_outbox",
+            "streaming_metrics",
+            "incremental_profile_buckets",
         ],
         "transport": os.getenv("V2_TRANSPORT", "database"),
         "drive_configured": bool(os.getenv("DRIVE_CONFIG_PATH")),

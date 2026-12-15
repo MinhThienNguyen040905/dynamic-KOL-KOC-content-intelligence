@@ -27,6 +27,7 @@ docker compose ps -a
 | Application API | http://localhost:8000/docs |
 | AI service V2 | http://localhost:8002/docs |
 | Airflow UI | http://localhost:8080 |
+| Theo dõi streaming | http://localhost:8000/streaming |
 
 Airflow dùng tài khoản `admin`; mật khẩu khởi tạo lấy từ `AIRFLOW_ADMIN_PASSWORD` trong `.env`, mặc định local là `airflow_local_dev`. Volume auth giữ mật khẩu sau lần đầu.
 
@@ -62,6 +63,11 @@ rồi dùng **Theo dõi creator** trên dashboard. Mặc định 6 giờ/10 bài
 đưa raw local vào cùng pipeline V2 và tìm tài khoản liên quan theo bằng chứng
 profile. Xem [vận hành và giới hạn nguồn](docs/22-collection-automation.md).
 Thiếu tool hoặc nền tảng không trả feed sẽ được báo trạng thái, không tự có bài.
+
+Collector bàn giao từng bài từ checkpoint trong khi lượt cào vẫn chạy;
+`outbox-v2` phát Kafka độc lập và AI xử lý bài trước khi collector tải bài sau.
+Có giới hạn backlog/dung lượng trống, profile bucket và replay V2 có nhịp.
+Xem [streaming V2](docs/23-streaming-handoff.md) để theo dõi, kiểm chứng và hiểu giới hạn.
 
 ```text
 Crawler ngoài repo → Drive → nhập metadata

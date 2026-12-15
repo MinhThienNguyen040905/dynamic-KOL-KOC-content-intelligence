@@ -1,5 +1,6 @@
 """Single-process collector service: schedule -> bounded crawler -> durable V2 outbox."""
 
+import hashlib
 import importlib.util
 import json
 import os
@@ -18,6 +19,7 @@ from kol.db import connect
 from kol.drive_import import adapt
 from kol.media_io import checksum
 from kol.multimodal import digest
+from kol.streaming_status import pressure
 from kol.v2_events import ContentEnvelope, ProcessingPolicy
 
 
@@ -35,15 +37,31 @@ def run_command(argv, task, log, timeout):
             start_new_session=True,
         )
         started, heartbeat = time.monotonic(), 0
+        checkpoint = None
+        if "se363_crawler" in argv and "crawl" in argv:
+            folder = Path(argv[argv.index("--output-root") + 1]) / ("auto-" + task["task_id"])
+            checkpoint = CheckpointPump(task, folder)
+        paused_at = None
+        paused_seconds = 0
         try:
             while process.poll() is None:
                 now = time.monotonic()
-                if now - started > timeout:
+                if now - started - paused_seconds - (now - paused_at if paused_at else 0) > timeout:
                     raise TimeoutError("Collection time budget exhausted")
+                if checkpoint:
+                    checkpoint.poll()
+                    blocked = checkpoint.backpressure()
+                    if blocked and paused_at is None:
+                        paused_at = now
+                    elif not blocked and paused_at is not None:
+                        paused_seconds += now - paused_at
+                        paused_at = None
+                    if paused_seconds + (now - paused_at if paused_at else 0) > 21600:
+                        raise TimeoutError("Collection backpressure exceeded six hours")
                 if now - heartbeat >= 20:
                     if not automation.heartbeat(task):
                         raise CollectionCancelled()
-                    automation.collector_status(True, "running")
+                    automation.collector_status(True, "backpressure" if paused_at else "running")
                     heartbeat = now
                 time.sleep(1)
             if not automation.heartbeat(task):
@@ -133,15 +151,18 @@ def profiles_for_watch(task, folder, runner=run_command):
     return {"status": "observed", "creator_key": key, "related_watches": added}
 
 
-def publish_records(task, raw):
+def publish_records(task, raw, final=True):
     if not raw.is_file():
         return {"accepted": 0, "quarantined": 0}
     accepted, quarantined = 0, 0
-    sha = checksum(raw)
+    # Crawler atomically replaces the complete checkpoint. Read one generation once;
+    # hashing then reopening could accidentally mix two generations.
+    data = raw.read_bytes()
+    sha = hashlib.sha256(data).hexdigest()
     snapshot = raw.with_name("source-content-" + sha + ".jsonl")
     if not snapshot.exists():
         with snapshot.open("xb") as stream:
-            stream.write(raw.read_bytes())
+            stream.write(data)
     if checksum(snapshot) != sha:
         raise ValueError("Collection snapshot checksum mismatch")
     for number, line in enumerate(snapshot.read_text(encoding="utf-8-sig").splitlines(), 1):
@@ -151,6 +172,14 @@ def publish_records(task, raw):
         envelope = None
         try:
             record = json.loads(line)
+            if (
+                not isinstance(record, dict)
+                or not isinstance(record.get("media", []), list)
+                or any(not isinstance(m, dict) for m in record.get("media", []))
+            ):
+                raise ValueError("Invalid raw record/media structure")
+            if not final and any(m.get("status") == "pending" for m in record.get("media", [])):
+                continue
             request = adapt(record)
             # Filesystem access and checksums remain enforced by the V2 media pipeline.
             envelope = ContentEnvelope(
@@ -197,6 +226,56 @@ def publish_records(task, raw):
         accepted += not bool(error)
         quarantined += bool(error)
     return {"accepted": accepted, "quarantined": quarantined}
+
+
+class CheckpointPump:
+    """Observe whole atomic checkpoints, never tail a mutable/partial JSONL line."""
+
+    def __init__(self, task, folder):
+        self.task, self.folder = task, folder
+        self.signature = None
+        self.paused = False
+
+    def poll(self):
+        raw = self.folder / "content.jsonl"
+        try:
+            stat = raw.stat()
+        except FileNotFoundError:
+            return
+        signature = (stat.st_ino, stat.st_mtime_ns, stat.st_size)
+        if signature != self.signature:
+            report = publish_records(self.task, raw, final=False)
+            with connect() as conn:
+                conn.execute(
+                    """UPDATE v2_collection_tasks SET report=%s WHERE task_id=%s
+                    AND claim_token=%s AND state='running'""",
+                    (
+                        Jsonb({**report, "handoff": "incremental_checkpoint"}),
+                        self.task["task_id"],
+                        self.task["claim_token"],
+                    ),
+                )
+            self.signature = signature
+
+    def backpressure(self):
+        status = pressure(self.folder.parent)
+        path = self.folder / "control.json"
+        if not self.folder.exists():
+            return status["paused"]
+        try:
+            control = json.loads(path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            control = {}
+        owner = self.task["claim_token"]
+        if status["paused"] and control.get("action") not in ("pause", "cancel"):
+            temp = path.with_suffix(".pressure.tmp")
+            temp.write_text(json.dumps({"action": "pause", "owner": owner}), encoding="utf-8")
+            temp.replace(path)
+            self.paused = True
+        elif not status["paused"] and self.paused and control.get("owner") == owner:
+            path.unlink(missing_ok=True)
+            self.paused = False
+        return status["paused"]
 
 
 def crawler_arguments(task, root, resume=False):
@@ -334,9 +413,6 @@ def available():
 
 
 def main():
-    from kol.broker import Publisher
-
-    publisher = Publisher()
     while True:
         try:
             ready = available()
@@ -344,10 +420,14 @@ def main():
             identity_links.reconcile()
             if ready:
                 automation.schedule()
-                task = automation.claim()
+                root = Path(os.getenv("COLLECTION_ROOT", "/app/data/raw/collections"))
+                root.mkdir(parents=True, exist_ok=True)
+                status = pressure(root)
+                task = automation.claim() if not status["paused"] else None
+                if status["paused"]:
+                    automation.collector_status(True, "backpressure:" + ",".join(status["reasons"]))
                 if task:
                     process(task)
-            v2_store.flush_outbox(publisher)
         except Exception as exc:
             print(json.dumps({"collector_error_type": type(exc).__name__}), flush=True)
         time.sleep(5)

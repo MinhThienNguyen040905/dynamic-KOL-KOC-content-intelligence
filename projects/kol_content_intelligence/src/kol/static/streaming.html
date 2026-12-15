@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Theo dõi streaming</title>
+<style>
+body{font:16px system-ui;background:#f7f5fc;color:#302743;margin:0;padding:24px}main{max-width:1100px;margin:auto}
+a{color:#6545b5}h1{margin-bottom:8px}.grid{display:flex;gap:16px;flex-wrap:wrap}.card,section{background:white;border:1px solid #e6dff3;border-radius:14px;padding:20px;margin:16px 0}.card{flex:1;min-width:180px}.card strong{display:block;font-size:32px;margin-top:12px}table{width:100%;border-collapse:collapse}td,th{padding:10px;text-align:left;border-bottom:1px solid #eee;overflow-wrap:anywhere}small,p{color:#6e627f}input,button{padding:9px;border:1px solid #d4c7e6;border-radius:8px}#error{color:#a23a36}.scroll{overflow:auto}
+</style>
+<main><a href="/">← Hồ sơ KOL/KOC</a><h1>Theo dõi streaming</h1>
+<p>Dữ liệu cập nhật mỗi 5 giây. Backlog toàn hệ thống; số liệu latency theo cửa sổ 60 phút và phiên được chọn.</p>
+<form id="filter"><label>Phiên dữ liệu <input id="run" placeholder="Để trống: mọi phiên"></label> <button>Áp dụng</button></form>
+<p id="error" role="status"></p><p id="updated"></p>
+<div class="grid"><div class="card">Bài/job chờ xử lý<strong id="pending">—</strong></div><div class="card">Tuổi chờ lâu nhất (giây)<strong id="age">—</strong></div><div class="card">Outbox chưa phát<strong id="outbox">—</strong></div></div>
+<section><h2>Collector</h2><p id="collector">Đang tải…</p><small>Giới hạn backlog mặc định 100. Thiếu dung lượng trống hoặc backlog đầy sẽ hoãn/tạm dừng cào; dữ liệu đã nhận tiếp tục được xử lý.</small></section>
+<section class="scroll"><h2>Xử lý trong 60 phút</h2><table><thead><tr><th>Chế độ</th><th>Job hoàn tất</th><th>Latency p50 (s)</th><th>Latency p95 (s)</th><th>Job/giây</th></tr></thead><tbody id="timings"></tbody></table><p id="states"></p><small>Job phân loại lại có thể tính cùng bài lần nữa trong throughput. Thời gian lịch sử chưa đo không được đưa vào latency. Backlog không phải Kafka offset lag.</small></section>
+<section class="scroll"><h2>Profile được cập nhật theo luồng</h2><p id="projection">Đang tải…</p><small>Các nhóm ngày/tài khoản/taxonomy/model được giữ riêng. Chỉ kết quả hiện hành đóng góp; bảng này có phạm vi toàn hệ thống, độc lập bộ lọc phiên bên trên.</small>
+<table><thead><tr><th>Tài khoản</th><th>Ngày đăng</th><th>Cây</th><th>Model</th><th>Loại</th><th>Chủ đề/trạng thái</th><th>Số bài</th></tr></thead><tbody id="buckets"></tbody></table></section>
+</main>
+<script>
+const el=id=>document.getElementById(id);let run='',busy=false;
+const num=v=>v==null?'—':Number(v).toLocaleString('vi-VN',{maximumFractionDigits:2});
+async function get(url){const r=await fetch(url);if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
+async function refresh(){if(busy)return;busy=true;try{
+const [m,a,p]=await Promise.all([get('/v2/pipeline/streaming/metrics'+(run?'?run_id='+encodeURIComponent(run):'')),get('/v2/pipeline/automation/status'),get('/v2/pipeline/streaming/profile')]);
+el('pending').textContent=num(m.global_backlog.pending);el('age').textContent=num(m.global_backlog.oldest_pending_seconds);el('outbox').textContent=num(m.global_outbox.reduce((n,r)=>n+Number(r.pending),0));
+el('collector').textContent=(a.collector.online?'Online':'Offline')+' · '+a.collector.detail;
+el('states').textContent=m.states.map(r=>r.state+': '+r.jobs).join(' · ')||'Chưa có job trong phạm vi này.';
+el('timings').replaceChildren();for(const r of m.timings){const tr=document.createElement('tr');for(const v of [r.stream_mode||'Chưa xác định',r.completed_samples,r.latency_p50_seconds,r.latency_p95_seconds,r.completed_per_second]){const td=document.createElement('td');td.textContent=typeof v==='string'?v:num(v);tr.append(td)}el('timings').append(tr)}
+el('projection').textContent='Hiển thị '+p.buckets.length+'/'+p.limit+' nhóm số đếm hiện hành; phân trang đầy đủ qua API.';
+el('buckets').replaceChildren();for(const r of p.buckets){const tr=document.createElement('tr');for(const v of [r.source+'/'+r.creator_id,r.published_day,r.taxonomy_id+' / '+r.taxonomy_version,r.model_version,r.kind,r.label,r.contents]){const td=document.createElement('td');td.textContent=String(v);tr.append(td)}el('buckets').append(tr)}
+el('updated').textContent='Cập nhật: '+new Date().toLocaleString('vi-VN');el('error').textContent='';
+}catch(e){el('error').textContent='Không cập nhật được: '+e.message}finally{busy=false}}
+el('filter').addEventListener('submit',e=>{e.preventDefault();run=el('run').value.trim();refresh()});refresh();setInterval(()=>{if(!document.hidden)refresh()},5000);
+</script></html>

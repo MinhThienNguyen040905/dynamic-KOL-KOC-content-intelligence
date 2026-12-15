@@ -19,6 +19,8 @@ x-app: &app
     STT_CACHE_DIR: /app/data/extractions/stt
     MEDIA_PATH_MAP_FILE: /app/config/media-paths.json
     V2_AUTO_REPROCESS: ${V2_AUTO_REPROCESS:-1}
+    COLLECTOR_MAX_PENDING: ${COLLECTOR_MAX_PENDING:-100}
+    COLLECTOR_MIN_FREE_MB: ${COLLECTOR_MIN_FREE_MB:-1024}
     TZ: Asia/Ho_Chi_Minh
   volumes:
     - ./data/raw:/app/data/raw
@@ -202,6 +204,12 @@ services:
       retries: 30
     depends_on:
       models-v2: {condition: service_completed_successfully}
+
+  outbox-v2:
+    <<: *app
+    command: [python, -m, kol.outbox_worker]
+    depends_on:
+      setup: {condition: service_completed_successfully}
 
   worker-v2:
     <<: *app

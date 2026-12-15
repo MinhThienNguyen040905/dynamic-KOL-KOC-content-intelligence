@@ -35,6 +35,7 @@ Bộ tài liệu này chuyển hướng đề tài đã thống nhất thành k�
 20. [Served AI qua Tailscale](20-remote-ai-tailscale.md) — hai máy Windows, Ollama remote, preflight host/container và hướng dẫn máy đồng đội.
 21. [Hồ sơ creator xuyên phiên](21-creator-profiles.md) — danh tính tài khoản, chọn revision hiện hành, chống đếm trùng và truy vết lượt nhập.
 22. [Theo dõi creator tự động](22-collection-automation.md) — collector Compose, lịch thu bài, bằng chứng nối tài khoản, hồ sơ person và giới hạn nguồn thật.
+23. [Bàn giao từng bài streaming](23-streaming-handoff.md) — checkpoint tăng dần, outbox độc lập, backpressure, profile bucket, số liệu và replay V2 có nhịp.
 
 ## Tài liệu nguồn trong thư mục
 

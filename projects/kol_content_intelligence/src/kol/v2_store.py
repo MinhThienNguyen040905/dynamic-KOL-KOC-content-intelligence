@@ -7,6 +7,7 @@ from psycopg.types.json import Jsonb
 
 from kol.db import connect
 from kol.multimodal import AnalysisValidationRequest, digest
+from kol.streaming_profiles import lock_content, refresh
 from kol.taxonomy import Taxonomy, taxonomy_scope
 from kol.v2_events import ContentEnvelope
 
@@ -16,6 +17,10 @@ def submit(envelope: ContentEnvelope, transport="database"):
     content = request.content
     key, job_id = content.content_key, envelope.job_id
     with connect() as conn:
+        lock_content(conn, key)
+        conn.execute(
+            "INSERT INTO v2_raw_receipts(job_id) VALUES (%s) ON CONFLICT DO NOTHING", (job_id,)
+        )
         conn.execute(
             "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))", (envelope.run_id + key,)
         )
@@ -51,18 +56,21 @@ def submit(envelope: ContentEnvelope, transport="database"):
             ),
         )
         conn.execute(
-            """INSERT INTO v2_jobs(job_id,run_id,content_key,request,policy)
-            VALUES (%s,%s,%s,%s,%s)""",
+            """INSERT INTO v2_jobs(job_id,run_id,content_key,request,policy,ingested_at,stream_mode)
+            VALUES (%s,%s,%s,%s,%s,%s,%s)""",
             (
                 job_id,
                 envelope.run_id,
                 key,
                 Jsonb(request.model_dump(mode="json")),
                 Jsonb(envelope.policy.model_dump()),
+                envelope.ingested_at,
+                envelope.mode,
             ),
         )
         if transport == "kafka":
             outbox(conn, "ai.v2.requests", job_id, {"job_id": job_id})
+        refresh(conn, key)
     return {"job_id": job_id, "state": "queued", "duplicate": False}
 
 
@@ -108,7 +116,7 @@ def claim(job_id=None, lease_seconds=3600):
         if row is None:
             return None
         conn.execute(
-            """UPDATE v2_jobs SET state='running', attempts=attempts+1,
+            """UPDATE v2_jobs SET state='running', attempts=attempts+1,started_at=COALESCE(started_at,now()),
             lease_until=now()+%s*interval '1 second',updated_at=now() WHERE job_id=%s""",
             (lease_seconds, row["job_id"]),
         )
@@ -133,6 +141,7 @@ def validate_result(body):
 def complete(job_id, body, transport="database"):
     tree, checked = validate_result(body)
     with connect() as conn:
+        lock_content(conn, checked.request.content.content_key)
         job = conn.execute("SELECT * FROM v2_jobs WHERE job_id=%s FOR UPDATE", (job_id,)).fetchone()
         if job is None:
             raise ValueError("Unknown job")
@@ -194,7 +203,7 @@ def complete(job_id, body, transport="database"):
             outbox(conn, "ai.v2.results", job_id, {"job_id": job_id, "body": body})
             return
         conn.execute(
-            "UPDATE v2_jobs SET state='completed',result=%s,served_release=%s,error=NULL,lease_until=NULL,updated_at=now() WHERE job_id=%s",
+            "UPDATE v2_jobs SET state='completed',result=%s,served_release=%s,error=NULL,lease_until=NULL,finished_at=now(),updated_at=now() WHERE job_id=%s",
             (Jsonb(body), body.get("service_release"), job_id),
         )
         # A delayed result can never displace a newly requested revision/model/taxonomy.
@@ -208,6 +217,7 @@ def complete(job_id, body, transport="database"):
                 ON CONFLICT(run_id,content_key) DO UPDATE SET job_id=excluded.job_id""",
                 (job["run_id"], job["content_key"], job_id),
             )
+        refresh(conn, job["content_key"])
 
 
 def fail(job_id, error, retryable=False):
@@ -215,8 +225,9 @@ def fail(job_id, error, retryable=False):
     with connect() as conn:
         conn.execute(
             """UPDATE v2_jobs SET state=CASE WHEN %s AND attempts<3 THEN 'queued' ELSE 'failed' END,
-            error=%s,lease_until=NULL,updated_at=now() WHERE job_id=%s AND state='running' """,
-            (retryable, Jsonb(error), job_id),
+            error=%s,lease_until=NULL,finished_at=CASE WHEN %s THEN NULL ELSE now() END,
+            updated_at=now() WHERE job_id=%s AND state='running' """,
+            (retryable, Jsonb(error), retryable, job_id),
         )
         outbox(conn, "pipeline.v2.dlq", job_id, {"job_id": job_id, "error": error})
 

@@ -4,6 +4,10 @@ Cập nhật 11/12/2026, triển khai theo yêu cầu người dùng hoàn thàn
 thiếu. Luồng V2 có topic, worker, bảng PostgreSQL, checkpoint và API riêng. V1 vẫn
 giữ nguyên giao thức; không đưa request V2 vào `kol.replay` hoặc worker `rules-v1`.
 
+**15/12/2026:** thêm [bàn giao từng bài streaming](23-streaming-handoff.md),
+`outbox-v2`, profile bucket cập nhật theo canonical, số liệu `/streaming` và
+CLI replay V2 có nhịp. Bảng bucket hiện hành bổ sung API hồ sơ/lịch sử đang có.
+
 **Refactor Docker 11/12/2026:** runtime mặc định dùng một `docker-compose.yaml`; API/AI/Ollama/worker chạy trong container. Airflow dùng CeleryExecutor, Redis, worker và triggerer. DAG ở `dags/`, Dockerfile ở `base/`, source ở `projects/kol_content_intelligence/src/kol/`. Các lệnh host bên dưới là lựa chọn phát triển. Xem [README](../README.md).
 
 **Tùy chọn 12/12/2026:** có [Served AI qua Tailscale](20-remote-ai-tailscale.md),

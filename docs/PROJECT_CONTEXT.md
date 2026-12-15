@@ -1,6 +1,80 @@
 # Ngữ cảnh và tiến độ dự án cho phiên làm việc mới
 
-**Cập nhật: 14/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+**Cập nhật: 15/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+
+### Streaming từng bài — code đã có, triển khai bị chặn bởi ổ D: đầy — 15/12/2026
+
+- Theo yêu cầu người dùng thực hiện đề xuất streaming, đã thêm bàn giao từng bài
+  từ checkpoint nguyên tử ngay khi crawler còn chạy, service `outbox-v2` độc lập,
+  backpressure theo backlog/dung lượng trống, metrics và trang `/streaming`,
+  profile contribution/bucket cập nhật trong transaction, CLI `kol.streaming_replay`
+  có nhịp và dry-run. Xem [docs 23](23-streaming-handoff.md) và tests/test_streaming.py.
+  Không sửa tool ngoài repo hoặc snapshot source của nó; không thay topic/checkpoint
+  V1/V2, model hoặc taxonomy. Một collector/download worker và một AI worker vẫn giữ.
+- Migration mới **006_streaming.sql CHƯA áp dụng live**. Migration backfill trong
+  schema test và code refresh giữ policy source hiện hành xuyên run; revision pending
+  rút số đếm cũ, late result không phục hồi revision cũ, tách cây/model, mỗi node/bài
+  một lần. Thời gian lịch sử chưa đo giữ NULL. API profile/lịch sử cũ vẫn giữ;
+  bảng bucket mới được đọc riêng ở streaming/profile và trang streaming.
+- Kiểm chứng trước lỗi dung lượng: bộ liên quan PostgreSQL **42 passed, 1 Linux
+  skipped** trên Windows; **43 passed** trên Linux, có subprocess cào giả ghi hai
+  checkpoint và xử lý bài trước khi subprocess kết thúc. Schema tạm riêng đã được
+  dọn cho các lượt thành công. Migration backfill/chạy lại, revision/attribution,
+  chống trùng/receipt và lease đều có test. Đây là crawler/AI giả lập, không chứng
+  minh feed TikTok hoặc chất lượng model thật. Harness tái sử dụng:
+  `scripts/check_streaming.py` (127.0.0.1 thay localhost trên host, schema riêng).
+- Full unit trước các chỉnh hẹp cuối: **158 passed, 22 skipped**. Sau thêm test
+  publisher lỗi và guard raw shape, bộ unit liên quan **36 passed, 17 skipped**
+  (DB tắt). Ruff lint/format và diff check đạt. DOM mock metrics/bucket/bộ lọc,
+  text nguồn không an toàn, lỗi HTTP và regression dashboard đạt; harness local
+  `.local/streaming-ui-check.cjs`. Replay dry-run 3 fixture đạt, published=0,
+  STT/OCR tắt. Không đưa fixture vào DB/topic live hoặc gọi model/STT để thử.
+- Build image ứng dụng/collector lần đầu thành công; build ứng dụng cuối bị ngắt
+  khi **ổ D: hết dung lượng**. Docker VM ghi EXT4 aborted journal, I/O error và
+  remount read-only; một lượt test DB cũ dùng localhost chậm bị mất kết nối và
+  cleanup schema thất bại. Schema còn cần kiểm tra/dọn đúng tên đã tạo:
+  `creator_checks_c854518f6a4943859ef0d83545685a76`. Không dọn schema khác tùy tiện.
+- Đã phục hồi engine tạm bằng restart Docker/WSL (Ubuntu đang stopped); prune
+  riêng build cache báo **24.93 GB**, không prune image/volume/raw/model. Dung lượng
+  này chưa trả về filesystem Windows; D: còn khoảng **20 MB**. Chuyển hai thư mục
+  tạm do lượt đọc PDF tạo (`.local/pdf-reading`, `.local/pdf-review`) sang
+  `C:/Users/nguye/AppData/Local/Temp/kol-streaming-pdf-20261215/`, không chuyển PDF
+  nguồn. Docker tiếp tục I/O lỗi; **đã dừng Docker Desktop thành công khoảng 11:13**
+  để tránh ghi tiếp khi ổ đầy. Các trạng thái healthy bên dưới là trước sự cố.
+- **Cần tiếp tục:** người dùng giải phóng ít nhất 5 GB trên D: hoặc chỉ định thư
+  mục được phép chuyển sang C:; câu hỏi đã gửi. Sau đó phục hồi Docker, kiểm tra
+  DB/data trước khi build, chạy lại DB/Linux checks, build image cuối, áp dụng 006
+  và recreate API/collector/worker/Spark + outbox-v2. Giữ volume/checkpoint; chưa
+  deploy bản cuối hoặc kiểm tra HTTP /streaming live. Không tự reset/recreate data
+  disk/volume hoặc sửa Docker/WSL configuration để vượt lỗi. Nếu I/O vẫn còn sau
+  khi có dung lượng, cần chẩn đoán storage trước khi tiếp tục.
+- Còn mở về sản phẩm: feed TikTok thật vẫn chưa thu được bài như mốc 14/12; chưa
+  benchmark throughput/latency/tài nguyên, chưa Kafka offset lag (metrics mới là
+  backlog của raw outbox + jobs), chưa kiểm chứng chất lượng AI hay thực nghiệm
+  đa phương thức. Lịch mặc định 6 giờ vẫn giữ, không đổi thành polling liên tục.
+
+### Khởi động lại hệ thống theo yêu cầu — 15/12/2026
+
+- Docker Desktop ban đầu chưa chạy; đã mở ứng dụng và chạy lại `scripts/start.ps1`
+  thành công khoảng 10:02 giờ Việt Nam, dùng Compose local hiện có. Các dịch vụ dài
+  hạn đều running, các service có healthcheck đều healthy; ba init container
+  `setup`, `models-v2`, `airflow-init` hoàn tất.
+- Dashboard `/`, API `/v2/pipeline/health` và AI `/ready` trả HTTP 200. Airflow
+  `/api/v2/monitor/health` báo metadatabase, scheduler, triggerer và dag_processor
+  healthy; collector báo available/online true, detail ready.
+- Worker/Spark V2 và collector đã bật lại, lịch nguồn/hàng đợi cũ có thể tiếp tục.
+  Không trigger thêm import/DAG hoặc gửi inference thử; chưa đối soát kết quả crawl,
+  hàng đợi hay chất lượng nhãn trong lượt khởi động này. Giữ volume/checkpoint và
+  cấu hình hiện có; không chạy pytest vì không thay code ứng dụng. Mốc dừng bên
+  dưới là lịch sử trước lần khởi động này.
+
+### Dừng hệ thống theo yêu cầu — 14/12/2026
+
+- Đã chạy `docker compose stop` thành công theo yêu cầu người dùng, sau phần
+  tự động hóa bên dưới. Kiểm tra container running theo project `kol-intelligence`
+  trả rỗng. Giữ nguyên container, volume, raw, database và checkpoint.
+- Lịch theo dõi creator đã lưu nhưng không chạy khi stack dừng. Chỉ khởi động
+  lại khi người dùng yêu cầu; trạng thái healthy/online bên dưới là trước khi dừng.
 
 ### Theo dõi nguồn và nhóm creator tự động — 14/12/2026
 

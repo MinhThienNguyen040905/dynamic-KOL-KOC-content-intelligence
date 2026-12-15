@@ -27,6 +27,11 @@ def legacy_dashboard():
     return FileResponse(Path(__file__).parent / "static" / "index.html")
 
 
+@app.get("/streaming", include_in_schema=False)
+def streaming_dashboard():
+    return FileResponse(Path(__file__).parent / "static" / "streaming.html")
+
+
 @app.get("/health")
 def health():
     with connect() as conn:
