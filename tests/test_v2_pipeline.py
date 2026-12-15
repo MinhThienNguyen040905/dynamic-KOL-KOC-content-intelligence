@@ -53,10 +53,22 @@ def backend_handler(request):
         decision = {"text": "Chăm sóc da"}
     else:
         images = body["messages"][1].get("images")
+        payload = json.loads(body["messages"][1]["content"])
+        terminal = "beauty" if payload["stage"] == "route" else "beauty.skincare"
+        source = next(
+            s for s in payload["sources"] if s["modality"] == ("image" if images else "text")
+        )
         decision = {
             "status": "classified",
-            "terminal_nodes": ["beauty.skincare"],
+            "terminal_nodes": [terminal],
             "used_modalities": ["image"] if images else ["text"],
+            "evidence": [
+                {
+                    "node": terminal,
+                    "source_id": source["source_id"],
+                    "quote": source.get("text", "A visible skincare product"),
+                }
+            ],
         }
     return httpx.Response(
         200,
@@ -229,7 +241,7 @@ def test_v2_envelope_idempotency_and_revision_identity(request_data):
     )
 
 
-def test_short_node_codes_are_decoded_to_versioned_full_paths(request_data):
+def test_stage_node_ids_are_restricted_and_decoded_to_versioned_full_paths(request_data):
     captured = []
 
     def handler(request):
@@ -237,7 +249,11 @@ def test_short_node_codes_are_decoded_to_versioned_full_paths(request_data):
             return backend_handler(request)
         body = json.loads(request.content)
         payload = json.loads(body["messages"][1]["content"])
-        code = next(row[0] for row in payload["taxonomy"] if row[1] == "Chăm sóc da")
+        code = (
+            "beauty"
+            if payload["stage"] == "route"
+            else next(row[0] for row in payload["taxonomy"] if row[1] == "Chăm sóc da")
+        )
         assert code in body["format"]["properties"]["terminal_nodes"]["items"]["enum"]
         captured.append(code)
         return httpx.Response(
@@ -252,6 +268,13 @@ def test_short_node_codes_are_decoded_to_versioned_full_paths(request_data):
                             "status": "classified",
                             "terminal_nodes": [code],
                             "used_modalities": ["text"],
+                            "evidence": [
+                                {
+                                    "node": code,
+                                    "source_id": "t0",
+                                    "quote": payload["sources"][0]["text"],
+                                }
+                            ],
                         }
                     )
                 },
@@ -262,7 +285,7 @@ def test_short_node_codes_are_decoded_to_versioned_full_paths(request_data):
     result = client.post("/v2/analyze", json=request_data)
     assert result.status_code == 200, result.text
     assert result.json()["analysis"]["topic_paths"] == [["beauty", "beauty.skincare"]]
-    assert captured[0].startswith("n")
+    assert captured == ["beauty", "beauty.skincare"]
 
 
 def test_pipeline_stt_ocr_failures_keep_original_request_and_separate_status(

@@ -28,6 +28,11 @@ nhận URL ảnh cùng origin ở endpoint này. Có `thumbnail_url` trong evide
 không đổi dữ liệu gốc/profile/input_version. Thumbnail vẫn được giữ theo chính
 sách retention video hiện hành.
 
+Cửa sổ phân tích phân biệt **Kết quả hiện hành** và **Lượt cũ** (mặc định thu gọn).
+Kết quả có citations cho mở phần bằng chứng; quote nguyên văn và mô tả ảnh do model
+đề xuất được ghi khác nhau. Các lượt lỗi/nhãn cũ vẫn truy cập được để so sánh, không
+được gắn thành kết quả hiện hành chỉ vì chúng hoàn tất trước đó.
+
 ## Ý nghĩa số liệu
 
 `GET /v2/pipeline/dashboard/status` là snapshot read-only cho Tổng quan:

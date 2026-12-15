@@ -177,6 +177,37 @@ def test_same_revision_model_history_is_separate_and_selected_once_per_content(a
 
 
 @db_test
+def test_evidence_review_replaces_old_labels_in_current_profile_and_keeps_history(account):
+    import copy
+
+    first = event(account)
+    previous = finish(first, "before-evidence-guard")
+    second = event(account, run=1, observed="2026-12-02T00:00:00Z")
+    v2_store.submit(second)
+    reviewed = copy.deepcopy(previous)
+    reviewed["request"] = second.request.model_dump(mode="json")
+    reviewed["result"]["analysis"].update(
+        model_version="after-evidence-guard",
+        status="needs_review",
+        topic_paths=[],
+        input_version=prepare(second.request).input_version,
+    )
+    v2_store.complete(second.job_id, reviewed)
+    key = profiles.account_key("synthetic", account[0])
+    current = profiles.profile(key)
+    assert current["total_contents"] == 1
+    assert current["partitions"][0]["statuses"] == {"needs_review": 1}
+    assert current["partitions"][0]["nodes"] == {}
+    assert (
+        profiles.profile(key, model_version="before-evidence-guard")["partitions"][0]["nodes"][
+            "beauty"
+        ]
+        == 1
+    )
+    assert len(profiles.content_detail(key, second.request.content.content_key)["history"]) == 2
+
+
+@db_test
 def test_old_observation_arriving_in_later_run_does_not_win_and_platforms_do_not_merge(account):
     newer = event(account, observed="2026-12-03T00:00:00Z")
     finish(newer, "newer")

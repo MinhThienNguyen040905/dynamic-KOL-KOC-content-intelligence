@@ -143,6 +143,7 @@ def infer_content(backend, request):
                     "status": r.analysis.status,
                     "topic_paths": r.analysis.topic_paths,
                     "used_modalities": r.analysis.used_modalities,
+                    "processing_details": r.processing_details,
                 }
                 for r in results
             ],

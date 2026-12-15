@@ -31,7 +31,7 @@ const dom=new JSDOM(html,{url:'http://localhost:8000',runScripts:'dangerously',p
     if(url.endsWith('/taxonomies'))return Response.json([{version:'draft-0.2',document:taxonomy}]);
     if(url.endsWith('/runs'))return Response.json([{run_id:'fixture-only',contents:10}]);
     if(url.includes('/people?')||url.includes('/creators?'))return Response.json([{creator_key:'p1-fixture',source:'tiktok',creator_id:'Creator thử nghiệm',total_contents:10,completed:8,failed:1,running:1,run_count:3,last_observed_at:'2026-12-15T09:00:00Z'}]);
-    if(url.includes('/contents/fixture-post'))return Response.json({content:{request:{content:{title:'Bài thử nhiều chủ đề',source:'tiktok',creator_id:'native-id',source_revision:'r1',published_at:'2026-12-15T09:00:00Z'}}},history:[{state:'completed',attempts:1,updated_at:'2026-12-15T09:00:00Z',result:{result:{analysis:topicAnalysis}}}]});
+    if(url.includes('/contents/fixture-post'))return Response.json({content:{desired_job_id:'current',request:{content:{title:'Bài thử nhiều chủ đề',source:'tiktok',creator_id:'native-id',source_revision:'r1',published_at:'2026-12-15T09:00:00Z'}}},history:[{job_id:'older',state:'completed',attempts:1,updated_at:'2026-12-14T09:00:00Z',result:{result:{analysis:{...topicAnalysis,topic_paths:[['beauty']]}}}},{job_id:'current',state:'completed',attempts:1,updated_at:'2026-12-15T09:00:00Z',result:{result:{analysis:topicAnalysis}}}]});
     if(url.includes('/profile')){if(!releaseProfile)await new Promise(resolve=>{releaseProfile=resolve;});return Response.json(profile);}
     if(url.includes('/jobs'))return Response.json([{job_id:'old-error',content_key:'post-1',state:'failed',attempts:1,error:{http_status:502},updated_at:'2026-12-14T09:00:00Z'}]);
     throw Error('Unexpected URL '+url);
@@ -59,7 +59,7 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   const cover=original.querySelector('img');assert(cover);assert.equal(cover.loading,'lazy');cover.click();assert.equal(sourceClicks.length,2);assert.equal($('detailDialog').open,false);
   cover.dispatchEvent(new w.Event('error'));assert.equal(original.querySelector('img'),null);assert.match(original.textContent,/Chưa có ảnh/);
   assert.equal($('contents').querySelectorAll('.paths span').length,3);$('contents').querySelector('.paths button').click();await waitFor(()=>$('detailBody').querySelector('.history-item'));
-  assert.equal($('detailBody').querySelectorAll('.history-item .paths .pill').length,4);$('detailDialog').close();
+  assert.equal($('detailBody').querySelectorAll('div.history-item .paths .pill').length,4);assert.equal($('detailBody').querySelector('details.history-item').open,false);assert.match($('detailBody').querySelector('div.history-item').textContent,/Kết quả hiện hành/);$('detailDialog').close();
   $('contents').querySelector('.detail-post').click();await waitFor(()=>$('detailBody').querySelector('.history-item'));assert($('detailDialog').open);$('detailDialog').close();
   profile.evidence[0].url='javascript:alert(1)';profile.evidence[0].thumbnail_url='https://untrusted.example/image.jpg';await w.view();assert.equal($('contents').querySelector('.post-link'),null);assert.equal($('contents').querySelector('img'),null);
   profile.evidence[0].url='https://www.tiktok.com/@fixture/video/123';profile.evidence[0].thumbnail_url=previewUrl;await w.view();

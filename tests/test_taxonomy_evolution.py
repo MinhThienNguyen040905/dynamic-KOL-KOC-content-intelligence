@@ -71,10 +71,24 @@ def make_client(tmp_path, *, approve=True, invalid_quote=False, fail_proposal=Fa
             decision = {"approve": approve, "reason": "Đã kiểm tra ví dụ và các nhánh hiện có."}
         else:
             extended = any(n[1] == "Chủ đề thử nghiệm mới" for n in payload["taxonomy"])
+            routing = payload.get("stage") == "route"
             decision = {
-                "status": "classified" if extended else "out_of_taxonomy",
-                "terminal_nodes": ["technology.experimental_topic"] if extended else [],
+                "status": "classified" if routing or extended else "out_of_taxonomy",
+                "terminal_nodes": ["technology"]
+                if routing
+                else ["technology.experimental_topic"]
+                if extended
+                else [],
                 "used_modalities": ["text"],
+                "evidence": [
+                    {
+                        "node": "technology" if routing else "technology.experimental_topic",
+                        "source_id": "t0",
+                        "quote": payload["sources"][0]["text"],
+                    }
+                ]
+                if routing or extended
+                else [],
             }
         return httpx.Response(
             200,
@@ -108,7 +122,7 @@ def test_automatic_activation_next_inference_client_history_restart_and_rollback
     assert tree["version"] == active and tree["status"] == "experimental_auto"
     assert tree["classification_policy"]["approval"] == "pending"
     assert tree["evolution"]["proposer"].startswith("ollama/llama3.2:3b@")
-    assert len(calls) == 5  # Three classifications + proposal + review, no retry.
+    assert len(calls) == 8  # Three route/refine pairs + proposal + review, no retry.
     # External client obtains the exact version, without changing its packaged default.
     result = analyze(client, content(3))
     assert result.analysis.topic_paths == [["technology", "technology.experimental_topic"]]
@@ -159,7 +173,7 @@ def test_rejection_and_expansion_errors_keep_original_result_no_retry(tmp_path, 
     assert store.load().version == "draft-0.2"
     before = len(calls)
     assert send(client, content(2))["evolution"]["status"] == "already_attempted"
-    assert len(calls) == before + 1
+    assert len(calls) == before + 2
     assert "secret provider message" not in json.dumps(store.status())
 
 
@@ -180,7 +194,7 @@ def test_replays_revisions_duplicate_text_and_single_creator_do_not_inflate_supp
     for i in range(5, 8):
         send(client, content(i, creator="creator-0"))
     assert store.load().version == "draft-0.2"
-    assert len(calls) == 11  # Only classification, never proposal.
+    assert len(calls) == 22  # Only route/refine pairs, never proposal.
 
 
 def test_synthetic_evidence_is_never_eligible(tmp_path):
@@ -189,7 +203,7 @@ def test_synthetic_evidence_is_never_eligible(tmp_path):
         item = content(i)
         item.content.data_origin = "synthetic"
         send(client, item)
-    assert store.status()["pending_contents"] == 0 and len(calls) == 3
+    assert store.status()["pending_contents"] == 0 and len(calls) == 6
 
 
 def test_add_only_guards_and_stale_activation(tmp_path):

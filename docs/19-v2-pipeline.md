@@ -45,7 +45,10 @@ cây tự mở rộng vẫn experimental, chưa có phê duyệt của giảng v
 
 `completed` là trạng thái job; kết quả `needs_review` vẫn có thể hoàn tất nhưng không
 có đường dẫn chủ đề. Trạng thái này không tự đổi khi chờ hoặc làm mới dashboard.
-Prompt `ollama-topics-content-v3` dùng text và ảnh đã cung cấp, cho dừng ở node cha
+Từ 15/12/2026, prompt `ollama-topics-content-v4` thêm route/refine và citations
+nguồn; proposal thiếu bằng chứng/chọn quá rộng chuyển review. Xem
+[phân loại có bằng chứng](27-grounded-topic-classification.md).
+Prompt dùng text và ảnh đã cung cấp, cho dừng ở node cha
 khi chỉ rõ chủ đề rộng; trạng thái draft của cây không phải lý do để từ chối phân loại.
 Schema sinh JSON được làm phẳng; validator vẫn bắt buộc paths hợp lệ, có nhãn khi
 classified và paths rỗng khi từ chối. Không ép mọi bài phải có nhãn.

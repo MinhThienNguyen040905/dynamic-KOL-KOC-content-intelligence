@@ -2,6 +2,72 @@
 
 **Cập nhật: 15/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
 
+### Hiện hành: phân loại hai bước có bằng chứng, đã chạy lại 7 bài — 15/12/2026
+
+- Người dùng yêu cầu sửa việc model gán quá nhiều nhánh không liên quan, chấp nhận
+  nhãn cha/review khi chưa đủ bằng chứng. `ollama_service` dùng prompt
+  **ollama-topics-content-v4**, policy **hierarchical-source-evidence-v2**: route
+  16 nhóm cấp 1, refine chỉ trong subtree đã chọn, tối đa 2 model calls/chunk.
+  Node ID có nghĩa thay mã nX; ModelDecision thêm citations node/source_id/quote.
+- `kol.topic_evidence`: kiểm tra source/modality có trong input, quote text/OCR/
+  transcript là span có thật sau NFC/whitespace; visual là mô tả model đề xuất,
+  không tuyên bố đã kiểm chứng ngữ nghĩa. Thiếu/sai citation, dùng cùng quote cho
+  nhiều terminal độc lập hoặc route >3 nhóm => needs_review, không paths. Giữ
+  node cha hợp lệ, chuẩn hóa ancestor/trùng, unknown/root/out-of-subtree/modality
+  sai vẫn bị chặn. Ngưỡng 3 là guardrail chưa hiệu chỉnh/giảng viên chưa duyệt.
+- `done=true,done_reason=length` từ đúng model được xử lý riêng như abstention do
+  hết output budget, **không parse JSON dở dang để lấy nhãn**. Lưu raw fragment/
+  metrics/decision_origin=output_budget_guard và guard_issue. Timeout, model sai,
+  JSON sai với stop, done=false/reason khác vẫn là lỗi kỹ thuật. V2 thêm việc này
+  sau khi rollout policy V1 phát hiện một job laptop HTTP502 do output đúng 512
+  tokens. Giữ job lỗi đó trong lịch sử, không sửa thành thành công giả.
+- Evidence/guard/stage/metrics/source manifest ở processing_details; chunk fusion
+  giữ audit từng chunk. Hash model/release đổi theo prompt/schema/policy. Không
+  sửa taxonomy mirrors/runtime approval, raw/media/transcript/source timestamps/
+  checksum/revision/input_version; vẫn chỉ phân loại topic, không keyframes.
+- Native dashboard hiện mở **Kết quả hiện hành**, các **Lượt cũ** mặc định thu gọn;
+  mở citations riêng, phân biệt quote nguồn và mô tả ảnh do model đề xuất. Không
+  xóa nhãn/job cũ hoặc dùng chúng như kết quả hiện hành. Đã xem bài Siri thật:
+  chỉ một path **technology → technology.ai → technology.ai.assistants**, evidence
+  OCR “iOS 27.3 chính thức / Siri AI hỗ trợ tiếng Việt”; trước đó có 12 paths.
+- Pilot read-only hai request lưu sẵn, không gọi STT/OCR/crawl hoặc ghi DB result:
+  Siri còn 1 path; bài màn hình quá nhiều nhóm => review. Artifact pilot
+  `data/experiments/grounded-classifier-pilot-20261215-931e6d66aea24ea99488f64542a45345.json`
+  là **policy V1**, không coi là kết quả final V2. Helper `.local/grounded_classifier_pilot.py`
+  gọi model local nên không tự chạy lại chỉ để đọc kết quả.
+- Đã triển khai AI/API và chạy lại đúng **7 bài của hai run đã có** qua worker →
+  Kafka → Spark → canonical. Release final
+  `06acd9daabfc931cafcf482f1092ddf04a2b8c48bc334c15f918b08d2dd0921b`;
+  plan `.local/grounded-release2-plan.json`, helper queue/monitor release2 trong
+  `.local/`. Thay đúng 1 job queued của rollout V1 bằng trạng thái superseded trước
+  resume worker, giữ raw/policy/history; không xóa job/checkpoint/volume. Final 7
+  desired jobs đều completed, cùng service_release/policy V2: **3 classified,
+  4 needs_review**, 0 pending/failed hiện hành, 7 content gốc (không tăng số bài).
+  Ba nhãn hiện hành: Siri/AI assistant, smartphone cha, iOS phone; review không
+  mang nhãn và không giữ các node sai cũ trong profile hiện hành.
+- Worker đã resume, mọi service dài hạn running, healthcheck healthy. HTTP HTML
+  khớp bytes source. Model vẫn qwen3-vl:2b-instruct/llama3.2:3b hiện có, không tải
+  model/train hoặc dùng annotation API ngoài. STT vẫn không cấu hình, không có
+  transcript mới được bịa. Retention delete/3 ngày và lịch watch không đổi.
+- Standard Compose build lần cập nhật budget bị timeout khi PyPI tải dependency
+  (không đổi pyproject/dependencies). Đã reuse image runtime đầy đủ trước đó,
+  `.local/Dockerfile.evidence-budget` copy source vào /app/projects và installed
+  package, tag rollback `kol-intelligence:before-evidence-budget-20261215` giữ
+  image policy V1. Recreate AI/API bằng image source mới; không sửa cài đặt hệ
+  thống hoặc bỏ dependency. Build chuẩn có thể chạy lại khi mạng ổn. Không reset DB.
+- Kiểm chứng final: full **200 passed,39 DB skipped**; classifier/taxonomy/pipeline
+  targeted **56 passed**; DB regression **23 passed,1 Linux skipped**, sau thêm
+  review-replaces-old-labels thì riêng creator suite **13 passed** trong schema
+  tạm. Ba DOM checks đạt; Ruff/format/diff đạt. Native Chrome xác nhận current một
+  path, quote hiển thị và history cũ đóng. Artifact final:
+  `data/experiments/grounded-classifier-release2-20261215.json`. Artifact
+  `grounded-classifier-rollout-20261215.json` gồm cả intermediate failed/superseded,
+  không dùng số lỗi lịch sử đó thay số lỗi hiện hành.
+- Xem [docs 27](27-grounded-topic-classification.md). Quote đúng nguồn không chứng
+  minh semantic entailment; visual vẫn có thể đoán sai, review rate tăng. Bảy bài
+  này chưa là dataset ground truth hoặc benchmark F1; cần nhãn người duyệt và
+  đánh giá coverage/false positives trước khi kết luận chất lượng chung.
+
 ### Danh sách bài có ảnh và mở trực tiếp link gốc — 15/12/2026
 
 - Người dùng muốn ảnh trong danh sách và bấm bài mở link bài gốc. Đã sửa cả bảng
