@@ -59,6 +59,9 @@ def creators(search="", limit=100, offset=0):
             SELECT k.source,k.creator_id,count(*) AS total_contents,
                 count(*) FILTER(WHERE k.state='completed') AS completed,
                 count(*) FILTER(WHERE k.state='failed') AS failed,
+                count(*) FILTER(WHERE k.state='queued') AS queued,
+                count(*) FILTER(WHERE k.state='running') AS running,
+                count(*) FILTER(WHERE k.state='awaiting_sink') AS awaiting_sink,
                 min(k.published_at) AS first_published_at,max(k.published_at) AS last_published_at,
                 max(k.observed_at) AS last_observed_at,m.run_count
             FROM canonical k JOIN memberships m USING(source,creator_id)

@@ -7,6 +7,7 @@ from psycopg.types.json import Jsonb
 
 from kol.db import connect
 from kol.multimodal import AnalysisValidationRequest, digest
+from kol.post_preview import thumbnail_url
 from kol.streaming_profiles import lock_content, refresh
 from kol.taxonomy import Taxonomy, taxonomy_scope
 from kol.v2_events import ContentEnvelope
@@ -347,6 +348,7 @@ def summarize(rows, taxonomy_version=None, model_version=None, node_id=None):
                 "run_ids": row.get("run_ids", [row["run_id"]] if row.get("run_id") else []),
                 "source": source.get("source"),
                 "source_revision": source.get("source_revision"),
+                "thumbnail_url": thumbnail_url(source, row.get("desired_job_id")),
             }
         )
     for group in groups.values():

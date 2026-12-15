@@ -223,6 +223,10 @@ def people(search="", limit=100, offset=0):
                 "account_count": len(members),
                 "total_contents": sum(accounts[k]["total_contents"] for k in members),
                 "completed": sum(accounts[k]["completed"] for k in members),
+                "failed": sum(accounts[k].get("failed", 0) for k in members),
+                "queued": sum(accounts[k].get("queued", 0) for k in members),
+                "running": sum(accounts[k].get("running", 0) for k in members),
+                "awaiting_sink": sum(accounts[k].get("awaiting_sink", 0) for k in members),
                 "last_observed_at": max(accounts[k]["last_observed_at"] for k in members),
                 "run_count": len(set().union(*(memberships.get(k, set()) for k in members))),
                 "identity_status": "automatic_association"

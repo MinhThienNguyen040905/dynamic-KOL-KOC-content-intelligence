@@ -29,6 +29,10 @@ docker compose ps -a
 | Airflow UI | http://localhost:8080 |
 | Theo dõi streaming | http://localhost:8000/streaming |
 
+Dashboard gồm **Tổng quan**, **Creator theo dõi** và **Vận hành**: tiến độ toàn hệ
+thống hiển thị ngay đầu trang; chi tiết job, lịch nguồn và nhập Drive nằm trong
+Vận hành. Xem [bố cục và ý nghĩa số liệu](docs/26-dashboard-workspaces.md).
+
 Airflow dùng tài khoản `admin`; mật khẩu khởi tạo lấy từ `AIRFLOW_ADMIN_PASSWORD` trong `.env`, mặc định local là `airflow_local_dev`. Volume auth giữ mật khẩu sau lần đầu.
 
 `setup`, `models-v2`, `airflow-init` là container khởi tạo: **Exited (0)** sau khi hoàn tất là bình thường. Các container dài hạn còn lại phải chạy; dịch vụ có healthcheck phải healthy.

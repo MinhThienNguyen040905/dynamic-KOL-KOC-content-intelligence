@@ -1,0 +1,75 @@
+# Dashboard: tổng quan, creator và vận hành
+
+Dashboard `/` chia thành ba mục, đổi bằng sidebar hoặc hash URL:
+
+| Mục | Nội dung |
+| --- | --- |
+| `#overview` | Hoạt động hiện tại, bài hoàn tất/đang phân tích/đang chờ, kết quả gần đây, dữ liệu cần kiểm tra, lượt thu thập tiếp theo |
+| `#creators` | Danh sách creator và tiến độ; chọn thẻ để tới hồ sơ, biểu đồ, cây chủ đề và bài gốc |
+| `#operations` | Lịch nguồn, tạm dừng/tiếp tục, chi tiết thu thập, nhập Drive, lịch sử job và phân loại lại theo phiên |
+
+Phiên nhập, bộ lọc phạm vi và phiên bản model/taxonomy nằm trong các mục mở rộng.
+Chi tiết media/lỗi nguồn của từng lượt thu cũng mặc định thu gọn. Bài có nhiều
+chủ đề hiển thị ba nhãn đầu, nút `+N chủ đề` mở chi tiết đầy đủ; không sửa nhãn.
+Trang streaming `/streaming`, API và prototype V1 vẫn truy cập từ Vận hành.
+Bookmark cũ `#topics`, `#source`, `#processing` được chuyển tới mục chứa nội dung.
+
+Danh sách bài trong hồ sơ và hoạt động gần đây có ảnh đại diện. Bấm vùng ảnh/
+tiêu đề mở **link bài gốc trong tab mới**; nút **Phân tích** và nút thêm chủ đề mở
+chi tiết nội bộ. Ưu tiên thumbnail có sẵn của video, nếu là bài ảnh thì lấy ảnh
+attachment đầu theo position. Không tạo keyframe hoặc đếm ảnh thành bài riêng.
+Ảnh thiếu/lỗi dùng khung “Chưa có ảnh”, link gốc vẫn dùng bình thường.
+
+Ảnh đi qua `/v2/pipeline/jobs/{job_id}/thumbnail?sha256=...`, chỉ chọn image ready
+trong request/result đã lưu của job, dùng root guard, checksum và bộ giải mã ảnh
+có giới hạn. Trả JPEG với nosniff/cache private 5 phút; không nhận URI tùy ý,
+không phục vụ nguyên file raw/SVG, không gọi CDN/Drive/model để lấy ảnh. UI chỉ
+nhận URL ảnh cùng origin ở endpoint này. Có `thumbnail_url` trong evidence/recent;
+không đổi dữ liệu gốc/profile/input_version. Thumbnail vẫn được giữ theo chính
+sách retention video hiện hành.
+
+## Ý nghĩa số liệu
+
+`GET /v2/pipeline/dashboard/status` là snapshot read-only cho Tổng quan:
+
+- `current`: dùng cùng CTE canonical của creator profile, chọn quan sát/revision
+  và desired job hiện hành xuyên run, đếm một content gốc một lần. Failed cũ đã
+  được thay bằng kết quả mới không tăng cảnh báo lỗi hiện hành.
+- `processing`: toàn bộ job chưa kết thúc, gom theo content_key, ưu tiên running,
+  rồi awaiting_sink, rồi queued. Hai job cho cùng bài không biến thành hai bài
+  đang xử lý. Đây là trạng thái hàng đợi, không phải đo CPU hoặc chất lượng model.
+- `recent`: tối đa sáu bài hiện hành, ưu tiên trạng thái đang xử lý rồi cập nhật
+  mới nhất. Không phải toàn bộ lịch sử job.
+- `watches`: số nguồn bật và lịch kế tiếp. Trạng thái collector, lỗi/quarantine
+  của lượt thu gần nhất vẫn lấy từ automation API. Bản ghi quarantine không được
+  cộng thành bài đã phân loại; chưa khẳng định số bản ghi đó là số bài gốc duy nhất.
+
+Tổng quan không đổi khi đổi creator/bộ lọc hồ sơ. Số liệu ở hồ sơ creator vẫn áp
+dụng phạm vi đã chọn, tách model/taxonomy như trước. Lịch sử trong Vận hành giữ cả
+job lỗi cũ; vì vậy tổng số lượt ở đó có thể lớn hơn số bài và số lỗi ở Tổng quan.
+Hoàn tất xử lý không đồng nghĩa nhãn đúng, STT đủ hoặc đã được người duyệt xác nhận.
+
+Snapshot/lịch nguồn tải độc lập với hồ sơ để truy vấn hồ sơ chậm không chặn tiến
+độ chung. Tự cập nhật mỗi 15 giây khi tab hiển thị và không mở dialog; nếu request
+snapshot lỗi, giao diện báo chưa đọc được tiến độ, đánh dấu dữ liệu cũ thay vì báo
+đang rảnh. Sidebar trên màn hình nhỏ đóng/mở với aria-expanded và inert.
+
+## Code và kiểm chứng
+
+- UI: `projects/kol_content_intelligence/src/kol/static/v2.html`.
+- Snapshot: `kol.dashboard_status`, route trong `kol.v2_api`.
+- Creator cards: `creator_profiles.creators` và `identity_links.people` bổ sung
+  queued/running/awaiting_sink/failed; không thay quy tắc canonical hoặc liên kết danh tính.
+- Không migration, không sửa taxonomy/model, không tạo crawl/reprocess khi mở trang.
+
+```powershell
+npm install --prefix .local/dashboard-checks jsdom
+node scripts/check_dashboard.cjs
+python scripts/check_streaming.py tests/test_dashboard_status.py tests/test_creator_profiles.py tests/test_automation.py
+```
+
+DOM check mock toàn bộ HTTP, gồm điều hướng ba mục, global/creator độc lập,
+profile chậm, lỗi cũ, safe text, mất kết nối/phục hồi, lỗi nguồn, chi tiết đa nhãn,
+dialog và menu mobile. Kiểm tra DB chạy trong schema tạm, không dùng fixture live.
+Nhập Drive/đăng ký/tạm dừng nguồn/phân loại lại được regression bằng mock; kiểm tra
+trên trình duyệt thật chỉ thực hiện thao tác đọc, không gọi crawl/model để thử UI.

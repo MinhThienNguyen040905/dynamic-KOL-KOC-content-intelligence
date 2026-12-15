@@ -15,6 +15,13 @@ from kol.v2_events import ContentEnvelope, ProcessingPolicy
 router = APIRouter(prefix="/v2/pipeline", tags=["V2 application"])
 
 
+@router.get("/dashboard/status")
+def dashboard_status():
+    from kol.dashboard_status import snapshot
+
+    return snapshot()
+
+
 @router.get("/storage/status")
 def storage_status():
     from kol.media_archive import status
@@ -101,6 +108,15 @@ def job(job_id: str):
     if result is None:
         raise HTTPException(404, "Job not found")
     return result
+
+
+@router.get("/jobs/{job_id}/thumbnail")
+def post_thumbnail(
+    job_id: str, sha256: str | None = Query(default=None, pattern=r"^[a-f0-9]{64}$")
+):
+    from kol.post_preview import thumbnail_response
+
+    return thumbnail_response(job_id, sha256)
 
 
 @router.get("/runs")

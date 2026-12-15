@@ -2,6 +2,71 @@
 
 **Cập nhật: 15/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
 
+### Danh sách bài có ảnh và mở trực tiếp link gốc — 15/12/2026
+
+- Người dùng muốn ảnh trong danh sách và bấm bài mở link bài gốc. Đã sửa cả bảng
+  Nội dung nguồn và Tiến độ gần đây: vùng ảnh/tiêu đề là link HTTP(S), mở tab mới
+  với noopener/noreferrer. Nút **Phân tích** tách riêng để mở chi tiết nội bộ; nút
+  +N chủ đề vẫn mở đầy đủ nhãn. Thiếu link không tạo link giả; ảnh lỗi có placeholder.
+- `kol.post_preview` chọn thumbnail ready local của video, hoặc ảnh attachment
+  đầu theo position; không sinh keyframe, không cào/tải CDN/Drive, không gọi AI.
+  `v2_store.summarize` evidence và dashboard snapshot recent bổ sung thumbnail_url.
+  GET `/v2/pipeline/jobs/{job_id}/thumbnail?sha256=...` chỉ đọc asset của job, xác
+  minh root/checksum/giới hạn ảnh, decode thành JPEG, nosniff/cache private 5 phút.
+  Không cho truyền đường dẫn tùy ý, không expose URI raw hoặc phục vụ SVG nguyên bản.
+  Không đổi input_version/profile/source metadata/retention hay số bài.
+- Đã build/recreate chỉ API. HTTP HTML khớp source; **7/7 ảnh của 7 bài** trả JPEG
+  hợp lệ, recent có 6 thumbnail. Native Chrome đã xem ảnh thật ở Tổng quan và bảng
+  bài, AX xác nhận link trỏ đúng TikTok và nút phân tích riêng. Không mở video/
+  trigger crawl/reprocess/model/STT để kiểm tra. Service dài hạn running, các
+  healthcheck healthy; không migration/schema/taxonomy/model changes.
+- Kiểm chứng: **30 unit/media/pipeline passed** (13 test preview trong đó),
+  **35 PostgreSQL checks passed** ở schema tạm (dashboard/creator/automation),
+  ba DOM checks đạt, gồm thumbnail lazy/fallback, link gốc an toàn, click không mở
+  dialog phân tích, nút phân tích và đa nhãn giữ nguyên. Ruff/format/diff đạt.
+  Artifact `data/experiments/post-preview-runtime-20261215.json`; helper
+  `.local/post_preview_runtime_evidence.py`. Xem thêm [docs 26](26-dashboard-workspaces.md).
+
+### Dashboard chia ba mục, tiến độ chung độc lập với hồ sơ — 15/12/2026
+
+- Theo yêu cầu người dùng làm dashboard dễ theo dõi, `static/v2.html` chuyển từ
+  một trang dài sang **Tổng quan / Creator theo dõi / Vận hành**, sidebar/hash URL,
+  hỗ trợ back/forward và bookmark #topics/#source/#processing cũ. Tổng quan có
+  hoạt động hiện tại, số bài hoàn tất/phân tích/chờ, bài gần đây, cảnh báo riêng,
+  lịch thu tiếp theo. Creator có card tiến độ, chọn để cuộn tới hồ sơ, giữ charts/
+  tree/bộ lọc/bài gốc. Vận hành chứa lịch nguồn/pause/resume/Drive/jobs/reprocess.
+- Phiên nhập/model/taxonomy và chi tiết lượt thu mặc định thu gọn. Bảng bài hiển
+  thị ba topic đầu + nút mở toàn bộ trong chi tiết, không sửa output/nhãn. Creator
+  trong hồ sơ dùng tên hiển thị thay native ID dài; truy vết gốc vẫn trong chi tiết.
+- `kol.dashboard_status.snapshot`, GET `/v2/pipeline/dashboard/status` read-only:
+  current dùng cùng CANONICAL của creator_profiles, một content xuyên run một lần,
+  không báo lỗi cũ đã được kết quả mới thay thế. Processing gom nonterminal jobs
+  theo content_key, ưu tiên running/awaiting_sink/queued; recent tối đa 6 bài hiện
+  hành. Bổ sung counts queued/running/awaiting_sink cho account cards và tổng hợp
+  ở identity_links.people, không đổi quy tắc canonical/liên kết/profile/version.
+- Snapshot/lịch nguồn tải độc lập hồ sơ, tự cập nhật 15 giây; profile chậm không
+  chặn tiến độ chung. Mất kết nối snapshot hiển thị chưa đọc được/dữ liệu cũ, không
+  giả thành idle/0. Metadata quarantine của lượt gần nhất cảnh báo riêng, không
+  cộng thành bài đã phân loại hoặc lỗi job hiện hành. Không suy model quality từ
+  completed/classified; nhắc nhãn cần duyệt vẫn được giữ.
+- Đã build/recreate **chỉ API** bằng image mới, không migration hoặc đổi model,
+  taxonomy, lịch collector, retention, checkpoint/volume. HTTP `/` khớp đúng bytes
+  source. Native Chrome đã kiểm tra ba mục, card cuộn tới hồ sơ và tổng quan hiển
+  thị thật. Runtime lúc kiểm tra **7 bài gốc/7 completed/0 failed hiện hành, 0 job
+  active**, vẫn có 2 job lỗi cũ trong lịch sử. 3 bản ghi quarantine ở lượt thu gần
+  nhất vẫn riêng. Không kích crawl/inference/STT/POST live để kiểm tra UI.
+- Kiểm chứng DB schema tạm: **34 passed** (dashboard/creator/automation); phần chạy
+  không DB **20 passed,14 skipped**. DOM mới `node scripts/check_dashboard.cjs`
+  đạt, gồm 3-page routing/global-vs-profile/slow profile/recovered errors/safe text/
+  stale+recovery/source errors/details đa nhãn/dialog/menu mobile. Hai DOM regression
+  local automation/TikTok trước đây cũng đạt, các mutation chỉ dùng mock.
+  Ruff/format/diff đạt; các service running, service có healthcheck healthy.
+- Xem [docs 26](26-dashboard-workspaces.md), artifact
+  `data/experiments/dashboard-workspaces-runtime-20261215.json`, helper evidence
+  `.local/dashboard_workspace_evidence.py`. Browser connector host không sẵn sàng;
+  kiểm tra trực quan dùng computer-use/sky native Chrome. Responsive menu được
+  kiểm tra bằng DOM mock; không tuyên bố đã đo mọi kích thước màn hình thực.
+
 ### Hiện hành: xóa video sau 3 ngày, kể cả phân loại thất bại — 15/12/2026
 
 - Người dùng thay chính sách lưu kho: chấp nhận xóa cả video chưa phân loại được,
