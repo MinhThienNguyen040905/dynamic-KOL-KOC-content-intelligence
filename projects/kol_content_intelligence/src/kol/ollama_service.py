@@ -158,7 +158,7 @@ class OllamaBackend:
                 "policy": "text-only-v1",
                 "image_input": self.settings.image_input,
                 "image_policy": "exif-rgb-jpeg90-1024-v1",
-                "decision_policy": "coded-nodes-flat-schema-validated-status-v3",
+                "decision_policy": "coded-nodes-flat-schema-path-set-v4",
                 "prompt_version": PROMPT_VERSION,
             }
         )
@@ -307,6 +307,16 @@ class OllamaBackend:
                     if not path:
                         raise ValueError("Technical root is not a label")
                     paths.append(path)
+                # A child already includes its ancestors. Canonicalize the generated
+                # path set without adding labels or relaxing the external validator.
+                unique_paths = set(map(tuple, paths))
+                paths = [
+                    list(path)
+                    for path in sorted(unique_paths)
+                    if not any(
+                        path != other and other[: len(path)] == path for other in unique_paths
+                    )
+                ]
                 if self.model_digest(client) != model_digest:
                     raise ValueError("Model tag changed during inference")
                 analysis = TopicAnalysis(
@@ -324,6 +334,10 @@ class OllamaBackend:
                     omitted_modalities=omitted,
                     taxonomy_status=tree.document["status"],
                     input_policy="text-image-v1" if self.settings.image_input else "text-only-v1",
+                    processing_details={
+                        "policy": "terminal-path-set-v1",
+                        "raw_terminal_nodes": decision.terminal_nodes,
+                    },
                 )
         except httpx.TimeoutException as exc:
             raise HTTPException(504, "Ollama request timed out") from exc

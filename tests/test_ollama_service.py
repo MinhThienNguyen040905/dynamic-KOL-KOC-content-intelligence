@@ -107,8 +107,6 @@ def test_http_client_to_service_to_ollama_validates_input_and_provenance(request
         {"terminal_nodes": ["unknown"]},
         {"terminal_nodes": ["content"]},
         {"terminal_nodes": []},
-        {"terminal_nodes": ["beauty", "beauty"]},
-        {"terminal_nodes": ["beauty", "beauty.skincare"]},
         {"used_modalities": ["transcript"]},
         {"used_modalities": ["image"]},
         {"used_modalities": []},
@@ -120,6 +118,23 @@ def test_invalid_model_result_is_operational_error_not_a_label(request_data, cha
     decision.update(change)
     client = client_for(backend_handler(decision))
     assert client.post("/v2/analyze", json=request_data).status_code == 502
+
+
+def test_generated_duplicate_ancestor_paths_are_canonicalized_and_raw_nodes_preserved(request_data):
+    nodes = ["beauty", "beauty.skincare", "beauty.skincare", "beauty.haircare"]
+    response = client_for(
+        backend_handler(
+            {"status": "classified", "terminal_nodes": nodes, "used_modalities": ["text"]}
+        )
+    ).post("/v2/analyze", json=request_data)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["analysis"]["topic_paths"] == [
+        ["beauty", "beauty.haircare"],
+        ["beauty", "beauty.skincare"],
+    ]
+    assert body["processing_details"]["raw_terminal_nodes"] == nodes
+    assert body["processing_details"]["policy"] == "terminal-path-set-v1"
 
 
 def test_empty_features_abstain_without_calling_ollama(request_data):

@@ -2,6 +2,101 @@
 
 **Cập nhật: 15/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
 
+### Đã sửa nguồn TikTok, có một bài thật qua pipeline/profile — 15/12/2026
+
+- Người dùng yêu cầu sửa nguồn đang partial/0 bài. Probe giới hạn cho thấy trang
+  profile/video HTTP client trả challenge, public embed có 10 ID nhưng thiếu ngày
+  đăng; player API trả 429. Browser thông thường đọc được JSON chi tiết có createTime
+  và tác giả. Đã thêm `kol.tiktok_source`, wrapper `kol.crawler_runtime`, collector
+  dùng wrapper này; không sửa tool ngoài hoặc snapshot, không nâng dependency,
+  giải challenge, lấy cookie trình duyệt cá nhân hoặc đổi cấu hình hệ thống.
+  Xem [docs 24](24-tiktok-public-source.md). Người dùng đã hỏi cách xuất cookie;
+  sau khi browser đọc thành công đã báo hiện chưa cần cung cấp cookie.
+- TikTok lấy tối đa 10 video trong cửa sổ embed công khai, chưa pagination toàn
+  lịch sử. Metadata kiểm tra đúng author/video, chỉ dùng ngày nguồn; thiếu giữ null
+  để quarantine, không suy từ ID. Video dùng session/UA/Referer của browser vừa
+  đọc metadata, cookie chỉ ở bộ nhớ; stream bytes giới hạn, CDN allowlist,
+  checksum sau tải đủ. Resume refresh URI nếu cùng revision, giữ raw cũ.
+- Hai lượt smoke một bài, cùng source video `7719273080622763272`, giữ cấu hình
+  watch **6 giờ/10 bài**, lịch tiếp theo vẫn 16:01 ngày 15/12 (UTC+7). Lượt đầu
+  `e6efcb793e074328a04828565be27358` có metadata/thumbnail nhưng video HTTP 403.
+  Sau sửa session tải, task **133a301161dc445ebd4a178b4fa4aedc completed**, accepted=1,
+  quarantined=0, video **25.926.257 byte** + thumbnail **67.648 byte**, cả hai ready
+  và checksum local khớp. Không cào thêm nhiều content để kiểm tra.
+- Phát hiện thêm AI 502: output model chứa cả ancestor và descendant, validator
+  báo `Ancestor-only paths are redundant`. Adapter chuẩn hóa tập path trước
+  validator, giữ `raw_terminal_nodes` trong processing_details; decision policy
+  đổi sang `coded-nodes-flat-schema-path-set-v4`, đổi model_version hash, prompt
+  vẫn v3. Không thêm node/ép nhãn, validator ngoài vẫn chặn root/node lạ/path sai,
+  trạng thái/modality sai; migration 001–006 và taxonomy mirrors giữ nguyên.
+- Reprocess riêng bài trong run `auto-133a301161dc445ebd4a178b4fa4aedc`, job
+  **1a1834597a06a6de402bd5e2599ed40b5709b27e105cc6bfde150092f14631e2 completed**,
+  analysis classified. Luồng Kafka → Spark → worker/Ollama → Kafka → Spark →
+  PostgreSQL → profile đã có bài thật. Person/account profile xác nhận **1 bài**,
+  processing completed, mỗi node tối đa 1; giữ hai job lỗi cũ trong lịch sử.
+- **Giới hạn AI còn rõ:** STT chưa cấu hình (503/stt_not_configured), không có
+  transcript; bài dùng image/OCR/text. Model trả nhiều nhánh khá rộng (cả beauty
+  và technology), chưa được người duyệt xác nhận; không coi đây là nhãn đúng,
+  ground truth/F1 hoặc đã hiểu toàn bộ video. Sửa path-set chỉ bảo toàn hợp node
+  và hợp lệ cấu trúc, không xác nhận ngữ nghĩa.
+- Dashboard phân biệt collector online/chờ lịch/đang cào/backpressure; hiện giờ
+  chạy kế tiếp, cập nhật lượt gần nhất, số video đọc được/media và lỗi nguồn an
+  toàn. Đã build/recreate API + AI; collector dùng source read-only mới. HTTP root
+  khớp bytes HTML source, service dài hạn running, healthcheck healthy. Không đổi
+  port/model/Kafka topic/checkpoint/volume hoặc credential; D: còn ~17,59 GiB.
+- Kiểm chứng: full main **172 passed, 23 DB skipped**; sau thêm 2 regression resume,
+  **40 test TikTok/Ollama passed** (16 TikTok, 24 Ollama). DB liên quan **43 passed,
+  1 Linux skipped** trong schema tạm riêng; Ruff/format/diff và DOM regression đạt.
+  DOM riêng `.local/dashboard-checks/tiktok-watch-smoke.cjs` kiểm tra HTTP429,
+  nguồn online khác thành công, giờ lượt kế và số video. Artifact:
+  `data/experiments/tiktok-public-source-runtime-20261215.json`; tiện ích live
+  `.local/tiktok_live_check.py` (không tự chạy lại; tạo task thật giới hạn 1 bài).
+  Override local `.local/docker-compose.collector-image.yaml` bỏ build cho lượt
+  test collector ephemeral; Compose mặc định vẫn giữ nguyên.
+
+### Đã dọn dung lượng, phục hồi Docker và triển khai streaming — 15/12/2026
+
+- Người dùng yêu cầu dọn ổ D: để tiếp tục công việc. Dọn pnpm store bằng lệnh
+  prune của các bản pnpm đã có (10.33.0/11.18.0), không xóa node_modules/source
+  của dự án khác; tạo được khoảng 2,6 GiB trống. Docker khởi động được, TRIM data
+  disk thành công; sau khi dừng Docker/WSL, DiskPart compact lần hai thu hồi thêm
+  **20.799.553.536 byte (~19,37 GiB)**. File data VHDX giảm từ ~45,8 xuống ~26,4
+  GiB ở thời điểm compact; D: trống **~22,03 GiB** trước build. Lần compact trước
+  TRIM không thu hồi chỗ. Quyền Administrator được người dùng xác nhận qua UAC.
+  Không format/xóa VHDX, volume, model, raw, database hay checkpoint; không đổi
+  cấu hình lưu trữ Docker/WSL. Log/result nằm dưới
+  `C:/Users/nguye/AppData/Local/Temp/kol-docker-cleanup-after-trim-20261215/`.
+- Docker/PostgreSQL đã hoạt động lại; trước và sau triển khai DB live vẫn có
+  **0 v2_contents, 0 v2_jobs, 1 v2_watches**. Đã dọn đúng schema test cũ
+  `creator_checks_c854518f6a4943859ef0d83545685a76` bị bỏ lại trong sự cố; không
+  xóa schema/DB người dùng. Schema test của các lượt mới được dọn tự động.
+- Đã build image ứng dụng cuối; kiểm SHA-256 migration 006 trong image khớp source
+  `b6bbe8dc02872c773cf0bce8808ec0354fba387eaa92d31cdba97f6e8735cd11`.
+  Dừng collector/worker/Spark trước migration. **006_streaming.sql ĐÃ ÁP DỤNG LIVE**,
+  tracking 001–006. Từ đây giữ nguyên migration 006 như 001–005. Đã recreate
+  API/collector/worker-v2/spark-v2 và thêm outbox-v2 bằng image/config mới; giữ
+  model service, volumes và checkpoint. Collector vẫn dùng source mount read-only.
+- Các service dài hạn running, service có healthcheck healthy. Dashboard `/`,
+  `/streaming`, streaming metrics/profile, AI `/ready` trả HTTP 200; HTML cả hai
+  trang khớp bytes source. Collector available/online true, detail ready; Airflow
+  metadatabase/scheduler/triggerer/dag_processor healthy. Spark khởi động hai query,
+  log kiểm tra không thấy ERROR/Exception; outbox không báo lỗi. Backlog live=0,
+  bucket rỗng đúng dữ liệu hiện có, không thêm fixture hoặc gọi model/STT để thử.
+- Kiểm chứng lại sau phục hồi: **159 unit passed, 23 DB skipped**; bộ PostgreSQL
+  liên quan Windows **43 passed, 1 Linux skipped**, Linux **44 passed**, đều trong
+  schema tạm riêng, gồm kiểm tra subprocess cào giả và model giả khi crawler còn
+  chạy. Ruff, Compose config, diff check, DOM streaming và regression dashboard
+  đạt. Đây không phải bằng chứng thu TikTok thật hoặc chất lượng model.
+- Artifact local: `data/experiments/storage-streaming-runtime-20261215.json`
+  ghi HTTP, hashes, migration/counts, container và dung lượng. **Sau build và
+  triển khai D: còn ~17,62 GiB trống**; Docker build cache mới ~2,156 GB. Không
+  prune image/volume để lấy thêm chỗ. Sự cố đầy ổ và trạng thái chưa deploy ở mục
+  bên dưới là lịch sử đã được xử lý, không phải blocker hiện tại.
+- Còn lại: sửa khả năng đọc feed TikTok/session hợp lệ để có bài thật; demo
+  cuốn chiếu trên nguồn thật, benchmark tải/tài nguyên/latency và đánh giá nhãn.
+  Không suy hoàn thành end-to-end thật từ healthcheck/test giả lập. Lịch theo dõi
+  cũ vẫn giữ; không trigger thêm import/DAG hoặc bulk crawl trong lượt triển khai.
+
 ### Streaming từng bài — code đã có, triển khai bị chặn bởi ổ D: đầy — 15/12/2026
 
 - Theo yêu cầu người dùng thực hiện đề xuất streaming, đã thêm bàn giao từng bài

@@ -4,6 +4,10 @@ Cập nhật 14/12/2026 theo yêu cầu người dùng: nhập link tài khoản
 thu bài, tìm tài khoản liên quan từ hồ sơ công khai và cập nhật profile chủ đề.
 Đây là chức năng đã lập trình; khả năng thu dữ liệu thực tế phụ thuộc nền tảng.
 
+**15/12/2026:** đã sửa nguồn TikTok bằng trang nhúng công khai + browser metadata
+và session tải media, kiểm chứng một bài thật qua pipeline/profile. Các mốc lỗi
+feed ngày 14/12 ở cuối tài liệu là lịch sử. Xem [adapter TikTok và giới hạn](24-tiktok-public-source.md).
+
 **15/12/2026:** collector đã có bàn giao từng bài từ checkpoint nguyên tử trong
 khi crawler còn chạy, service outbox độc lập và backpressure; không đợi hết lượt
 mới bắt đầu AI. Xem [luồng streaming, số liệu và replay V2](23-streaming-handoff.md).

@@ -38,7 +38,10 @@ def run_command(argv, task, log, timeout):
         )
         started, heartbeat = time.monotonic(), 0
         checkpoint = None
-        if "se363_crawler" in argv and "crawl" in argv:
+        if (
+            any(name in argv for name in ("se363_crawler", "kol.crawler_runtime"))
+            and "crawl" in argv
+        ):
             folder = Path(argv[argv.index("--output-root") + 1]) / ("auto-" + task["task_id"])
             checkpoint = CheckpointPump(task, folder)
         paused_at = None
@@ -283,7 +286,7 @@ def crawler_arguments(task, root, resume=False):
     argv = [
         sys.executable,
         "-m",
-        "se363_crawler",
+        "kol.crawler_runtime",
         "crawl",
         watch["url"],
         "--storage",
@@ -390,6 +393,30 @@ def process(task, runner=run_command):
                 "run_id": "auto-" + task["task_id"],
                 "collection_exit_code": code,
             }
+            access = folder / "source-access.json"
+            if manifest_path.is_file():
+                final_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                report["media_status_counts"] = {
+                    k: int(v)
+                    for k, v in final_manifest.get("media_status_counts", {}).items()
+                    if k in ("ready", "pending", "unavailable", "failed")
+                }
+            if access.is_file():
+                details = json.loads(access.read_text(encoding="utf-8"))
+                report["source_access"] = {
+                    k: details[k]
+                    for k in (
+                        "provider",
+                        "window_limit",
+                        "discovered",
+                        "metadata_ready",
+                        "coverage",
+                        "issue_code",
+                    )
+                    if k in details
+                }
+            if code and not report.get("source_access", {}).get("issue_code"):
+                report["issue_code"] = "collection_timeout" if code == 124 else "collection_partial"
             automation.finish(
                 task, "completed" if code == 0 and not report["quarantined"] else "partial", report
             )

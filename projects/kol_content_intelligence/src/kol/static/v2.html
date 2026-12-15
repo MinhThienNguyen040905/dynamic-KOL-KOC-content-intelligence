@@ -253,14 +253,22 @@ const observer=new IntersectionObserver(entries=>{for(const e of entries)if(e.is
 async function loadAutomation(){
   try{
     const [status,watches]=await Promise.all([api('/automation/status'),api('/automation/watches')]);
-    const c=status.collector;$('collectorStatus').textContent=c.online&&c.available?'Collector sẵn sàng · Tự chạy theo lịch khi hệ thống bật.':c.online?'Collector chưa có mã crawler hoặc dependency; xem hướng dẫn cấu hình.':'Collector chưa kết nối. Nguồn theo dõi vẫn được lưu.';
+    const c=status.collector;$('collectorStatus').textContent=c.online&&c.available?(c.detail?.startsWith('backpressure')?'Collector đang chờ giảm hàng đợi hoặc giải phóng dung lượng.':c.detail==='running'?'Collector đang thu thập. Xem kết quả từng nguồn bên dưới.':'Collector online · Chờ nguồn đến lịch; online không có nghĩa đã thu được bài.') :c.online?'Collector chưa có mã crawler hoặc dependency; xem hướng dẫn cấu hình.':'Collector chưa kết nối. Nguồn theo dõi vẫn được lưu.';
     $('watchRows').replaceChildren();
     for(const watch of watches){
       const row=el('tr'),source=el('td'),link=sourceLink(watch.url,watch.url);source.append(link||el('span',watch.url));source.style.maxWidth='340px';source.style.overflowWrap='anywhere';
       const schedule=el('td');schedule.append(el('div','Mỗi '+watch.interval_hours+' giờ · Tối đa '+watch.content_limit+' bài'),el('div',watch.root_watch_id?'Nguồn liên quan được phát hiện tự động':'Nguồn bạn đăng ký','date'));
+      if(watch.enabled&&watch.next_run_at)schedule.append(el('div','Lượt tiếp theo: '+new Date(watch.next_run_at).toLocaleString('vi-VN'),'date'));
       const progress=el('td');progress.append(pill(watch.enabled?(watch.last_state||'queued'):'paused'));if(watch.last_report)progress.append(el('div',(watch.last_report.accepted||0)+' bài đã chuyển vào pipeline · '+(watch.last_report.quarantined||0)+' bài thiếu metadata','date'));
       if(watch.last_report?.profile)progress.append(el('div',watch.last_report.profile.status==='observed'?'Đã đọc hồ sơ · '+(watch.last_report.profile.related_watches||0)+' nguồn liên quan mới':'Chưa có dữ liệu hồ sơ để liên kết đa nền tảng','date'));
-      if(watch.last_report?.collection_exit_code)progress.append(el('div',watch.last_report.collection_exit_code===124?'Lượt cào đã đạt giới hạn thời gian':'Thu thập chưa hoàn tất; dữ liệu hợp lệ đã được giữ','date'));
+      const access=watch.last_report?.source_access;
+      if(access)progress.append(el('div','Đã tìm '+access.discovered+' video công khai gần đây · Đọc được chi tiết '+access.metadata_ready+' video','date'));
+      const media=watch.last_report?.media_status_counts;if(media)progress.append(el('div','Media: '+(media.ready||0)+' sẵn sàng · '+(media.failed||0)+' lỗi · '+(media.unavailable||0)+' không khả dụng','date'));
+      const issues={source_access_required:'TikTok chưa cho đọc nội dung. Cần kiểm tra quyền truy cập hoặc phiên đăng nhập hợp lệ.',source_rate_limited:'TikTok đang giới hạn lượt truy cập (HTTP 429); không thử lại dồn.',source_private:'Tài khoản riêng tư; collector không có quyền đọc.',source_identity_mismatch:'Thông tin tác giả không khớp nguồn theo dõi; đã dừng nhập.',source_feed_unavailable:'Chưa đọc được danh sách video công khai.',source_video_unavailable:'Video không khả dụng hoặc chưa trả metadata.',source_parse_error:'Cấu trúc dữ liệu TikTok đã thay đổi; chưa đọc được.',source_network_error:'Không kết nối được nguồn TikTok.',collection_timeout:'Lượt cào đã đạt giới hạn thời gian.',collection_partial:'Lượt cào chưa hoàn tất; xem số bài đã nhập và trạng thái media.'};
+      const issue=access?.issue_code||watch.last_report?.issue_code;
+      if(issue)progress.append(el('div',issues[issue]||'Nguồn chưa trả đủ dữ liệu để hoàn tất lượt thu.','date'));
+      else if(watch.last_report?.collection_exit_code)progress.append(el('div',(watch.last_report.accepted||0)===0?'Lượt trước chưa thu được bài; hệ thống đang chờ lịch tiếp theo.':'Một số bước thu thập chưa hoàn tất; dữ liệu hợp lệ đã được giữ.','date'));
+      if(watch.last_updated_at)progress.append(el('div','Cập nhật lượt thu: '+new Date(watch.last_updated_at).toLocaleString('vi-VN'),'date'));
       if(watch.last_error)progress.append(el('div',watch.last_error.error_type||'Lỗi thu thập','date'));
       const action=el('td'),button=el('button',watch.enabled?'Tạm dừng':'Tiếp tục','btn');button.onclick=async()=>{button.disabled=true;try{await api('/automation/watches/'+encodeURIComponent(watch.watch_id),{enabled:!watch.enabled},'PATCH');await loadAutomation();}catch(e){notice(e.message,true);}finally{button.disabled=false;}};action.append(button);row.append(source,schedule,progress,action);$('watchRows').append(row);
     }
