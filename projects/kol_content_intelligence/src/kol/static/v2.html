@@ -324,7 +324,7 @@ async function loadAutomation(){
     for(const watch of watches){
       const row=el('tr'),source=el('td'),link=sourceLink(watch.url,watch.url);if(link){link.textContent=new URL(watch.url).pathname.replace(/\/$/,'')||new URL(watch.url).hostname;link.title=watch.url;}source.append(link||el('span',watch.url));source.style.maxWidth='280px';source.style.overflowWrap='anywhere';
       const schedule=el('td');schedule.append(el('div','Mỗi '+watch.interval_hours+' giờ · Tối đa '+watch.content_limit+' bài'),el('div',watch.root_watch_id?'Nguồn liên quan được phát hiện tự động':'Nguồn bạn đăng ký','date'));
-      if(watch.enabled&&watch.next_run_at)schedule.append(el('div','Lượt tiếp theo: '+dateTime(watch.next_run_at),'date'));
+      if(watch.enabled&&watch.next_run_at)schedule.append(el('div','Airflow · Đến hạn: '+dateTime(watch.next_run_at),'date'));
       const progress=el('td');progress.append(pill(watch.enabled?(watch.last_state||'queued'):'paused'));if(watch.last_report)progress.append(el('div',(watch.last_report.accepted||0)+' bài đã chuyển vào pipeline · '+(watch.last_report.quarantined||0)+' bài thiếu metadata','date'));
       const audit=el('details',undefined,'watch-audit'),detail=el('div');audit.append(el('summary','Chi tiết lượt thu thập'),detail);
       if(watch.last_report?.profile)detail.append(el('div',watch.last_report.profile.status==='observed'?'Đã đọc hồ sơ · '+(watch.last_report.profile.related_watches||0)+' nguồn liên quan mới':'Chưa có dữ liệu hồ sơ để liên kết đa nền tảng','date'));
@@ -405,6 +405,7 @@ function renderOverview(){
   const sourceProblems=(automationData?.watches||[]).filter(w=>w.enabled&&(w.last_error||w.last_report?.source_access?.issue_code||w.last_report?.issue_code||w.last_state==='failed'));
   if(sourceProblems.length)attentionItem(fmt(sourceProblems.length)+' nguồn chưa thu thập thành công','Xem lỗi nguồn và lịch thu thập tiếp theo trong Vận hành.','warning');
   if(collector&&(!collector.online||!collector.available))attentionItem('Chưa sẵn sàng thu thập','Nguồn vẫn được lưu. Kiểm tra kết nối hoặc cấu hình trong Vận hành.','warning');
+  if(automationData?.status.scheduler&&!automationData.status.scheduler.online)attentionItem('Airflow chưa cập nhật lịch','Chưa ghi nhận kiểm tra lịch trong 3 phút gần đây. Kiểm tra DAG kol_collection_schedule trong Airflow.','warning');
   if(!automationData)attentionItem('Chưa đọc được lịch nguồn','Tiến độ phân tích vẫn hiển thị theo dữ liệu xử lý đã tải.');
   if(!issues)attentionItem('Chưa có vấn đề cần xử lý','Các nhãn tự động vẫn cần được duyệt trước khi dùng làm nhãn chuẩn.');
   $('attentionLead').textContent=issues===1&&attention.textContent.startsWith('Chưa có vấn đề')?'Không có lỗi hiện hành được ghi nhận.':'Thông tin cần kiểm tra, tách riêng với tiến độ phân tích.';

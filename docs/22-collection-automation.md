@@ -1,5 +1,10 @@
 # Theo dõi creator và cập nhật hồ sơ tự động
 
+**16/12/2026:** lịch nguồn đã chuyển sang Airflow. DAG kiểm tra nguồn đến hạn và
+khởi tạo workflow theo dõi cào/kết quả; collector chỉ nhận task đã giao. Chu kỳ
+nguồn và next_run_at đã lưu được giữ nguyên. Resume task cancelled tạo lượt mới
+thay vì sửa trạng thái terminal cũ. Xem [điều phối Airflow](28-airflow-collection-scheduling.md).
+
 Cập nhật 14/12/2026 theo yêu cầu người dùng: nhập link tài khoản một lần, định kỳ
 thu bài, tìm tài khoản liên quan từ hồ sơ công khai và cập nhật profile chủ đề.
 Đây là chức năng đã lập trình; khả năng thu dữ liệu thực tế phụ thuộc nền tảng.
@@ -44,7 +49,7 @@ Nguồn mới vẫn dùng lịch đã đăng ký sau lượt partial/failed, kh�
 ## Luồng và trạng thái
 
 ```text
-Link → subscription PostgreSQL → collector đến hạn
+Link → subscription PostgreSQL → Airflow dispatch khi đến hạn → collector
   → snapshot hồ sơ công khai + đối chiếu danh tính
   → tool crawl local (raw/media trong data/raw/collections)
   → validator/quarantine + transactional V2 outbox

@@ -10,7 +10,7 @@ const html = fs.readFileSync('projects/kol_content_intelligence/src/kol/static/v
 const taxonomy = JSON.parse(fs.readFileSync('data/taxonomies/kol-topics-draft-v0.2.json', 'utf8'));
 const errors = [], calls = [], scrollEvents=[], sourceClicks=[];
 const previewUrl='/v2/pipeline/jobs/'+'a'.repeat(64)+'/thumbnail?sha256='+'b'.repeat(64);
-let releaseProfile, overviewFailure=false, sourceFailure=false, mobile=false;
+let releaseProfile, overviewFailure=false, sourceFailure=false, mobile=false, schedulerOnline=true;
 let snapshot={checked_at:'2026-12-15T09:00:00Z',current:{total:30,completed:22,failed:0,needs_review:0},processing:{running:2,queued:4},watches:{enabled:1,next_run_at:'2026-12-15T15:00:00Z'},recent:[{title:'<img src=x onerror=alert(1)>',source:'tiktok',state:'running',updated_at:'2026-12-15T09:00:00Z'}]};
 snapshot.recent[0].url='https://www.tiktok.com/@fixture/video/123';snapshot.recent[0].thumbnail_url=previewUrl;
 const profile={creator:{creator_id:'Creator thử nghiệm',source:'tiktok'},total_contents:10,processing_states:{completed:8,running:1,failed:1},coverage:{total_contents:10,with_analysis:8},partitions:[],evidence:[],run_ids:['fixture-only']};
@@ -25,7 +25,7 @@ const dom=new JSDOM(html,{url:'http://localhost:8000',runScripts:'dangerously',p
   w.fetch=async(url,options)=>{
     assert(!options?.method,'This check must not submit mutations');calls.push(url);
     if(url.endsWith('/dashboard/status')){if(overviewFailure)throw Error('Simulated unavailable snapshot');return Response.json(snapshot);}
-    if(url.endsWith('/automation/status'))return Response.json({collector:{online:true,available:true,detail:'ready'}});
+    if(url.endsWith('/automation/status'))return Response.json({collector:{online:true,available:true,detail:'ready'},scheduler:{owner:'airflow',online:schedulerOnline}});
     if(url.endsWith('/automation/watches'))return Response.json([{watch_id:'fixture',url:'https://www.tiktok.com/@fixture',enabled:true,interval_hours:6,content_limit:10,last_state:sourceFailure?'failed':'completed',next_run_at:'2026-12-15T15:00:00Z',last_report:{accepted:sourceFailure?0:10,quarantined:0,source_access:{discovered:10,metadata_ready:10,issue_code:sourceFailure?'source_rate_limited':null}}}]);
     if(url.endsWith('/health'))return Response.json({status:'ok'});
     if(url.endsWith('/taxonomies'))return Response.json([{version:'draft-0.2',document:taxonomy}]);
@@ -69,6 +69,8 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   overviewFailure=true;await w.loadOverview();assert.equal($('activityHero').dataset.stale,'true');assert.match($('activityTitle').textContent,/Chưa đọc được/);await w.loadAutomation();assert.match($('activityTitle').textContent,/Chưa đọc được/);
   overviewFailure=false;snapshot={...snapshot,processing:{awaiting_sink:1},current:{...snapshot.current,failed:1}};await w.loadOverview();assert.match($('activityTitle').textContent,/Đang lưu/);assert.match($('attentionItems').textContent,/1 bài đang có lỗi/);
   sourceFailure=true;await w.loadAutomation();assert.match($('attentionItems').textContent,/1 nguồn chưa thu thập thành công/);assert.match($('watchRows').textContent,/HTTP 429/);
+  schedulerOnline=false;await w.loadAutomation();assert.match($('attentionItems').textContent,/Airflow chưa cập nhật lịch/);
+  schedulerOnline=true;await w.loadAutomation();assert.equal($('attentionItems').textContent.includes('Airflow chưa cập nhật lịch'),false);
   mobile=true;w.closeSidebar();assert($('sidebar').inert);$('menu').click();assert.equal($('menu').getAttribute('aria-expanded'),'true');clickView('creators');assert.equal($('menu').getAttribute('aria-expanded'),'false');assert($('sidebar').inert);
   assert.equal(errors.length,0,errors.join('\n'));assert(calls.some(c=>c.endsWith('/dashboard/status')));
   dom.window.close();console.log('PASS: navigation, global/creator progress, safe previews and source links, image fallback, separate analysis, multi-label details, stale recovery, source errors, dialogs, mobile menu.');

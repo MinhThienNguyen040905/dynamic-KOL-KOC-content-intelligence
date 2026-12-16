@@ -2,6 +2,7 @@ import copy
 import hashlib
 import json
 import os
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 import pytest
@@ -143,6 +144,7 @@ def clean_automation():
     yield
     with connect() as conn:
         conn.execute("""TRUNCATE v2_collection_items,v2_collection_tasks,v2_watches,
+        v2_collection_dispatches,
         v2_identity_edges,v2_identity_audit,v2_profile_history,v2_account_profiles,
         v2_collector_status,v2_current,v2_jobs,v2_contents,v2_outbox,v2_imports CASCADE""")
 
@@ -165,8 +167,9 @@ def test_schedule_idempotency_pause_resume_lease_and_fenced_results(clean_automa
     assert not automation.heartbeat(task)
     assert automation.finish(task, "cancelled")
     automation.toggle(first["watch_id"], True)
+    assert automation.schedule() == 1
     resumed = automation.claim()
-    assert resumed["task_id"] == task["task_id"]
+    assert resumed["task_id"] != task["task_id"]
     assert resumed["claim_token"] != task["claim_token"]
     assert not automation.finish(task, "completed")
     with connect() as conn:
@@ -175,6 +178,97 @@ def test_schedule_idempotency_pause_resume_lease_and_fenced_results(clean_automa
     assert recovered["claim_token"] != resumed["claim_token"]
     assert not automation.heartbeat(resumed)
     assert automation.finish(recovered, "completed", {"accepted": 1})
+
+
+@db_test
+def test_airflow_dispatch_retry_keeps_batch_and_does_not_advance_schedule(clean_automation):
+    first = watch()
+    client = TestClient(app)
+    path = "/v2/pipeline/automation/dispatch"
+    response = client.post(path, json={"dispatch_id": "scheduled__one"})
+    assert response.status_code == 200
+    ids = response.json()["task_ids"]
+    assert len(ids) == 1
+    due = automation.watches()[0]["next_run_at"]
+    assert due > first["next_run_at"]
+    task = automation.claim()
+    assert automation.finish(task, "completed")
+    # Even if the next collection is now due, a retry must return the original batch.
+    with connect() as conn:
+        conn.execute("UPDATE v2_watches SET next_run_at=now()-interval '1 second'")
+    assert client.post(path, json={"dispatch_id": "scheduled__one"}).json()["task_ids"] == ids
+    assert len(automation.tasks()) == 1
+    assert len(automation.schedule("scheduled__two")) == 1
+    assert automation.scheduler_status()["online"]
+    assert client.post(path, json={"dispatch_id": ""}).status_code == 422
+    automation.toggle(first["watch_id"], False)
+    assert automation.schedule("scheduled__paused") == []
+
+
+@db_test
+def test_dispatch_adopts_active_tasks_and_exhausted_lease_is_failed(clean_automation):
+    watch()
+    automation.schedule()
+    active = automation.tasks()[0]["task_id"]
+    assert automation.schedule("cutover") == [active]
+    assert automation.schedule("next") == []
+    with connect() as conn:
+        conn.execute(
+            """UPDATE v2_collection_tasks SET state='running',attempts=3,
+        lease_until=now()-interval '1 second' WHERE task_id=%s""",
+            (active,),
+        )
+    automation.schedule("lease-check")
+    assert automation.task_progress(active)["state"] == "failed"
+
+
+@db_test
+def test_parallel_airflow_dispatches_create_one_active_task(clean_automation):
+    watch()
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        batches = list(pool.map(automation.schedule, ["parallel-a", "parallel-b"]))
+    assert sorted(map(len, batches)) == [0, 1]
+    assert len(automation.tasks()) == 1
+    task_id = automation.tasks()[0]["task_id"]
+    automation.toggle(automation.watches()[0]["watch_id"], False)
+    assert automation.task_progress(task_id)["state"] == "cancelled"
+    with connect() as conn:
+        conn.execute("UPDATE v2_collection_dispatches SET created_at=now()-interval '4 minutes'")
+    assert not automation.scheduler_status()["online"]
+
+
+@db_test
+def test_workflow_waits_for_raw_normalization_and_canonical_result(clean_automation, tmp_path):
+    from test_creator_profiles import event, finish
+
+    watch()
+    automation.schedule("workflow")
+    task = automation.claim()
+    assert not automation.task_progress(task["task_id"])["complete"]
+    e = event(("workflow-fixture", ["one", "two"]), source="tiktok")
+    raw = tmp_path / "content.jsonl"
+    raw.write_text(json.dumps(e.request.content.model_dump(mode="json")) + "\n", encoding="utf-8")
+    collector_agent.publish_records(task, raw)
+    automation.finish(task, "completed")
+    p = automation.task_progress(task["task_id"])
+    assert p["processing"]["pending"] == 1 and not p["complete"]
+    with connect() as conn:
+        envelope = ContentEnvelope.model_validate(
+            conn.execute("SELECT body FROM v2_outbox").fetchone()["body"]
+        )
+    finish(envelope)
+    p = automation.task_progress(task["task_id"])
+    assert p["complete"] and p["processing"]["completed"] == 1
+    with connect() as conn:
+        conn.execute("UPDATE v2_jobs SET state='failed'")
+    p = automation.task_progress(task["task_id"])
+    assert not p["complete"] and p["processing"]["failed"] == 1
+    client = TestClient(app)
+    assert client.get("/v2/pipeline/automation/tasks/missing/progress").status_code == 404
+    assert (
+        client.get("/v2/pipeline/automation/tasks/" + task["task_id"] + "/progress").status_code
+        == 200
+    )
 
 
 @db_test

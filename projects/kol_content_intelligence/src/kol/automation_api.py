@@ -3,7 +3,7 @@
 from datetime import datetime
 
 from fastapi import APIRouter, HTTPException, Query
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from kol import automation, identity_links
 from kol.db import connect
@@ -16,10 +16,16 @@ class WatchState(BaseModel):
     enabled: bool
 
 
+class DispatchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    dispatch_id: str = Field(min_length=1, max_length=300)
+
+
 @router.get("/automation/status")
 def status():
     return {
         "collector": automation.collector_status(),
+        "scheduler": automation.scheduler_status(),
         "identity_policy": identity_links.POLICY,
         "identity_approval": "automatic_association",
         "max_related_watches_per_seed": 3,
@@ -47,6 +53,19 @@ def toggle(watch_id: str, state: WatchState):
 @router.get("/automation/tasks")
 def tasks(limit: int = Query(default=50, ge=1, le=200)):
     return automation.tasks(limit)
+
+
+@router.post("/automation/dispatch")
+def dispatch(body: DispatchRequest):
+    return {"task_ids": automation.schedule(body.dispatch_id)}
+
+
+@router.get("/automation/tasks/{task_id}/progress")
+def progress(task_id: str):
+    result = automation.task_progress(task_id)
+    if result is None:
+        raise HTTPException(404, "Collection task not found")
+    return result
 
 
 @router.get("/identity/history")

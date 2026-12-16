@@ -68,21 +68,27 @@ def toggle(watch_id, enabled):
             ELSE next_run_at END WHERE watch_id=%s RETURNING *""",
             (enabled, enabled, watch_id),
         ).fetchone()
-        if row and enabled:
+        if row and not enabled:
             conn.execute(
-                """UPDATE v2_collection_tasks SET state='queued',attempts=0,claim_token=NULL,
-                lease_until=NULL,updated_at=now()
-                WHERE task_id=(SELECT task_id FROM v2_collection_tasks WHERE watch_id=%s
-                ORDER BY created_at DESC LIMIT 1) AND state='cancelled'""",
+                """UPDATE v2_collection_tasks SET state='cancelled',updated_at=now()
+                WHERE watch_id=%s AND state='queued'""",
                 (watch_id,),
             )
+        # Terminal tasks stay immutable; resuming schedules a new collection/workflow.
         return row
 
 
-def schedule():
+def schedule(dispatch_id=None):
     with connect() as conn:
         # One scheduler transaction globally; the partial unique index also prevents overlap.
         conn.execute("SELECT pg_advisory_xact_lock(363006)")
+        if dispatch_id is not None:
+            previous = conn.execute(
+                "SELECT task_ids FROM v2_collection_dispatches WHERE dispatch_id=%s",
+                (dispatch_id,),
+            ).fetchone()
+            if previous:
+                return previous["task_ids"]
         conn.execute(
             """UPDATE v2_collection_tasks SET state='failed',
             error='{"error_type":"LeaseExhausted"}'::jsonb,updated_at=now()
@@ -94,16 +100,82 @@ def schedule():
                 AND t.state IN ('queued','running'))
             ORDER BY next_run_at LIMIT 20 FOR UPDATE"""
         ).fetchall()
+        task_ids = []
+        if dispatch_id is not None:
+            # Adopt active tasks from before the Airflow cutover or interrupted delivery.
+            task_ids = [
+                row["task_id"]
+                for row in conn.execute(
+                    """SELECT task_id FROM v2_collection_tasks t
+                WHERE state IN ('queued','running') AND NOT EXISTS (
+                    SELECT 1 FROM v2_collection_dispatches d WHERE d.task_ids ? t.task_id)
+                ORDER BY created_at,task_id LIMIT 20"""
+                ).fetchall()
+            ]
         for watch in due:
+            task_id = uuid.uuid4().hex
             conn.execute(
                 "INSERT INTO v2_collection_tasks(task_id,watch_id) VALUES (%s,%s)",
-                (uuid.uuid4().hex, watch["watch_id"]),
+                (task_id, watch["watch_id"]),
             )
+            task_ids.append(task_id)
             conn.execute(
                 "UPDATE v2_watches SET next_run_at=now()+interval_hours*interval '1 hour' WHERE watch_id=%s",
                 (watch["watch_id"],),
             )
-    return len(due)
+        if dispatch_id is not None:
+            conn.execute(
+                "INSERT INTO v2_collection_dispatches(dispatch_id,task_ids) VALUES (%s,%s)",
+                (dispatch_id, Jsonb(task_ids)),
+            )
+    return task_ids if dispatch_id is not None else len(due)
+
+
+def scheduler_status():
+    with connect() as conn:
+        latest = conn.execute(
+            """SELECT created_at AS heartbeat,created_at>now()-interval '3 minutes' AS online
+            FROM v2_collection_dispatches ORDER BY created_at DESC LIMIT 1"""
+        ).fetchone()
+    return {
+        "owner": "airflow",
+        "dag_id": "kol_collection_schedule",
+        **(latest or {"heartbeat": None, "online": False}),
+    }
+
+
+def task_progress(task_id):
+    """Read actual receipts and desired jobs; raw delivery alone is not completion."""
+    with connect() as conn:
+        task = conn.execute(
+            "SELECT task_id,watch_id,state,report,error FROM v2_collection_tasks WHERE task_id=%s",
+            (task_id,),
+        ).fetchone()
+        if task is None:
+            return None
+        counts = conn.execute(
+            """SELECT count(*) FILTER (WHERE i.disposition='accepted') AS accepted,
+            count(*) FILTER (WHERE i.disposition='quarantined') AS quarantined,
+            count(*) FILTER (WHERE i.disposition='accepted' AND
+                (r.job_id IS NULL OR j.job_id IS NULL OR
+                 j.state NOT IN ('completed','failed'))) AS pending,
+            count(*) FILTER (WHERE j.state='failed') AS failed,
+            count(*) FILTER (WHERE j.state='completed') AS completed
+            FROM v2_collection_items i
+            LEFT JOIN v2_raw_receipts r ON r.job_id=i.job_id
+            LEFT JOIN v2_contents c ON c.run_id=%s AND c.content_key=i.content_key
+            LEFT JOIN v2_jobs j ON j.job_id=c.desired_job_id
+            WHERE i.task_id=%s""",
+            ("auto-" + task_id, task_id),
+        ).fetchone()
+    return {
+        **task,
+        "processing": counts,
+        "complete": task["state"] == "completed"
+        and counts["pending"] == 0
+        and counts["failed"] == 0
+        and counts["quarantined"] == 0,
+    }
 
 
 def claim():

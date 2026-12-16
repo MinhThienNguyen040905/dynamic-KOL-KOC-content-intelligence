@@ -1,5 +1,10 @@
 # Điều phối bằng Airflow
 
+**16/12/2026:** Airflow quản lý lịch creator qua `kol_collection_schedule` (kiểm
+tra mỗi phút, giữ chu kỳ riêng 6 giờ mặc định) và `kol_collection_run` (theo dõi
+cào → pipeline → profile). Collector chỉ thực thi task, không tự lên lịch nữa.
+Xem [hướng dẫn lịch creator](28-airflow-collection-scheduling.md).
+
 Cập nhật **11/12/2026**: **Airflow 3.1.8 + CeleryExecutor + Redis**, theo yêu cầu tổ chức dự án giống mẫu SE363. Giữ Airflow 3; không đưa ABSA trở lại phạm vi.
 
 ## Thành phần

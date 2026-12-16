@@ -1,4 +1,4 @@
-"""Single-process collector service: schedule -> bounded crawler -> durable V2 outbox."""
+"""Execute Airflow-dispatched collections: bounded crawler -> durable V2 outbox."""
 
 import hashlib
 import importlib.util
@@ -448,7 +448,6 @@ def main():
             automation.collector_status(ready, "ready" if ready else "crawler_package_missing")
             identity_links.reconcile()
             if ready:
-                automation.schedule()
                 root = Path(os.getenv("COLLECTION_ROOT", "/app/data/raw/collections"))
                 root.mkdir(parents=True, exist_ok=True)
                 status = pressure(root)

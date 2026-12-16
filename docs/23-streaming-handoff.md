@@ -6,6 +6,9 @@ near-real-time sau khi phát hiện bài không đồng nghĩa phát hiện bài
 
 ## Luồng hiện hành
 
+Từ 16/12/2026, [Airflow quản lý lịch thu thập](28-airflow-collection-scheduling.md)
+và giao task cho collector. Luồng bàn giao từng bài bên dưới không đổi.
+
 ```text
 Collector phát hiện/tải bài 1 → checkpoint nguyên tử → V2 raw outbox
 Collector tiếp tục bài 2                 ↓

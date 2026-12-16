@@ -1,6 +1,60 @@
 # Ngữ cảnh và tiến độ dự án cho phiên làm việc mới
 
-**Cập nhật: 15/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+**Cập nhật: 16/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+
+### Airflow sở hữu lịch thu thập creator — 16/12/2026
+
+- Theo yêu cầu người dùng, lịch creator chuyển từ vòng lặp collector sang DAG
+  `kol_collection_schedule` (mỗi phút kiểm tra nguồn đến hạn). Chu kỳ thực vẫn ở
+  watch: nguồn hiện có **6 giờ/10 bài**, next_run_at giữ nguyên
+  **16:05:52 ngày 16/12, UTC+7**. Collector chỉ claim/chạy task; không fallback
+  lên lịch độc lập khi Airflow lỗi. Không đổi lịch thành cào mỗi phút.
+- `dags/kol_collection_workflow.py` có thêm `kol_collection_run`: sensor chờ cào,
+  rồi receipt normalization/desired jobs hoàn tất canonical/profile. Sensor
+  reschedule trả slot Celery; partial/quarantine/job lỗi báo failed, needs_review
+  vẫn là hoàn tất xử lý hợp lệ. Timeout 12 giờ không hủy job thật. Xem
+  [docs 28](28-airflow-collection-scheduling.md) về retry/pause/giới hạn.
+- API dispatch có batch bất biến theo Airflow run ID, khóa chống trùng và trigger
+  run ID xác định; nhận tiếp task active chưa có batch khi cutover. API progress
+  read-only và scheduler heartbeat (quá 3 phút chưa cập nhật báo offline). Dashboard
+  ghi Airflow ở giờ đến hạn và cảnh báo thiếu heartbeat. Pause hủy task queued;
+  resume task cancelled tạo lượt mới, giữ terminal/history cũ thay vì sửa lại.
+- **009_airflow_collection.sql ĐÃ ÁP DỤNG LIVE**, tracking 001–009; từ đây giữ
+  nguyên 009 như các migration trước. Standard `docker compose build api` đã
+  thành công. Dừng collector trước cutover, recreate API và khởi động collector
+  dùng source mount mới; hai DAG collection đã unpause. Không build lại Airflow
+  hoặc thay model/taxonomy/retention/checkpoint/volume. Image rollback giữ ở
+  `kol-intelligence:before-airflow-schedule-20261216`.
+- Kiểm chứng runtime: nhiều scheduled dispatch chạy **success qua Celery**, chưa
+  có nguồn đến hạn; heartbeat Airflow online=true. Trigger riêng workflow theo dõi
+  collection thật đã completed `133a301161dc445ebd4a178b4fa4aedc`: hai sensor
+  **success**, xác nhận 1 bài accepted/completed. Đây là kiểm tra đọc kết quả có
+  sẵn, không cào/model/STT/import/reprocess mới. Chưa quan sát mapped trigger của
+  lượt cào mới đến hạn qua cơ chế Airflow; chờ lịch thường, không ép next_run_at.
+- Các service dài hạn running, service có healthcheck healthy; Airflow không có
+  import errors. HTML HTTP khớp source. Collection live vẫn **3 completed,
+  4 partial**, không thêm task cào khi kiểm tra. Artifact read-only:
+  `data/experiments/airflow-collection-runtime-20261216.json`; helper
+  `.local/airflow_collection_evidence.py`.
+- Kiểm chứng code: bộ PostgreSQL liên quan **47 passed,1 Linux skipped** trong
+  schema tạm; sau thêm concurrency/pause-queued/heartbeat thì riêng automation
+  **24 passed**. Full unit **202 passed,43 skipped**. DOM dashboard đạt, gồm
+  cảnh báo Airflow mất heartbeat và phục hồi; Ruff lint/format các file đổi và
+  diff đạt. Full Ruff còn lỗi I001 có sẵn ở `dags/kol_replay_pipeline.py`, không
+  sửa file legacy ngoài phạm vi. Không suy chất lượng nhãn từ các test này.
+
+### Khởi động lại hệ thống theo yêu cầu — 16/12/2026
+
+- Đã chạy `scripts/start.ps1` thành công khoảng 10:06 giờ Việt Nam, giữ cấu hình
+  local, model và dữ liệu hiện có; không build lại image hoặc xóa volume/checkpoint.
+- Compose hoàn tất chờ dịch vụ: các container dài hạn running, dịch vụ có
+  healthcheck healthy; `setup`, `models-v2`, `airflow-init` hoàn tất thành công.
+- Dashboard `/`, API `/v2/pipeline/health`, AI `/ready` trả HTTP 200. Airflow
+  `/api/v2/monitor/health` xác nhận metadatabase, scheduler, triggerer và
+  dag_processor healthy sau khi khởi động xong. Collector available/online true.
+- Collector/worker/Spark đã bật lại, lịch nguồn và hàng đợi cũ có thể tiếp tục.
+  Không trigger thêm import/DAG, crawl hoặc inference thử; chưa đối soát tiến độ
+  bài/nhãn sau khởi động. Không chạy tests vì không sửa code ứng dụng.
 
 ### Hiện hành: phân loại hai bước có bằng chứng, đã chạy lại 7 bài — 15/12/2026
 

@@ -70,7 +70,9 @@ khởi động chế độ remote hoặc coi đã offload thành công.
 
 **Theo dõi tự động:** chuẩn bị source crawler bằng
 `python scripts/prepare_docker.py --crawler-root 'DUONG_DAN_TOOL'`, build Compose,
-rồi dùng **Theo dõi creator** trên dashboard. Mặc định 6 giờ/10 bài; collector
+rồi dùng **Theo dõi creator** trên dashboard. Mặc định 6 giờ/10 bài; Airflow quản
+lý lịch và theo dõi từng lượt qua hai DAG `kol_collection_schedule` và
+`kol_collection_run`. Collector thực thi lượt đã giao và
 đưa raw local vào cùng pipeline V2 và tìm tài khoản liên quan theo bằng chứng
 profile. Xem [vận hành và giới hạn nguồn](docs/22-collection-automation.md).
 Thiếu tool hoặc nền tảng không trả feed sẽ được báo trạng thái, không tự có bài.
@@ -89,11 +91,15 @@ Crawler ngoài repo → Drive → nhập metadata
 
 Scheduler gửi task qua Redis đến Celery worker. Streaming services chạy liên tục trong container; DAG điều phối lượt nhập/chờ kết quả hữu hạn, không xóa checkpoint.
 
+- `kol_collection_schedule`: kiểm tra nguồn đến hạn mỗi phút, giữ chu kỳ từng creator.
+- `kol_collection_run`: theo dõi lượt cào và chờ bài hoàn tất pipeline/profile.
 - `kol_system_check`: kiểm tra API/database, AI readiness và Kafka, không gọi model/STT.
 - `kol_v2_pipeline`: trigger với `source_run`, `limit`, `stt`, `ocr` để nhập Drive và chờ profile theo bài gốc.
 - `kol_replay_pipeline`: chỉ dùng V1; cần bật profile `legacy` trước.
 
-DAG mặc định pause. Xem [Airflow](docs/10-airflow.md) và [vận hành V2](docs/19-v2-pipeline.md) trước khi trigger xử lý thật.
+DAG mặc định pause khi tạo; bật hai DAG collection để lịch nguồn hoạt động.
+Xem [lịch creator qua Airflow](docs/28-airflow-collection-scheduling.md),
+[Airflow](docs/10-airflow.md) và [vận hành V2](docs/19-v2-pipeline.md).
 
 ## Cấu trúc
 
