@@ -2,6 +2,8 @@
 
 Đồ án **SE363**: phân loại từng bài/video KOL/KOC theo cây chủ đề và cập nhật profile theo thời gian qua Kafka/Spark. AI sản phẩm chỉ phân loại chủ đề; video dùng text, transcript STT ngoài và một thumbnail, không dùng chuỗi frame. Một bài gốc luôn là một đơn vị.
 
+Để chuyển ngữ cảnh sang chat AI khác, sao chép toàn bộ [bản tổng quan độc lập cho AI](PROJECT_OVERVIEW_FOR_AI.md), gồm kiến trúc, trạng thái, giới hạn và các hướng đang thảo luận.
+
 **Refactor 11/12/2026:** theo cấu trúc dự án Airflow mẫu, runtime mặc định chạy hoàn toàn trong Docker Compose, gồm **Airflow 3.1.8 + CeleryExecutor + Redis + worker/triggerer**. Không cần Python/Ollama trên host để vận hành stack. Agent đọc [AGENTS.md](AGENTS.md) và [context](docs/PROJECT_CONTEXT.md) trước khi làm việc.
 
 ## Khởi động
