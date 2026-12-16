@@ -4,6 +4,11 @@
 
 Để chuyển ngữ cảnh sang chat AI khác, sao chép toàn bộ [bản tổng quan độc lập cho AI](PROJECT_OVERVIEW_FOR_AI.md), gồm kiến trúc, trạng thái, giới hạn và các hướng đang thảo luận.
 
+**Mở rộng comment 16/12:** [thu và phân tích comment qua API ngoài](docs/29-comment-intelligence.md)
+trên trang `/comments`, tách khỏi model local/profile bài. Bật bằng `COMMENTS_ENABLED=1`,
+credential riêng `.env.comments`; mặc định tắt. Đây là phần người dùng bổ sung,
+chưa được giảng viên duyệt; kết quả vẫn là proposal cần kiểm tra.
+
 **Refactor 11/12/2026:** theo cấu trúc dự án Airflow mẫu, runtime mặc định chạy hoàn toàn trong Docker Compose, gồm **Airflow 3.1.8 + CeleryExecutor + Redis + worker/triggerer**. Không cần Python/Ollama trên host để vận hành stack. Agent đọc [AGENTS.md](AGENTS.md) và [context](docs/PROJECT_CONTEXT.md) trước khi làm việc.
 
 ## Khởi động
@@ -13,6 +18,7 @@ Yêu cầu Docker Desktop Linux containers và Compose V2. Từ repository root,
 ```powershell
 Copy-Item .env.example .env
 Copy-Item .env.stt.example .env.stt
+Copy-Item .env.comments.example .env.comments
 docker compose up -d --build
 ```
 

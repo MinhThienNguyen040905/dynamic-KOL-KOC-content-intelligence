@@ -24,7 +24,11 @@ def set_env_defaults(values):
 
 
 def prepare(drive_config=None, reuse_local_models=False, crawler_root=None):
-    for target, example in ((".env", ".env.example"), (".env.stt", ".env.stt.example")):
+    for target, example in (
+        (".env", ".env.example"),
+        (".env.stt", ".env.stt.example"),
+        (".env.comments", ".env.comments.example"),
+    ):
         if not (ROOT / target).exists():
             shutil.copyfile(ROOT / example, ROOT / target)
     for name in ("data/raw", "data/extractions", "data/taxonomy-runtime", ".local/drive-auth"):

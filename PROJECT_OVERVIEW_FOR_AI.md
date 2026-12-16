@@ -32,9 +32,9 @@ Theo thông tin nhóm cung cấp ngày 25/11/2026, giảng viên giới hạn AI
 | Kafka/Spark, streaming/near-real-time, dashboard | Phạm vi hệ thống chính |
 | Đa nhãn và dừng ở node cha | Policy đề xuất đang dùng thử; chưa được giảng viên xác nhận |
 | AI tự thêm/kích hoạt nhánh taxonomy | Người dùng yêu cầu bổ sung ngày 11/12; experimental, chưa được giảng viên duyệt |
-| Sentiment, ABSA, brand extraction như đầu ra riêng | Có dấu vết trong V1; đã ra khỏi phạm vi phát triển mục tiêu |
+| Sentiment/ABSA trong lõi bài viết, brand extraction | V1 legacy, không thuộc lõi phân loại bài; nhánh comment API mới có đối tượng/khía cạnh/sắc thái theo yêu cầu riêng |
 | RAG, chatbot, recommendation engine | Chưa được yêu cầu triển khai |
-| Thu và phân loại comment trong V2 | Mới đang thảo luận; chưa được triển khai hoặc chốt mở rộng phạm vi |
+| Thu và phân tích comment trong V2 | Người dùng yêu cầu triển khai ngày 16/12: API ngoài, TikTok, 20 comment/bài/lượt và 10 request/ngày; chưa được giảng viên duyệt |
 
 **Đơn vị phân loại luôn là một bài/video gốc.** Một post có nhiều ảnh/video vẫn là một bài; không lấy số media, số path hay số job làm số bài của creator.
 
@@ -117,6 +117,8 @@ API → dashboard creator / tiến độ / streaming
 ```
 
 Ngoài nguồn theo dõi tự động, có nhánh **nhập dữ liệu từ Google Drive** của tool crawler. Hai nhánh vào cùng pipeline V2; lượt cào tự động local không phải đi vòng qua Drive.
+
+Nhánh mở rộng comment độc lập: Airflow comment schedule → queue PostgreSQL → browser comment-collector → sample → comment-worker gọi gateway Claude → kết quả đối tượng/khía cạnh/sắc thái → `/comments`. Không đưa comment vào topic content V2, không gọi Ollama hoặc thay profile bài gốc.
 
 ### Vai trò từng thành phần
 
@@ -332,7 +334,7 @@ V1 là prototype `rules-v1`, còn brand/opinion/sentiment và schema cũ. V1 n�
 
 V2 là hướng triển khai hiện hành: nội dung đa phương thức, taxonomy phân cấp, Ollama, canonical/profile, collector và Airflow. Các hợp đồng, topic, checkpoint và sink khác V1.
 
-**`kol.replay` chỉ nhận V1.** Replay V2 có `kol.streaming_replay`, envelope và topic riêng. Không đưa export/normalized V2 vào luồng V1 để thử nhanh. Có trường comment trong prototype V1 không chứng minh đã có sản phẩm thu/phân tích comment của V2.
+**`kol.replay` chỉ nhận V1.** Replay V2 có `kol.streaming_replay`, envelope và topic riêng. Không đưa export/normalized V2 vào luồng V1 để thử nhanh. Nhánh comment V2 mới dùng queue/schema/API riêng; không tái sử dụng phân tích comment V1 làm bằng chứng chất lượng.
 
 ## 14. Cấu trúc code và lưu trữ
 
@@ -378,7 +380,7 @@ Các module nghiệp vụ quan trọng (tương đối từ source `kol/`):
 | `static/v2.html`, `static/streaming.html` | Dashboard V2 và trang streaming |
 | `models.py`, `replay.py`, `streaming.py`, `worker.py`, `ai.py` | Runtime V1 cũ |
 
-SQL migrations 001–009 đã được ghi nhận áp dụng live: V1 initial; V2 pipeline/import leases; creator indexes; collection automation; streaming buckets; media archive/deletion; Airflow dispatch batches. Không sửa migration đã áp dụng; thêm file đánh số mới nếu schema đổi.
+SQL migrations 001–010 đã được ghi nhận áp dụng live: V1 initial; V2 pipeline/import leases; creator indexes; collection automation; streaming buckets; media archive/deletion; Airflow dispatch batches; nhánh comment intelligence riêng. Không sửa migration đã áp dụng; thêm file đánh số mới nếu schema đổi.
 
 Một số bảng chính: `v2_contents`, `v2_jobs`, `v2_current`, `v2_outbox`, `v2_imports`, `v2_watches`, `v2_collection_tasks`, `v2_collection_items`, `v2_collection_dispatches`, `v2_raw_receipts`, `v2_profile_contributions`, `v2_profile_buckets`. Đọc migration/code để biết khóa và schema đầy đủ.
 
@@ -428,7 +430,7 @@ Không tự chạy lại helper pilot/rollout để “đọc kết quả”: m�
 - Chưa chứng minh thu đủ bốn nền tảng hoặc toàn kho dữ liệu.
 - Chưa có benchmark throughput/latency/resource/scale/HA để khẳng định vận hành lớn.
 - Chưa có workflow duyệt nhãn sản phẩm hoàn chỉnh chỉ vì đã có trạng thái `needs_review`.
-- Chưa có pipeline comment V2 hoặc hồ sơ chủ đề thảo luận của khán giả.
+- Nhánh comment V2 mới có pipeline và giao diện; chưa có nhãn chuẩn/đánh giá chất lượng hoặc bảo đảm bao phủ comment của mọi nguồn.
 
 Pilot cũ có 206 video metadata YouTube; cache tool/Drive từng có 1.820 bài duy nhất theo audit tháng 12. Đây là các kho/mốc khác nhau, chưa phải dataset nhãn chuẩn và không có nghĩa tất cả đã được nhập/đánh giá trong main. Không cộng các số này với 7 bài rollout thành một tập nghiệm thu.
 
@@ -445,31 +447,28 @@ Hướng AI đã đề xuất trong hội thoại, **chưa được yêu cầu t
 
 Giá trị hướng tới là giảm công đọc nhiều bài để theo dõi sự thay đổi nội dung creator. Không hứa các insight này đã tồn tại, không tự thêm sentiment/recommendation/chatbot dưới tên “insight”.
 
-## 18. Comment: ý tưởng mở rộng chưa triển khai
+## 18. Comment: mở rộng API ngoài đã được người dùng yêu cầu triển khai
 
-Người dùng đã hỏi về khả năng lấy comment **từ chính các bài/video đã thu**, phân tích như thế nào và đóng góp gì. Đây là trao đổi khám phá; **chưa phải chỉ thị triển khai, chưa được giảng viên xác nhận và chưa thay phạm vi AI mặc định**.
+Ngày 16/12/2026, sau thảo luận nghiệp vụ, người dùng chốt **tái sử dụng gateway Claude hiện có**, tối đa **20 comment/bài/lượt, 10 request API/ngày**. Đây là phần bổ sung chưa được giảng viên duyệt, tách khỏi AI local chỉ phân loại bài/video. Không hiểu các đoạn thảo luận trước đó là trạng thái hiện hành “chưa triển khai”.
 
-Phân biệt giá trị hai nguồn:
+Đã có `comment_source.py`, `comment_collector.py`, `comment_model.py`, `comment_store.py`, `comment_worker.py`, `comments_api.py`, `static/comments.html` và migration 010. Hai service `comment-collector`/`comment-worker` xử lý riêng; hai DAG `kol_comments_schedule`/`kol_comments_run` điều phối và theo dõi. Trang xem kết quả: `http://localhost:8000/comments`.
 
-- Bài/video: creator chọn nói về điều gì.
-- Comment: các tài khoản tham gia thảo luận đang bàn/hỏi về điều gì dưới những bài đó.
+- Nguồn đầu tiên TikTok: lấy tối đa 20 comment gốc trang đầu theo thứ tự nền tảng; chưa lấy replies, không bảo đảm newest/ngẫu nhiên/đầy đủ. Có native comment ID, text và timestamp nguồn nếu có; không lưu username/avatar/profile ID của người bình luận, chưa nhận diện comment của creator (`is_creator=null`).
+- Mỗi bài có khoảng nghỉ 6 giờ giữa các lượt lấy mẫu. Airflow cứ 5 phút chọn tối đa một bài đã được watch enabled thu vào main. Nhịp này độc lập lịch phát hiện bài mới.
+- Gateway Messages-compatible, mặc định `claude-sonnet-4-6`, key riêng `.env.comments`, chỉ mount vào external worker. Model/digest local không được dùng cho nhánh này.
+- Batch tối đa 5 comment, xử lý đối tượng → khía cạnh → sắc thái trong cùng request. Ngữ cảnh là text bài có sẵn, excerpt tối đa 6.000 ký tự có dấu vết; không gọi model local tạo ngữ cảnh. Không gửi native IDs, URL, username làm metadata; văn bản nguồn vẫn có thể chứa thông tin người viết tự nêu.
+- Mỗi comment có analyzed/needs_review/insufficient_information. Ý kiến gồm target product/creator/content/other/unknown, aspect, sentiment positive/negative/neutral/mixed/unknown và quote trong chính comment.
+- Guard JSON/schema/ref đầy đủ và quote đúng nguồn. Hết output budget/sai schema/quote là lỗi, không tận dụng JSON dở dang. Model API mạnh hơn vẫn có thể hiểu sai đối tượng/mỉa mai.
+- Budget commit trước HTTP, tính UTC+7, kể cả timeout/lỗi. Không quá 10 attempts/ngày của nhánh này, không tự retry request có thể đã tính phí. Hết budget giữ chờ, không fallback Ollama. Số request không phải giới hạn tiền; key còn dùng ở tool ngoài thì lưu lượng đó không nằm trong cap của main.
+- Cache batch theo comment revisions/context/provider/prompt/schema. Giữ lịch sử; profile chỉ lấy mẫu mới nhất cùng revision bài hiện hành, tách fingerprint model/prompt. Đếm comment và số bài riêng, không cộng vào `total_contents` hay cây chủ đề bài/video.
 
-Ví dụ **giả định**: 10 video review điện thoại chủ yếu nói camera/hiệu năng, nhưng trong tập comment đã thu, câu hỏi pin xuất hiện ở 7 video. Output mới có thể là “thảo luận về pin lặp lại dưới nhiều bài, dù nội dung bài ít đề cập”, kèm comment minh chứng. Hệ thống không được suy thành “khán giả thích pin”, “người xem muốn mua” hoặc thông tin nhân khẩu học nếu chỉ phân loại chủ đề.
+Đã thu mẫu **2 comment thật của một video** và xử lý thành công qua gateway bằng **1 request** trong pilot triển khai. Đây là bằng chứng chức năng, không phải nhãn được người duyệt hoặc benchmark chất lượng. Kết quả mang `llm_proposal`, `review_status=pending`.
 
-Nếu được chốt mở rộng, hướng thiết kế đề xuất:
+Snapshot rollout 17:48 ngày 16/12: lịch Airflow đã mapped-trigger các lượt thật; 36 comment có kết quả (18 analyzed, 16 insufficient_information, 2 needs_review), 10 attempts gồm 9 thành công và 1 lỗi lịch sử được giữ lại. Batch lỗi có explicit retry tạo job mới thành công, không sửa lịch sử. Có nút Thử lại API trong quota; parser loại bỏ thinking blocks, chỉ validate JSON cuối. Nhãn trước/sau parser policy tách fingerprint. Các job mới sẽ chờ ngày sau khi hết cap. Full tests 214 passed/49 skipped, DB regression schema tạm 69 passed/1 skipped; không lấy đó làm F1. Profile bài gốc vẫn 7 ở snapshot, không cộng comment.
 
-1. Thu comment có giới hạn, giữ comment ID, parent/reply relation nếu có, post ID, timestamp nguồn và thời điểm thu; cần xác minh khả năng truy cập từng nền tảng trước.
-2. Chống trùng và đánh dấu comment của creator nếu có bằng chứng; không tự xóa comment khác quan điểm hoặc bịa dữ liệu nguồn.
-3. Phân loại chủ đề comment, cho phép đa nhãn/không đủ thông tin; thiết kế label set riêng nếu cây bài viết không phù hợp.
-4. Nếu cần bài gốc/comment cha để hiểu câu “con này bao nhiêu?”, ghi rõ ngữ cảnh đã dùng, không coi kết luận đó xuất phát từ comment đơn lẻ.
-5. Tổng hợp theo bài/creator/thời gian, hiển thị cả số comment và số bài có chủ đề thảo luận đó để một bài viral không lấn át toàn hồ sơ.
-6. Tách **hồ sơ nội dung creator** và **hồ sơ thảo luận quan sát được**; không dùng comment để tự đổi nhãn bài gốc.
+Không có intent/emotion, ranking creator hay cảnh báo khủng hoảng trong lần triển khai này. Diễn biến thảo luận theo thời gian, bộ nhãn aspect cố định, annotation review và đánh giá mô hình vẫn cần thiết kế/kiểm chứng tiếp. Comment là mẫu quan sát được, không đại diện toàn bộ khán giả và không chứng minh doanh số/nhân khẩu học. Một bài có 100 comment vẫn chỉ là **một bài của creator**.
 
-Các output đề xuất: chủ đề thảo luận phổ biến, đối chiếu với chủ đề bài và diễn biến theo thời gian. Chỉ thu comment rồi hiển thị bảng dài thì giá trị còn hạn chế.
-
-Các quyết định chưa chốt: nguồn đầu tiên, số comment/bài, replies, lấy newest/top, chu kỳ làm mới comment bài cũ, bộ nhãn, gán nhãn đánh giá, lưu dữ liệu và budget vận hành. Nhịp lấy comment không tự nhiên phải giống nhịp phát hiện bài mới.
-
-Comment được thu là một mẫu, chịu ảnh hưởng cách sắp xếp, spam và nhiều comment của cùng người; không đại diện chắc chắn cho toàn bộ khán giả. Cần báo rõ coverage/mẫu số. Một bài có 100 comment vẫn chỉ là **một bài của creator**.
+Chi tiết vận hành, quota, retry và giới hạn: `docs/29-comment-intelligence.md`.
 
 ## 19. Kế hoạch đánh giá cần thực hiện
 
@@ -539,7 +538,7 @@ Dừng bằng `docker compose stop`; không dùng xóa volume/checkpoint như c�
 7. Không tự sửa cấu hình hệ thống/IDE/công cụ khác để chạy crawler/API.
 8. Gọi model/crawl/STT/API có thể tốn tài nguyên/quota; giữ phạm vi được người dùng cho phép và budget phù hợp. Không tự chạy toàn kho để kiểm tra code.
 9. Khi hành vi/runtime đổi, cập nhật `docs/PROJECT_CONTEXT.md` và tài liệu vận hành, kèm ngày và bằng chứng. Không ghi mọi hội thoại vào context.
-10. Đặc biệt không coi thảo luận comment hoặc đề xuất tăng giá trị sản phẩm trong tài liệu này là lệnh triển khai đã được duyệt.
+10. Nhánh comment đã được người dùng cho phép theo phạm vi mục 18; không coi đó là phê duyệt của giảng viên hoặc tự mở rộng tiếp sang intent/emotion/recommendation ngoài yêu cầu.
 
 ## 22. Tài liệu nguồn để đào sâu khi có repository
 
@@ -553,5 +552,6 @@ Dừng bằng `docker compose stop`; không dùng xóa volume/checkpoint như c�
 - `docs/21-creator-profiles.md` đến `24-tiktok-public-source.md`: profile, collector, streaming và TikTok.
 - `docs/25-media-retention.md`, `26-dashboard-workspaces.md`, `27-grounded-topic-classification.md`: media, UI và evidence classifier.
 - `docs/28-airflow-collection-scheduling.md`: lịch creator hiện do Airflow quản lý.
+- `docs/29-comment-intelligence.md`: nhánh comment qua API ngoài, sampling, budget và profile riêng.
 
 Các tài liệu thiết kế cũ có câu “chưa tích hợp” hoặc cách chạy host trước refactor. Cần đọc theo mốc thời gian và đối chiếu code/artifact mới hơn. Tài liệu độc lập này cung cấp bản đồ để tiếp tục trao đổi, không thay thế việc kiểm tra thực tế khi triển khai.

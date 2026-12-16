@@ -5,6 +5,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 
 from kol.automation_api import router as automation_router
+from kol.comments_api import router as comments_router
 from kol.config import settings
 from kol.contracts_api import router as contracts_router
 from kol.db import connect, profile_rows
@@ -15,6 +16,12 @@ app = FastAPI(title="Dynamic KOL/KOC Content Intelligence", version="0.1.0")
 app.include_router(contracts_router)
 app.include_router(v2_router)
 app.include_router(automation_router)
+app.include_router(comments_router)
+
+
+@app.get("/comments", include_in_schema=False)
+def comments_dashboard():
+    return FileResponse(Path(__file__).parent / "static" / "comments.html")
 
 
 @app.get("/", include_in_schema=False)

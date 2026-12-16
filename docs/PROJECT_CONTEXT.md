@@ -2,6 +2,80 @@
 
 **Cập nhật: 16/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
 
+### Mở rộng comment qua gateway Claude, đã chạy mẫu thật — 16/12/2026
+
+- Người dùng yêu cầu triển khai nhánh comment để không quá tải model local, và
+  đã chọn rõ **gateway Claude của tool, tối đa 20 comment/bài/lượt, 10 request/ngày**.
+  Đây là phạm vi bổ sung của người dùng, chưa được giảng viên duyệt; AI local vẫn
+  chỉ phân loại bài/video. AGENTS.md và PROJECT_OVERVIEW_FOR_AI.md đã cập nhật.
+- Có `comment_source`, `comment_collector`, `comment_model`, `comment_store`,
+  `comment_worker`, `comments_api`; service `comment-collector` và `comment-worker`.
+  Queue PostgreSQL riêng, không đưa comment vào topic/checkpoint/profile bài V1/V2.
+  Model local, raw/media bài, taxonomy và retention không thay đổi.
+- Nguồn đầu tiên TikTok: browser bình thường mở comment và đọc response đúng video,
+  tối đa 20 top-level comment/trang đầu theo thứ tự nền tảng. Không replies, không
+  giả newest/random/toàn bộ; giữ ID/text/timestamp nguồn nếu có/observed/revision,
+  không lưu author username/avatar/profile ID. Chưa nhận diện comment của creator.
+  Nguồn bị chặn báo failed riêng, không giả thành mẫu rỗng hoặc giải CAPTCHA.
+- Gateway Messages-compatible `claude-sonnet-4-6`, batch tối đa 5 comment, một lần
+  xử lý target/aspect/sentiment và quote. Context là excerpt text bài hiện có,
+  không gọi local AI, không gửi native ID/URL/storage/author metadata. Guard schema,
+  ref đủ/không trùng và quote span có thật; output là llm_proposal/pending review.
+  Không có intent/emotion/ranking hoặc nghiệm thu ABSA quality trong lần này.
+- `.env.comments` riêng đã chuẩn bị từ credential local tool được người dùng cho
+  phép tái sử dụng, chỉ mount read-only vào external worker; không in key, không
+  thay credential nguồn hoặc cấu hình IDE/tool khác. COMMENTS_ENABLED=1 local,
+  mẫu mặc định 0; prepare_docker tạo file key trống khi thiếu. Không đưa key vào
+  image/Git. Requested/reported model lưu riêng, không xác minh backend gateway.
+- Cap **10 HTTP attempts/ngày UTC+7**, reservation commit trước HTTP, tính cả lỗi/
+  timeout; không auto-retry hoặc fallback local. Cache theo input/context/provider/
+  prompt/schema; crash sau reservation không tự gọi lại request có thể đã tính phí.
+  Budget_wait chờ ngày sau nếu mẫu còn hiện hành. Nút **Thử lại API** tạo job mới
+  cho batch lỗi hiện hành, giữ lịch sử và vẫn chịu cap; không tự phục hồi DAG đã
+  failed (có thể retry/clear sensor để đọc lại tiến độ mà không gọi model).
+- Airflow có `kol_comments_schedule` mỗi 5 phút, dispatch tối đa 1 bài từ watch
+  enabled đến hạn; cooldown 6 giờ/bài, độc lập lịch tìm bài mới. `kol_comments_run`
+  sensor reschedule chờ source/API, timeout 12 giờ không hủy queue. Hai DAG đã
+  unpause. Lịch collector bài cũ 6 giờ/10 bài giữ nguyên.
+- **010_comment_intelligence.sql ĐÃ ÁP DỤNG LIVE**, tracking 001–010; giữ nguyên
+  migration 010 từ đây. Build app chuẩn thành công, recreate API/comment-worker;
+  browser comment worker dùng image collector hiện có + source mount read-only.
+  Image rollback `kol-intelligence:before-comments-20261216` giữ bản trước mở rộng.
+- Pilot: một video thu đúng **2 comment thật**, gọi API **1 request**, completed.
+  Sau bật lịch, đã quan sát mapped trigger và worker thật xử lý các mẫu khác.
+  Snapshot **17:48 ngày 16/12 (UTC+7)**: **36 comment** từ các mẫu đã thu, **18
+  analyzed,16 insufficient_information,2 needs_review**, toàn bộ 36 đã có kết quả;
+  **10 attempts = 9 completed + 1 failed lịch sử**, gateway báo trên lượt thành
+  công tổng 12.159 input/1.677 output tokens (không đại diện chi phí mọi lỗi).
+- Một batch ban đầu `provider_unexpected_content` bị từ chối và giữ lỗi gốc. Đã
+  thêm parser policy `final-text-ignore-thinking-v2` để chỉ lấy JSON text cuối,
+  bỏ thinking/redacted_thinking, không lưu reasoning; vẫn chặn tool-use/truncation.
+  Explicit retry tạo job mới đã completed ở request thứ 8; không sửa job lỗi thành
+  thành công giả. Không có raw response lỗi nên không khẳng định nguyên nhân cũ
+  chính xác là thinking. Các kết quả trước/sau parser có fingerprint riêng.
+- Dashboard `/comments`, link **Thảo luận từ comment** ở sidebar. Có chọn creator/
+  person, quota/worker, sample/coverage, đối tượng–khía cạnh–sắc thái, số comment/số
+  bài và quote; progress phân biệt đã thu/chờ API/budget/lỗi, có retry có chủ đích.
+  Chỉ mẫu mới nhất cùng revision bài đóng góp; mẫu mới pending/failed không lấy
+  kết quả cũ che thiếu. Profile nội dung live vẫn **7 bài gốc**, không cộng comment.
+- Kiểm chứng: full **214 passed,49 skipped**; DB liên quan **69 passed,1 Linux
+  skipped** trong schema tạm; riêng comment **18 passed** với PostgreSQL. HTTP
+  mock kiểm tra không retry/không redirect/quote/schema; DB kiểm tra quota đồng
+  thời/crash/cache/revision/explicit retry và giữ profile bài. DOM comment và regression dashboard
+  đạt; live DOM read-only hiển thị 7 bài/36 evidence ở snapshot. HTTP `/comments`
+  và `/` khớp source; các service dài hạn running, có healthcheck healthy; Airflow
+  import errors rỗng. Targeted Ruff/format/diff/Compose đạt; lỗi Ruff legacy có
+  sẵn ghi ở mục trước không được sửa ngoài phạm vi.
+- Artifact read-only: `data/experiments/comment-intelligence-runtime-20261216.json`,
+  helper `.local/comment_runtime_evidence.py`, `.local/comment_live_dom.cjs`.
+  Mẫu browser thử ở `data/raw/comment-source-sample-20261216.json` chỉ dùng audit,
+  runtime collections/items giữ các quan sát thật riêng. Không sửa tool ngoài repo
+  hoặc snapshot tool; đã đọc docs tool trước khi tích hợp adapter main.
+- Còn lại: cap đã đủ 10 hôm nay nên mẫu tiếp theo chờ quota; không tự tăng cap.
+  Cần đánh giá nhãn người duyệt, aspect normalization/codebook và coverage nguồn,
+  nhận diện creator comment/replies nếu được yêu cầu, đo chi phí/latency; chưa có
+  benchmark chất lượng. Xem [docs 29](29-comment-intelligence.md).
+
 ### Airflow sở hữu lịch thu thập creator — 16/12/2026
 
 - Theo yêu cầu người dùng, lịch creator chuyển từ vòng lặp collector sang DAG

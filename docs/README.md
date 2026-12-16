@@ -41,6 +41,7 @@ Bộ tài liệu này chuyển hướng đề tài đã thống nhất thành k�
 26. [Dashboard](26-dashboard-workspaces.md) — tổng quan, creator và vận hành.
 27. [Phân loại có bằng chứng](27-grounded-topic-classification.md) — route/refine và kiểm tra nguồn.
 28. [Airflow quản lý lịch creator](28-airflow-collection-scheduling.md) — dispatch, workflow từng lượt, retry và pause/resume.
+29. [Comment qua API ngoài](29-comment-intelligence.md) — mẫu TikTok, đối tượng/khía cạnh/sắc thái, quota, queue và profile riêng.
 
 ## Tài liệu nguồn trong thư mục
 

@@ -2,6 +2,7 @@
 .env
 .env.stt
 .env.stt.local
+.env.comments
 .venv
 .local
 **/__pycache__

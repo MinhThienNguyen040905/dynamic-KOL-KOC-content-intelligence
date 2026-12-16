@@ -23,6 +23,7 @@ x-app: &app
     MEDIA_RETENTION_DAYS: ${MEDIA_RETENTION_DAYS:-7}
     MEDIA_RETENTION_ACTION: ${MEDIA_RETENTION_ACTION:-archive}
     V2_AUTO_REPROCESS: ${V2_AUTO_REPROCESS:-1}
+    COMMENTS_ENABLED: ${COMMENTS_ENABLED:-0}
     COLLECTOR_MAX_PENDING: ${COLLECTOR_MAX_PENDING:-100}
     COLLECTOR_MIN_FREE_MB: ${COLLECTOR_MIN_FREE_MB:-1024}
     TZ: Asia/Ho_Chi_Minh
@@ -79,6 +80,43 @@ x-airflow: &airflow
     redis: {condition: service_healthy}
 
 services:
+  comment-collector:
+    image: kol-collector:dev
+    init: true
+    restart: unless-stopped
+    command: [python, -m, kol.comment_collector]
+    environment:
+      <<: *app-env
+      PYTHONPATH: /opt/project-src:/opt/crawler
+      COLLECTOR_COOKIES: ${COLLECTOR_COOKIES:-}
+    volumes:
+      - ./projects/kol_content_intelligence/src:/opt/project-src:ro
+      - ${CRAWLER_RUNTIME_DIR:-./.local/crawler-runtime}:/opt/crawler:ro
+      - ./.local/collector-auth:/data/collector-auth:ro
+    depends_on:
+      setup: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, python, -c, "from kol.comment_store import status; assert any(w['name']=='collector' and w['online'] for w in status()['workers'])"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  comment-worker:
+    <<: *app
+    command: [python, -m, kol.comment_worker]
+    environment:
+      <<: *app-env
+      COMMENT_API_ENV_FILE: /data/comments/.env.comments
+    volumes:
+      - ./.env.comments:/data/comments/.env.comments:ro
+    depends_on:
+      setup: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, python, -c, "from kol.comment_store import status; assert any(w['name']=='external_api' and w['online'] for w in status()['workers'])"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
   collector:
     image: kol-collector:dev
     build:
