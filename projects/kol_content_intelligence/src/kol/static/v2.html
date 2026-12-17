@@ -178,6 +178,64 @@ h1 {font-size:clamp(28px,3vw,40px); line-height:1.18}
 .insight-empty {padding:18px;background:#f6f8f7;border-radius:10px;color:var(--muted);font-size:13px;line-height:1.7}
 #insightsNote {margin-top:22px}
 @media(max-width:760px){.insights-grid {grid-template-columns:1fr;gap:24px}.insights-body {padding:16px}.insights-summary {font-size:16px;padding:14px}.insight-topic-link {flex-wrap:wrap;gap:4px}}
+
+.creator-workspace {display:grid;grid-template-columns:250px minmax(0,1fr);gap:26px;align-items:start}
+.creator-workspace:has(#creatorDirectory[hidden]) {grid-template-columns:1fr}
+.creator-detail-column,#creatorProfile {min-width:0}
+.creator-directory {position:sticky;top:78px;margin:0;background:#fff}
+.creator-directory .panel-head {padding:20px 16px 0;display:block}
+.creator-directory .panel-head h2 {font-size:15px;margin-bottom:14px}
+.creator-directory .table-search {display:flex;width:100%}
+.creator-directory .table-search input {width:100%;min-width:0}
+.creator-directory .creator-grid {display:flex;flex-direction:column;padding:12px;gap:7px;max-height:65vh;overflow:auto}
+.creator-directory .creator-card {border:1px solid transparent;border-radius:10px;padding:13px;background:white}
+.creator-directory .creator-card.selected {border-color:#b5d6c7;background:#edf6f1;box-shadow:inset 3px 0 #2d8165}
+.creator-directory .creator-card:hover {border-color:#d1dfd8;background:#f5f9f6;box-shadow:none}
+.creator-card-top {display:flex;align-items:center;gap:10px}
+.creator-card-top>div {min-width:0}
+.creator-initials {width:36px;height:36px;display:grid;place-items:center;flex-shrink:0;border-radius:11px;background:#e5f0eb;color:#2b6553;font-size:12px;font-weight:700}
+.creator-card .creator-id {margin:0;font-size:13px}
+.creator-platform {font-size:11px;color:var(--muted)}
+.creator-card .creator-stats {margin-top:11px;font-size:11px;gap:4px 9px}
+.creator-card .creator-progress {height:3px;margin-top:10px}
+.creator-card .card-bottom {margin-top:9px;align-items:flex-start}
+.creator-card .card-bottom .date {font-size:9px}
+.creator-card .card-open {font-size:10px}
+.creator-directory .pagination {padding:12px;font-size:10px;gap:4px}
+#creatorProfile .context-bar {border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:0 0 20px;margin:0}
+#creatorProfile .context-heading h2 {font-size:clamp(23px,2.4vw,32px);letter-spacing:-.6px;margin-top:6px;color:#193b33}
+#creatorProfile .advanced-controls {margin-top:15px}
+#creatorProfile .advanced-controls>summary {font-size:12px;color:var(--muted)}
+#creatorProfile .version-details {background:transparent;border:0;padding:14px 0 0;margin:0}
+.creator-tabs {display:flex;border-bottom:1px solid var(--line);gap:24px;margin:0 0 22px}
+.creator-tabs button {background:transparent;padding:16px 0 12px;font-size:13px;color:var(--muted);border-bottom:3px solid transparent}
+.creator-tabs button[aria-selected=true] {color:#176249;border-bottom-color:#26785e;font-weight:650}
+#creatorProfile .metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:white;margin:0 0 22px}
+#creatorProfile .metric {padding:16px;border:0;border-right:1px solid var(--line);border-radius:0;box-shadow:none;min-width:0}
+#creatorProfile .metric:last-child {border-right:0}
+#creatorProfile .metric strong {font-size:28px;margin:5px 0}
+#creatorProfile .metric-top {font-size:11px}
+#creatorProfile .metric-icon,#creatorProfile .metric-line {display:none}
+#creatorProfile .metric-foot {font-size:10px;line-height:1.6}
+#creatorProfile .creator-insights {border-color:#d7e4dd;box-shadow:0 3px 18px #18392c04}
+#creatorProfile .creator-insights .panel-head {padding:22px 22px 0}
+#creatorProfile .creator-insights .panel-head h2 {font-size:17px}
+#creatorProfile .insights-body {padding:14px 22px 22px}
+#creatorProfile .insights-summary {font-size:16px;padding:16px;margin-bottom:22px}
+#creatorProfile .insights-grid {gap:24px}
+.profile-identity {font-size:11px;color:var(--muted);margin-bottom:18px}
+.profile-identity summary {cursor:pointer;color:var(--muted)}
+.profile-identity .creator-banner {margin-top:10px}
+.profile-charts {border:1px solid var(--line);border-radius:12px;background:white;padding:18px 20px;margin-bottom:24px}
+.profile-charts>summary {cursor:pointer;font-size:13px;font-weight:600;color:#345f4f}
+.profile-charts .charts {margin:18px 0 0;grid-template-columns:1fr}
+.profile-charts .charts>.panel {border:0;box-shadow:none}
+.creator-sections {display:block}
+.creator-sections #source,.creator-sections #topics {margin-bottom:24px}
+.creator-sections .tree {max-height:65vh}
+@media(max-width:1200px){.creator-workspace {grid-template-columns:210px minmax(0,1fr);gap:20px}#creatorProfile .insights-grid {grid-template-columns:1fr}#creatorProfile .metrics {grid-template-columns:repeat(2,minmax(0,1fr))}#creatorProfile .metric:nth-child(2) {border-right:0}#creatorProfile .metric:nth-child(-n+2) {border-bottom:1px solid var(--line)}}
+@media(max-width:900px){.creator-workspace {grid-template-columns:1fr}.creator-directory {position:static}.creator-directory .panel-head {display:flex;align-items:center;gap:14px;flex-wrap:wrap}.creator-directory .panel-head h2 {margin:0}.creator-directory .table-search {max-width:230px}.creator-directory .creator-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:320px}.creator-directory .pagination {justify-content:space-between}.creator-tabs {gap:24px}}
+@media(max-width:540px){.creator-directory .creator-grid {grid-template-columns:1fr;max-height:240px}.creator-directory .table-search {max-width:none}.profile-heading-actions .btn {font-size:10px;padding:7px 9px}#creatorProfile .context-heading {gap:10px}#creatorProfile .context-heading h2 {font-size:23px}.creator-tabs {gap:20px}#creatorProfile .insights-body {padding:14px 16px}.creator-sections .table-toolbar {flex-wrap:wrap}.creator-sections .table-search input {max-width:50vw}}
 </style>
 </head>
 <body data-comments-enabled="__COMMENTS_ENABLED__">
@@ -263,14 +321,20 @@ h1 {font-size:clamp(28px,3vw,40px); line-height:1.18}
 <details class="panel fold"><summary>Tổng hợp đối tượng và khía cạnh</summary><p class="muted">Toàn bộ mẫu của creator đang chọn. Một bình luận có thể đề cập nhiều khía cạnh. Kết quả được thống kê riêng theo phiên bản phân tích.</p><div class="scroll"><table><thead><tr><th>Nói về</th><th>Khía cạnh</th><th>Sắc thái</th><th>Bình luận</th><th>Bài</th><th>Phiên bản</th></tr></thead><tbody id="comment-groups"></tbody></table></div></details>
 <details class="panel fold"><summary>Phạm vi lấy mẫu và ngân sách API</summary><p id="comment-status">Đang tải…</p><p class="muted">Mỗi lượt lấy tối đa 100 bình luận cấp đầu theo thứ tự TikTok trả về. Mẫu chỉ phản ánh những bình luận đã thu. Kết quả AI đang chờ duyệt.</p></details>
 </section>
-<section id="contextBar" class="context-bar" data-pages="creators operations" hidden aria-label="Hồ sơ đang xem"><div class="context-heading"><div><span class="eyebrow">Hồ sơ đang xem</span><h2 id="contextTitle">Chọn creator để xem nội dung</h2></div><a class="text-link" href="#creators" data-view="creators">Đổi creator →</a></div><details class="advanced-controls"><summary>Phạm vi và bộ lọc nâng cao</summary><div class="filterbar"><label class="field-inline">Xem theo<select id="scope" aria-label="Phạm vi hồ sơ"><option value="person">Hồ sơ creator</option><option value="creator">Một tài khoản riêng</option><option value="run">Theo phiên nhập (nâng cao)</option></select></label><span class="filter-divider"></span><label class="field-inline" id="accountField">Creator<select id="creatorAccount" aria-label="Creator xuyên phiên"><option value="">Chọn creator</option></select></label><label class="field-inline" id="runField" hidden><svg class="icon"><use href="#i-layers"/></svg>Phiên<select id="run" aria-label="Phiên dữ liệu"><option value="">Đang tải…</option></select></label><span class="filter-divider"></span><span id="filterSummary" class="small muted">Tất cả creator · Mọi thời điểm</span><span class="filter-spacer"></span><span class="refresh-label" id="updated">Tự cập nhật mỗi 15 giây</span><button class="btn" id="openFilters"><svg class="icon"><use href="#i-filter"/></svg>Bộ lọc <span id="filterCount"></span></button></div></details></section>
+<section id="contextBar" class="context-bar" data-pages="creators operations" hidden aria-label="Hồ sơ đang xem"><div class="context-heading"><div><span class="eyebrow">Hồ sơ nội dung</span><h2 id="contextTitle">Chọn creator để xem nội dung</h2></div><div class="profile-heading-actions"><button class="btn" id="profileFilter">Bộ lọc thời gian</button></div></div><details class="advanced-controls"><summary>Phạm vi và bộ lọc nâng cao</summary><div class="filterbar"><label class="field-inline">Xem theo<select id="scope" aria-label="Phạm vi hồ sơ"><option value="person">Hồ sơ creator</option><option value="creator">Một tài khoản riêng</option><option value="run">Theo phiên nhập (nâng cao)</option></select></label><span class="filter-divider"></span><label class="field-inline" id="accountField">Creator<select id="creatorAccount" aria-label="Creator xuyên phiên"><option value="">Chọn creator</option></select></label><label class="field-inline" id="runField" hidden><svg class="icon"><use href="#i-layers"/></svg>Phiên<select id="run" aria-label="Phiên dữ liệu"><option value="">Đang tải…</option></select></label><span class="filter-divider"></span><span id="filterSummary" class="small muted">Tất cả creator · Mọi thời điểm</span><span class="filter-spacer"></span><span class="refresh-label" id="updated">Tự cập nhật mỗi 15 giây</span><button class="btn" id="openFilters"><svg class="icon"><use href="#i-filter"/></svg>Bộ lọc <span id="filterCount"></span></button></div><details class="version-details" id="profileVersion"><summary>Phiên bản dùng cho biểu đồ và cây chủ đề</summary><div class="partition-bar"><svg class="icon"><use href="#i-layers"/></svg><span>Phiên bản thống kê</span><select id="partition" aria-label="Phiên bản của biểu đồ và cây"><option value="">Chưa có kết quả</option></select></div>
+</details></details></section>
 
-<section class="panel creator-directory" data-page="creators" hidden id="creatorDirectory" aria-labelledby="creatorsTitle">
-  <div class="panel-head"><div><h2 id="creatorsTitle">Creator theo dõi</h2><p>Chọn creator để xem chủ đề và các bài đăng. Tiến độ tự cập nhật mỗi 15 giây.</p></div><label class="table-search"><svg class="icon"><use href="#i-search"/></svg><input id="creatorSearch" placeholder="Tìm ID hoặc nền tảng…" aria-label="Tìm creator"></label></div>
+<div class="creator-workspace" id="creatorWorkspace" data-page="creators" hidden><section class="panel creator-directory" data-page="creators" hidden id="creatorDirectory" aria-labelledby="creatorsTitle">
+  <div class="panel-head"><div><h2 id="creatorsTitle">Danh sách creator</h2></div><label class="table-search"><svg class="icon"><use href="#i-search"/></svg><input id="creatorSearch" placeholder="Tìm creator…" aria-label="Tìm creator"></label></div>
   <div class="creator-grid" id="creatorCards"><p class="muted small">Đang tải creator…</p></div>
   <div class="pagination"><span id="creatorPageInfo"></span><div class="page-buttons"><button class="icon-btn" id="creatorPrev" aria-label="Trang creator trước">‹</button><span class="page-number" id="creatorPageNumber">1</span><button class="icon-btn" id="creatorNext" aria-label="Trang creator sau">›</button></div></div>
 </section>
-<section id="creatorProfile" data-page="creators" hidden aria-label="Hồ sơ và nội dung creator"><div class="creator-banner" id="creatorBanner" hidden></div>
+<div class="creator-detail-column"><section id="creatorProfile" data-page="creators" hidden aria-label="Hồ sơ và nội dung creator"><div class="creator-tabs" role="tablist" aria-label="Nội dung hồ sơ">
+<button id="creatorTab-overview" role="tab" aria-selected="true" aria-controls="creatorOverview" data-creator-tab="overview">Tổng quan</button>
+<button id="creatorTab-posts" role="tab" aria-selected="false" aria-controls="source" tabindex="-1" data-creator-tab="posts">Bài đăng</button>
+<button id="creatorTab-topics" role="tab" aria-selected="false" aria-controls="topics" tabindex="-1" data-creator-tab="topics">Cây chủ đề</button>
+</div><div id="creatorOverview" data-creator-panel="overview" role="tabpanel" aria-labelledby="creatorTab-overview">
+<details class="profile-identity"><summary>Tài khoản và phạm vi hồ sơ</summary><div class="creator-banner" id="creatorBanner" hidden></div></details>
 <section class="metrics" aria-label="Tổng quan tiến độ">
 <article class="metric"><div class="metric-top">Tổng bài gốc<span class="metric-icon"><svg class="icon"><use href="#i-file"/></svg></span></div><strong id="metricTotal">—</strong><div class="metric-foot">Mỗi bài được tính một lần</div><div class="metric-line" style="width:100%"></div></article>
 <article class="metric"><div class="metric-top">Đã hoàn tất<span class="metric-icon"><svg class="icon"><use href="#i-check"/></svg></span></div><strong id="metricDone">—</strong><div class="metric-foot" id="doneNote">Kết quả đã xử lý xong</div><div class="metric-line" id="doneLine"></div></article>
@@ -283,11 +347,10 @@ h1 {font-size:clamp(28px,3vw,40px); line-height:1.18}
 <div class="insights-grid"><section><h3>Chủ đề nổi bật</h3><div id="insightsTopics"></div></section>
 <section><h3>Thay đổi chủ đề gần đây</h3><p id="insightsPeriod" class="muted"></p><div id="insightsChanges"></div></section></div>
 <p id="insightsNote" class="form-help"></p></div></section>
-<details class="version-details"><summary>Phiên bản dùng cho biểu đồ và cây chủ đề</summary><div class="partition-bar"><svg class="icon"><use href="#i-layers"/></svg><span>Phiên bản thống kê</span><select id="partition" aria-label="Phiên bản của biểu đồ và cây"><option value="">Chưa có kết quả</option></select></div>
-</details><div class="charts"><section class="panel"><div class="panel-head"><div><h2>Nhịp nội dung</h2><p>Số bài đã xử lý theo ngày đăng · UTC+7</p></div><span class="pill gray">Theo ngày</span></div><div class="chart-meta"><strong id="chartTotal">—</strong><span><i class="legend-dot"></i><span id="chartLabel">bài gốc</span></span></div><div class="chart" id="timeline"><div class="chart-empty">Đang tải diễn biến nội dung…</div></div></section><section class="panel"><div class="panel-head"><div><h2>Trạng thái phân loại</h2><p>Kết quả trong phiên bản đang chọn</p></div><svg class="icon muted"><use href="#i-grid"/></svg></div><div class="distribution"><div class="donut" id="donut"></div><div class="distribution-legend" id="distributionLegend"></div></div><div class="panel-note">Hoàn tất xử lý có thể bao gồm bài chưa có nhãn chủ đề.</div></section></div>
-<div class="content-layout"><section class="panel" id="topics"><div class="panel-head"><div><h2>Khám phá chủ đề</h2><p>Chọn nhánh để xem nội dung liên quan</p></div><button class="icon-btn" id="clearNode" title="Bỏ lọc chủ đề" aria-label="Bỏ lọc chủ đề"><svg class="icon"><use href="#i-refresh"/></svg></button></div><div class="tree-search"><svg class="icon"><use href="#i-search"/></svg><input id="treeSearch" placeholder="Tìm trong cây chủ đề…" aria-label="Tìm chủ đề"></div><div class="tree" id="tree"><div class="chart-empty" style="padding:30px">Đang tải cây chủ đề…</div></div><div class="tree-footer"><strong id="nodeCount">—</strong> chủ đề · Mỗi bài / mỗi nhánh tính một lần</div></section>
-<section class="panel" id="source"><div class="panel-head"><div><h2>Nội dung nguồn <span class="count-label" id="evidenceCount">0 bài</span></h2><p>Từ kết quả phân loại đến bài đăng gốc</p></div><span id="nodeTag" class="filter-tag" hidden><span id="nodeTagName"></span><button id="removeNode" aria-label="Bỏ lọc nhánh">×</button></span></div><div class="table-toolbar"><label class="table-search"><svg class="icon"><use href="#i-search"/></svg><input id="contentSearch" placeholder="Tìm bài đăng, creator…" aria-label="Tìm nội dung nguồn"></label><span class="small muted" id="searchCount"></span></div><div class="table-scroll"><table><thead><tr><th>Nội dung</th><th>Creator / Ngày đăng</th><th>Chủ đề / Kết quả</th><th></th></tr></thead><tbody id="contents"><tr><td colspan="4" class="empty-cell">Đang tải nội dung…</td></tr></tbody></table></div><div class="pagination"><span id="pageInfo">Chưa có nội dung</span><div class="page-buttons"><button class="icon-btn" id="prevPage" aria-label="Trang trước">‹</button><span class="page-number" id="pageNumber">1</span><button class="icon-btn" id="nextPage" aria-label="Trang sau">›</button></div></div></section></div>
-</section><section id="operations" data-page="operations" hidden aria-label="Chi tiết vận hành"><div class="operations-tools"><div><h2>Lịch thu thập và công cụ</h2><p>Quản lý nguồn, nhập dữ liệu và kiểm tra lịch sử xử lý.</p></div><button class="btn" id="openImport"><svg class="icon"><use href="#i-drive"/></svg><span>Nhập Drive</span></button></div><section class="panel" id="watchPanel" style="margin-bottom:22px">
+<details class="profile-charts"><summary>Nhịp đăng và trạng thái phân loại</summary><div class="charts"><section class="panel"><div class="panel-head"><div><h2>Nhịp nội dung</h2><p>Số bài đã xử lý theo ngày đăng · UTC+7</p></div><span class="pill gray">Theo ngày</span></div><div class="chart-meta"><strong id="chartTotal">—</strong><span><i class="legend-dot"></i><span id="chartLabel">bài gốc</span></span></div><div class="chart" id="timeline"><div class="chart-empty">Đang tải diễn biến nội dung…</div></div></section><section class="panel"><div class="panel-head"><div><h2>Trạng thái phân loại</h2><p>Kết quả trong phiên bản đang chọn</p></div><svg class="icon muted"><use href="#i-grid"/></svg></div><div class="distribution"><div class="donut" id="donut"></div><div class="distribution-legend" id="distributionLegend"></div></div><div class="panel-note">Hoàn tất xử lý có thể bao gồm bài chưa có nhãn chủ đề.</div></section></div>
+</details></div><div class="content-layout creator-sections"><section class="panel" id="topics" data-creator-panel="topics" role="tabpanel" aria-labelledby="creatorTab-topics" hidden><div class="panel-head"><div><h2>Khám phá chủ đề</h2><p>Chọn nhánh để xem nội dung liên quan</p></div><button class="icon-btn" id="clearNode" title="Bỏ lọc chủ đề" aria-label="Bỏ lọc chủ đề"><svg class="icon"><use href="#i-refresh"/></svg></button></div><div class="tree-search"><svg class="icon"><use href="#i-search"/></svg><input id="treeSearch" placeholder="Tìm trong cây chủ đề…" aria-label="Tìm chủ đề"></div><div class="tree" id="tree"><div class="chart-empty" style="padding:30px">Đang tải cây chủ đề…</div></div><div class="tree-footer"><strong id="nodeCount">—</strong> chủ đề · Mỗi bài / mỗi nhánh tính một lần</div></section>
+<section class="panel" id="source" data-creator-panel="posts" role="tabpanel" aria-labelledby="creatorTab-posts" hidden><div class="panel-head"><div><h2>Nội dung nguồn <span class="count-label" id="evidenceCount">0 bài</span></h2><p>Từ kết quả phân loại đến bài đăng gốc</p></div><span id="nodeTag" class="filter-tag" hidden><span id="nodeTagName"></span><button id="removeNode" aria-label="Bỏ lọc nhánh">×</button></span></div><div class="table-toolbar"><label class="table-search"><svg class="icon"><use href="#i-search"/></svg><input id="contentSearch" placeholder="Tìm bài đăng, creator…" aria-label="Tìm nội dung nguồn"></label><span class="small muted" id="searchCount"></span></div><div class="table-scroll"><table><thead><tr><th>Nội dung</th><th>Creator / Ngày đăng</th><th>Chủ đề / Kết quả</th><th></th></tr></thead><tbody id="contents"><tr><td colspan="4" class="empty-cell">Đang tải nội dung…</td></tr></tbody></table></div><div class="pagination"><span id="pageInfo">Chưa có nội dung</span><div class="page-buttons"><button class="icon-btn" id="prevPage" aria-label="Trang trước">‹</button><span class="page-number" id="pageNumber">1</span><button class="icon-btn" id="nextPage" aria-label="Trang sau">›</button></div></div></section></div>
+</section></div></div><section id="operations" data-page="operations" hidden aria-label="Chi tiết vận hành"><div class="operations-tools"><div><h2>Lịch thu thập và công cụ</h2><p>Quản lý nguồn, nhập dữ liệu và kiểm tra lịch sử xử lý.</p></div><button class="btn" id="openImport"><svg class="icon"><use href="#i-drive"/></svg><span>Nhập Drive</span></button></div><section class="panel" id="watchPanel" style="margin-bottom:22px">
   <div class="panel-head"><div><h2>Nguồn đang theo dõi</h2><p id="collectorStatus">Đang kiểm tra collector…</p></div><button class="btn primary" id="openWatch">+ Theo dõi creator</button></div>
   <div class="table-scroll" style="margin-top:18px"><table><thead><tr><th>Tài khoản nguồn</th><th>Lịch thu thập</th><th>Lượt gần nhất</th><th></th></tr></thead><tbody id="watchRows"><tr><td colspan="4" class="empty-cell">Đang tải nguồn theo dõi…</td></tr></tbody></table></div>
 </section>
@@ -356,18 +419,42 @@ function syncAccountSelect(){
   if(activeCreator&&!values.some(c=>c.value===activeCreator)){const c=lastProfile?.creator;values.unshift({value:activeCreator,label:c?c.source+' · '+(c.display_name||c.creator_id):'Creator đã chọn'});}
   options('creatorAccount',values,'Chọn creator');$('creatorAccount').value=activeCreator;
 }
+function setCreatorTab(name){
+  document.querySelectorAll('[data-creator-panel]').forEach(panel=>panel.hidden=panel.dataset.creatorPanel!==name);
+  document.querySelectorAll('[data-creator-tab]').forEach(tab=>{
+    const selected=tab.dataset.creatorTab===name;
+    tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1;
+  });
+}
+document.querySelectorAll('[data-creator-tab]').forEach(tab=>{
+  tab.onclick=()=>setCreatorTab(tab.dataset.creatorTab);
+  tab.onkeydown=event=>{
+    const tabs=[...document.querySelectorAll('[data-creator-tab]')],index=tabs.indexOf(tab);
+    let next;
+    if(event.key==='ArrowRight')next=(index+1)%tabs.length;
+    if(event.key==='ArrowLeft')next=(index+tabs.length-1)%tabs.length;
+    if(event.key==='Home')next=0;
+    if(event.key==='End')next=tabs.length-1;
+    if(next===undefined)return;
+    event.preventDefault();tabs[next].focus();setCreatorTab(tabs[next].dataset.creatorTab);
+  };
+});
+$('profileFilter').onclick=()=>$('openFilters').click();
 function renderCreatorCards(){
   $('creatorCards').replaceChildren();
   for(const c of creatorRows){const b=el('button',undefined,'creator-card'+(c.creator_key===activeCreator?' selected':''));b.setAttribute('aria-pressed',String(c.creator_key===activeCreator));b.title=c.display_name||c.creator_id;
-    b.append(el('span',c.source,'pill'),el('strong',c.display_name||c.creator_id,'creator-id'));const stats=el('div',undefined,'creator-stats');
+    const top=el('div',undefined,'creator-card-top'),avatar=el('span',(c.display_name||c.creator_id).replace(/^@/,'').slice(0,2).toLocaleUpperCase('vi'),'creator-initials'),identity=el('div');
+    identity.append(el('strong',c.display_name||c.creator_id,'creator-id'),el('span',c.source,'creator-platform'));
+    top.append(avatar,identity);b.append(top);const stats=el('div',undefined,'creator-stats');
     stats.append(el('span',fmt(c.total_contents)+' bài gốc'),el('span',fmt(c.completed)+' đã xong'));
     const pending=(c.queued||0)+(c.running||0)+(c.awaiting_sink||0);
     if(pending)stats.append(el('span',fmt(pending)+' chưa hoàn tất'));if(c.failed)stats.append(el('span',fmt(c.failed)+' có lỗi'));b.append(stats);
     const progress=el('div',undefined,'creator-progress'),fill=el('span');const percent=c.total_contents?Math.min(100,Math.round((c.completed||0)/c.total_contents*100)):0;fill.style.width=percent+'%';progress.setAttribute('role','progressbar');progress.setAttribute('aria-label','Tiến độ xử lý của '+c.creator_id);progress.setAttribute('aria-valuenow',percent);progress.setAttribute('aria-valuemin','0');progress.setAttribute('aria-valuemax','100');progress.append(fill);
-    const bottom=el('div',undefined,'card-bottom');bottom.append(el('span','Cập nhật '+dateTime(c.last_observed_at),'date'),el('span','Xem hồ sơ →','card-open'));b.append(progress,bottom);b.onclick=()=>chooseCreator(c.creator_key);$('creatorCards').append(b);}
+    const bottom=el('div',undefined,'card-bottom');bottom.append(el('span','Cập nhật '+dateTime(c.last_observed_at),'date'),el('span',c.creator_key===activeCreator?'Đang xem':'Mở hồ sơ','card-open'));b.append(progress,bottom);b.onclick=()=>chooseCreator(c.creator_key);$('creatorCards').append(b);}
   if(!creatorRows.length)$('creatorCards').append(el('p','Chưa có creator phù hợp. Thêm nguồn theo dõi để bắt đầu thu thập.','muted small'));
 }
 function chooseCreator(key){
+  setCreatorTab('overview');
   $('creatorInsights').hidden=true;
   requestId++;activeCreator=key;selectedNode=null;page=1;filters.creator_id='';modelVersions=new Set();filters.model_version='';
   const url=new URL(location.href);if(key)url.searchParams.set('creator',key);else url.searchParams.delete('creator');history.replaceState(null,'',url);setPage('creators');
@@ -429,7 +516,7 @@ function renderCreatorInsights(){
   for(const topic of data.topics.slice(0,3)){
     const box=el('article',undefined,'insight-topic'),button=el('button',undefined,'insight-topic-link');
     button.append(el('strong',topic.name),el('span',topic.posts.length+'/'+n+' bài · '+Math.round(topic.posts.length/n*100)+'%'));
-    button.onclick=()=>{selectedNode=topic.id;page=1;view().then(()=>{$('source').scrollIntoView({block:'start',behavior:'smooth'});});};
+    button.onclick=()=>{selectedNode=topic.id;page=1;setCreatorTab('posts');view().then(()=>{$('source').scrollIntoView({block:'start',behavior:'smooth'});});};
     const meter=el('div',undefined,'insight-meter'),fill=el('span');fill.style.width=(topic.posts.length/n*100)+'%';meter.append(fill);
     box.append(button,meter);
     const examples=el('details'),summary=el('summary','Bài minh họa');examples.append(summary);
@@ -446,7 +533,7 @@ function renderCreatorInsights(){
   }else{
     data.changes.slice(0,3).forEach(topic=>{
       const row=el('article',undefined,'insight-change'),button=el('button',topic.name,'insight-topic-link');
-      button.onclick=()=>{selectedNode=topic.id;page=1;view().then(()=>{$('source').scrollIntoView({block:'start',behavior:'smooth'});});};
+      button.onclick=()=>{selectedNode=topic.id;page=1;setCreatorTab('posts');view().then(()=>{$('source').scrollIntoView({block:'start',behavior:'smooth'});});};
       row.append(button,el('strong','+'+topic.delta.toLocaleString('vi-VN',{maximumFractionDigits:1})+' điểm %','insight-delta'),
         el('p',topic.before+'/'+data.previous.length+' bài → '+topic.now+'/'+data.recent.length+' bài'+(!topic.before?' · Xuất hiện trong mẫu giai đoạn sau':''),'muted'));
       $('insightsChanges').append(row);
@@ -476,7 +563,7 @@ function renderTree(){
   nodes.forEach(n=>{if(!children.has(n.parent_id))children.set(n.parent_id,[]);children.get(n.parent_id).push(n);});
   if(search)nodes.filter(n=>(n.name+' '+n.id).toLocaleLowerCase('vi').includes(search)).forEach(n=>{visible.add(n.id);let parent=lookup.get(n.parent_id);while(parent){visible.add(parent.id);parent=lookup.get(parent.parent_id);}});
   const add=(n,color)=>{if(search&&!visible.has(n.id))return;const sub=children.get(n.id)||[],row=el('div',undefined,'tree-row'+(selectedNode===n.id?' selected':''));row.style.paddingLeft=((n.depth-1)*12)+'px';const toggle=el('button',sub.length?'›':'','tree-toggle');toggle.type='button';if(sub.length){toggle.setAttribute('aria-label','Mở nhánh '+n.name);toggle.setAttribute('aria-expanded',String(expanded.has(n.id)||!!search));toggle.onclick=()=>{expanded.has(n.id)?expanded.delete(n.id):expanded.add(n.id);renderTree();};}else{toggle.disabled=true;toggle.setAttribute('aria-hidden','true');}
-    const pick=el('button',undefined,'tree-pick');pick.type='button';pick.setAttribute('aria-pressed',String(selectedNode===n.id));pick.title=n.name+' · '+fmt(p?.nodes[n.id])+' bài';const swatch=el('span',undefined,'node-color');swatch.style.background=color;pick.append(swatch,el('span',n.name,'tree-name'),el('span',fmt(p?.nodes[n.id]),'tree-count'));pick.onclick=()=>{selectedNode=selectedNode===n.id?null:n.id;page=1;view();};row.append(toggle,pick);$('tree').append(row);if(expanded.has(n.id)||search)sub.forEach(n=>add(n,color));};
+    const pick=el('button',undefined,'tree-pick');pick.type='button';pick.setAttribute('aria-pressed',String(selectedNode===n.id));pick.title=n.name+' · '+fmt(p?.nodes[n.id])+' bài';const swatch=el('span',undefined,'node-color');swatch.style.background=color;pick.append(swatch,el('span',n.name,'tree-name'),el('span',fmt(p?.nodes[n.id]),'tree-count'));pick.onclick=()=>{selectedNode=selectedNode===n.id?null:n.id;page=1;setCreatorTab('posts');view();};row.append(toggle,pick);$('tree').append(row);if(expanded.has(n.id)||search)sub.forEach(n=>add(n,color));};
   roots.forEach((n,i)=>add(n,palette[i%palette.length]));$('nodeCount').textContent=fmt(nodes.length);if(!$('tree').children.length)empty('tree','Không tìm thấy chủ đề phù hợp.');
 }
 function platform(url){try{const h=new URL(url).hostname;return h.includes('tiktok')?'TikTok':h.includes('youtu')?'YouTube':h.includes('facebook')||h==='fb.watch'?'Facebook':h.includes('instagram')?'Instagram':'Bài đăng';}catch{return 'Bài đăng';}}
@@ -746,7 +833,7 @@ function setPage(name,{updateHash=true,focus=true}={}){
   if(!pages[name]||(name==='comments'&&!commentsEnabled))name='overview';currentPage=name;
   document.querySelectorAll('[data-page]').forEach(node=>{node.hidden=node.dataset.page!==name;});
   document.querySelectorAll('[data-pages]').forEach(node=>{node.hidden=!node.dataset.pages.split(' ').includes(name);});
-  if(name==='creators')$('creatorProfile').before($('contextBar'));else if(name==='operations')$('operations').before($('contextBar'));
+  if(name==='creators')$('creatorProfile').prepend($('contextBar'));else if(name==='operations')$('operations').before($('contextBar'));
   if(name==='comments')refreshComments();
   $('openWatchTop').hidden=name==='comments';
   if(name==='creators')$('creatorDirectory').hidden=!isCreatorScope();
@@ -757,7 +844,7 @@ function setPage(name,{updateHash=true,focus=true}={}){
 }
 document.querySelectorAll('[data-view]').forEach(link=>link.addEventListener('click',event=>{event.preventDefault();setPage(link.dataset.view);}));
 window.addEventListener('popstate',()=>setPage(pageFromLocation(),{updateHash:false}));
-window.addEventListener('hashchange',()=>{setPage(pageFromLocation(),{updateHash:false,focus:false});const target=location.hash.slice(1);if(['topics','source','processing'].includes(target))$(target).scrollIntoView();});
+window.addEventListener('hashchange',()=>{setPage(pageFromLocation(),{updateHash:false,focus:false});const target=location.hash.slice(1);if(target==='topics')setCreatorTab('topics');if(target==='source')setCreatorTab('posts');if(['topics','source','processing'].includes(target))$(target).scrollIntoView();});
 let simulation=null;
 async function loadSimulation(){
   try{
@@ -887,6 +974,7 @@ function renderOverview(){
   $('attentionLead').textContent=issues===1&&attention.textContent.startsWith('Chưa có vấn đề')?'Không có lỗi hiện hành được ghi nhận.':'Thông tin cần kiểm tra, tách riêng với tiến độ phân tích.';
 }
 setPage(pageFromLocation(),{updateHash:false,focus:false});
+if(location.hash==='#topics')setCreatorTab('topics');if(location.hash==='#source')setCreatorTab('posts');
 reload();setInterval(()=>{if(!document.hidden&&!document.querySelector('dialog[open]')){if(currentPage==='comments'){refreshComments();checkHealth();return;}if(!activeRequest&&hasSelection())view({quiet:true});if(isCreatorScope())loadCreators(true).then(()=>{if(!activeRequest&&hasSelection()&&!lastProfile?.creator)view({quiet:true});}).catch(()=>{});loadAutomation();checkHealth();}},15000);
 setInterval(()=>{if(!document.hidden&&currentPage==='overview'&&!document.querySelector('dialog[open]'))loadOverview();},5000);
 </script>

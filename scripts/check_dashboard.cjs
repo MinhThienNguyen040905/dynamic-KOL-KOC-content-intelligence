@@ -106,6 +106,11 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   clickView('creators');assert.equal($('overview').hidden,true);assert.equal($('creatorDirectory').hidden,false);assert.equal($('creatorProfile').hidden,false);assert.equal($('operations').hidden,true);
   assert.equal(w.document.querySelector('nav [aria-current=page]').dataset.view,'creators');assert.equal($('creatorCards').querySelector('[role=progressbar]').getAttribute('aria-valuenow'),'80');
   $('creatorCards').querySelector('.creator-card').click();await waitFor(()=>scrollEvents.includes('contextBar'));
+  assert.equal($('creatorOverview').hidden,false);assert.equal($('source').hidden,true);
+  $('creatorTab-posts').click();assert.equal($('creatorOverview').hidden,true);assert.equal($('source').hidden,false);
+  $('creatorTab-posts').dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
+  assert.equal($('topics').hidden,false);assert.equal($('creatorTab-topics').getAttribute('aria-selected'),'true');
+  $('creatorTab-posts').click();
   const original=$('contents').querySelector('.post-link');assert.equal(original.href,'https://www.tiktok.com/@fixture/video/123');assert.equal(original.target,'_blank');assert.match(original.rel,/noopener/);
   const cover=original.querySelector('img');assert(cover);assert.equal(cover.loading,'lazy');cover.click();assert.equal(sourceClicks.length,2);assert.equal($('detailDialog').open,false);
   cover.dispatchEvent(new w.Event('error'));assert.equal(original.querySelector('img'),null);assert.match(original.textContent,/Chưa có ảnh/);

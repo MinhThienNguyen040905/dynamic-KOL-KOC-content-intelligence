@@ -10,6 +10,12 @@ Dashboard `/` có bốn mục, đổi bằng sidebar hoặc hash URL:
 | `#operations` | Lịch nguồn, tạm dừng/tiếp tục, chi tiết thu thập, nhập Drive, lịch sử job và phân loại lại theo phiên |
 
 Tổng quan gom bốn chỉ số vào một dải; mở **Lịch thu thập và tiến độ từng bước** để xem từng khâu.
+Trang Creator có danh sách chọn bên trái và hồ sơ bên phải trên desktop.
+Hồ sơ chia ba tab Tổng quan / Bài đăng / Cây chủ đề, hỗ trợ phím mũi tên/Home/End.
+Chọn creator khác về tab Tổng quan; bấm chủ đề trong tóm tắt hoặc cây chuyển sang
+tab Bài đăng với bộ lọc nhánh. Bộ lọc thời gian có nút riêng ở đầu hồ sơ;
+phạm vi, phiên bản và biểu đồ mặc định thu gọn. Màn hình nhỏ xếp danh sách
+creator lên trên hồ sơ, giới hạn chiều cao danh sách để giữ nội dung dễ tiếp cận.
 Tổng quan có chọn chế độ Giả lập streaming từ Drive, giới hạn bài/nhịp gửi,
 STT/OCR và nút bắt đầu/dừng. Theo dõi tiến độ gửi riêng với tiến độ AI;
 xem [cơ chế và giới hạn replay](23-streaming-handoff.md).

@@ -4,6 +4,9 @@
 
 ### Tóm tắt hồ sơ nội dung creator — 18/12/2026
 
+- Bố cục Creator được sắp xếp lại: rail danh sách compact bên trái, hồ sơ bên phải, ba tab Tổng quan/Bài đăng/Cây chủ đề. Chọn creator về Tổng quan; bấm nhánh hoặc nhóm nổi bật chuyển sang Bài đăng. Nút bộ lọc thời gian ở đầu, scope/version/charts/identity mở theo nhu cầu.
+- Đã build và triển khai API. Hai bộ DOM đạt, bổ sung regression tab và phím mũi tên. Chromium 390px/1440px đọc hồ sơ thật, chuyển tab, mở dialog phân tích, lọc chủ đề và kiểm tra chiều ngang đạt; đã xem ảnh desktop/mobile ở .local/creators-1440.png và creators-390.png.
+
 - Đầu hồ sơ có Tổng quan nội dung creator, ba nhóm chủ đề cấp 1 nổi bật, số bài/tỷ lệ trên classified và bài minh họa. Bấm nhóm lọc danh sách nguồn; summary vẫn theo phạm vi chưa lọc nhánh. Dedupe mỗi content/node, tách taxonomy/model theo phiên bản đang chọn.
 - So sánh hai giai đoạn 30 ngày theo ngày đăng mới nhất trong phạm vi xem (UTC+7); thay đổi tỷ trọng bằng điểm %, kèm tử/mẫu số từng kỳ. Kỳ thiếu bài classified báo chưa đủ dữ liệu. Không có thêm model call.
 - Đã triển khai API image chứa frontend. DOM regression kiểm tra đa nhãn/dedupe/model partition/30 ngày và empty state đạt; hai bộ DOM đạt. Chromium 390px/1440px đọc hồ sơ Duy Luân thật, lọc chủ đề và kiểm tra tổng hợp giữ nguyên; hồ sơ @vinhthichanngon hiện 3 needs_review hiển thị thiếu nhãn đúng.
