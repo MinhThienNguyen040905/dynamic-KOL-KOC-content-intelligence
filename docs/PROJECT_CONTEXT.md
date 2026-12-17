@@ -1,6 +1,31 @@
 # Ngữ cảnh và tiến độ dự án cho phiên làm việc mới
 
-**Cập nhật: 16/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+**Cập nhật: 17/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+
+### Bình luận 100 mẫu, Claude → Groq → local — 17/12/2026
+
+- Kiểm tra tiếp theo: worker đã nhận Groq key. Endpoint danh sách model trả HTTP 200; `llama-3.3-70b-versatile` trả 404 và vắng trong danh sách tài khoản. Đã đặt `COMMENT_GROQ_MODEL=openai/gpt-oss-20b` trong cấu hình local. Sau đó PostgreSQL ghi nhận ít nhất 3 lô Groq completed, mỗi lô 5 bình luận qua validator. Giới hạn vẫn là 10 lượt Groq/ngày.
+
+- Đã áp dụng migration 011 và triển khai API, collector bình luận, worker. Mẫu mới tối đa 100 bình luận cấp đầu/bài/lượt, đọc nhiều trang, loại trùng ID. Mẫu cũ giữ giới hạn cũ. Xem docs 29 về cap và thứ tự chuyển provider.
+- Runtime xác nhận cap Claude 10/10, Groq chưa có key, Ollama llama3.2:3b đã hoàn tất một lô thật. Bảy lô local đầu bị validator chặn do ref/trạng thái; đã sửa schema local và xếp lại bảy lô, giữ lịch sử. Chưa đối soát toàn bộ lô xếp lại hoặc xác nhận mẫu thật đủ 100. Chưa gọi Groq thật.
+- Kiểm tra PostgreSQL schema tạm và adapter bình luận: 22 passed. Full suite 217 passed, 50 skipped trước tinh chỉnh schema Ollama; test adapter Groq/local đạt sau tinh chỉnh. DOM bình luận và Compose đạt. Groq key nhập tại dòng GROQ_API_KEY trong .env.comments.
+
+### Giao diện dashboard và bình luận — 17/12/2026
+
+- Tổng quan gom bốn chỉ số và thu gọn lịch/tiến độ từng bước. Trang bình luận ưu tiên bộ lọc creator, số liệu mẫu và bảng phản ứng; có thể mở trích dẫn, tiến độ thu và ngân sách API.
+- Đã build và triển khai API. Hai bộ DOM `scripts/check_dashboard.cjs`, `scripts/check_comments.cjs` đạt. Chromium kiểm tra Tổng quan, Creator, Vận hành và Bình luận ở 390px/1440px, mở phần chi tiết và kiểm tra chiều rộng trang. Lượt này chỉ đổi giao diện.
+
+### Khởi động lại Docker theo yêu cầu — 17/12/2026
+
+- Chạy `scripts/start.ps1` thành công khoảng 10:25–10:26 giờ Việt Nam; giữ cấu hình,
+  dữ liệu và model hiện có, không yêu cầu build lại hoặc xóa volume/checkpoint.
+- Compose `--wait` hoàn tất: các dịch vụ dài hạn running, dịch vụ có healthcheck
+  healthy; `setup`, `models-v2`, `airflow-init` hoàn tất thành công.
+- Dashboard `/`, API `/v2/pipeline/health`, AI `/ready` trả HTTP 200. Airflow
+  `/api/v2/monitor/health` trả HTTP 200, metadatabase/scheduler/triggerer/dag_processor healthy.
+- Lịch và hàng đợi cũ có thể tiếp tục; không chủ động trigger crawl/import/reprocess
+  hoặc gọi model/API thử. Chưa đối soát bài/nhãn/quota sau khởi động; không chạy tests
+  vì không sửa code ứng dụng.
 
 ### Mở rộng comment qua gateway Claude, đã chạy mẫu thật — 16/12/2026
 

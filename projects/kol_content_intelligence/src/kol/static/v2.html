@@ -34,6 +34,46 @@ dialog{background:white;color:var(--ink);border:1px solid var(--line);border-rad
 .context-bar{background:white;border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin-bottom:22px}.context-heading{display:flex;align-items:center;justify-content:space-between;gap:16px}.context-heading .eyebrow{font-size:9px;color:#9690a5}.context-heading h2{font-size:17px;color:#4b425e;margin-top:4px;overflow-wrap:anywhere}.advanced-controls{margin-top:13px}.advanced-controls>summary,.version-details>summary{font-size:11px;color:#827591;margin:0;cursor:pointer}.advanced-controls .filterbar{box-shadow:none;border:0;padding:16px 0 0;margin:0;flex-wrap:wrap}.version-details{padding:13px 17px;background:white;border:1px solid var(--line);border-radius:10px;margin-bottom:20px}.version-details .partition-bar{padding:12px 0 0;margin:0;border:0}.version-details select{max-width:100%}.creator-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.creator-card{padding:19px;background:#fff}.creator-card .creator-id{font-size:16px;color:#3e3750;margin:12px 0}.creator-card .creator-stats{flex-wrap:wrap;gap:5px 12px;color:#707486;font-size:12px}.creator-progress{height:5px;background:#eeebf5;border-radius:5px;margin-top:16px;overflow:hidden}.creator-progress>span{display:block;height:100%;background:#9c87de;border-radius:5px}.creator-card .card-bottom{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:13px}.creator-card .date{margin:0;color:#858594}.creator-card .card-open{font-size:11px;color:var(--purple);white-space:nowrap}.creator-banner{background:#f4f2fb;border-color:#e6e0f4}.creator-banner strong{font-size:18px;color:#45385f}.creator-banner p{font-size:12px;color:#7a7187}.metrics .metric-top{font-size:12px}.metrics{margin-top:20px}.operations-tools{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;gap:16px}.operations-tools h2{font-size:18px}.operations-tools p{font-size:12px;color:#7b7e8e;margin-top:5px}.technical-links{display:flex;align-items:center;gap:22px;flex-wrap:wrap;padding:4px 0 12px}.watch-audit{margin-top:9px}.watch-audit>summary{margin:0;font-size:11px;color:#827491}.watch-audit>div{padding-top:6px}.pill{max-width:230px}.pill.gray{color:#777384;background:#f0f0f5}.date{color:#858090}.post-title{color:#484052}td{color:#686278}th{color:#7b738a}.panel-head{gap:16px}
 @media(max-width:1100px){.overview-grid{grid-template-columns:minmax(0,1fr)}.overview-metrics{gap:12px}.overview-metrics article{padding:18px}.activity-copy h2{font-size:21px}.activity-aside{max-width:170px}.creator-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.page-head h1{font-size:25px}.page-head p{font-size:12px;max-width:100%}.activity-hero{padding:20px;gap:14px;flex-wrap:wrap}.activity-indicator{width:42px;height:42px}.activity-copy{flex-basis:calc(100% - 60px)}.activity-copy h2{font-size:20px}.activity-copy p{font-size:12px}.activity-aside{max-width:none;width:100%;flex-direction:row;justify-content:space-between;align-items:center}.overview-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.overview-metrics article{padding:16px}.overview-metrics strong{font-size:30px}.overview-metrics article>span{font-size:11px}.overview-metrics small{font-size:10px}.flow-summary{grid-template-columns:1fr;gap:20px}.overview-footnote{text-align:left;line-height:1.8}.context-heading{align-items:flex-start}.context-bar{padding:17px}.context-heading h2{font-size:15px}.creator-grid{grid-template-columns:1fr}.recent-work{padding-inline:18px}.recent-row{gap:10px}.recent-row>.pill{font-size:9px;max-width:115px}.operations-tools{align-items:flex-start}.operations-tools .btn{flex-shrink:0}.filterbar .field-inline select{max-width:min(250px,65vw)}.partition-bar select{width:100%}}
+
+:root {
+  --bg:#f5f7f7; --ink:#192e33; --muted:#576a70; --line:#dce4e5;
+  --purple:#11685f; --light:#e4f1ed;
+}
+.sidebar {background:#142e34; color:#f4faf9; border:0}
+.brand-mark {background:#a4e8cd; color:#153d38; box-shadow:none}
+.brand-name {color:white}
+.sidebar .nav-caption,.sidebar .workspace span {color:#abc4c7}
+.sidebar .nav-link {color:#daebeb; font-size:14px}
+.sidebar .nav-link:hover,.sidebar .nav-link.active {background:#23464b; color:white}
+.sidebar .nav-link.active {box-shadow:inset 3px 0 #98e6c5}
+.sidebar .nav-count {background:#31545a; color:white}
+.sidebar .workspace {border-color:#375256}
+.topbar {height:58px}
+.main {max-width:1450px}
+h1 {font-size:clamp(28px,3vw,40px); line-height:1.18}
+.panel-head h2 {font-size:18px; color:var(--ink)}
+.btn,.connection,.text-link {font-size:12px}
+.btn.primary:hover {background:#104f48}
+.activity-hero {background:#18464a; border-color:#18464a; border-radius:16px}
+.activity-indicator {background:#275c5d; color:#adf1d2}
+.activity-copy h2 {color:white}
+.activity-copy p,.activity-aside>span:last-child,.activity-copy .eyebrow {color:#cfebe5}
+.activity-hero[data-stale=true] .activity-copy p,.activity-hero[data-stale=true] .activity-aside>span:last-child,.activity-hero[data-stale=true] .eyebrow {color:#55636b}
+.overview-metrics {gap:0; background:white; border:1px solid var(--line); border-radius:14px; overflow:hidden}
+.overview-metrics article {border:0; border-radius:0; box-shadow:none; border-inline-start:1px solid var(--line)}
+.overview-metrics article:first-child {border:0}
+.overview-metrics article>span {color:#495e64; font-size:13px}
+.overview-metrics article strong {color:var(--ink); font-variant-numeric:tabular-nums}
+.flow-detail {border-top:1px solid var(--line); padding:14px 0}
+.flow-detail>summary {cursor:pointer; color:var(--purple); font-weight:600}
+.flow-detail .flow-summary {margin-top:12px}
+.creator-banner {background:#edf6f2; border-color:#cfe3d9}
+.creator-progress>span {background:#36816f}
+@media(max-width:760px) {
+  .overview-metrics article:nth-child(odd) {border-inline-start:0}
+  .overview-metrics article:nth-child(n+3) {border-top:1px solid var(--line)}
+}
+@media(prefers-reduced-motion:reduce) {html {scroll-behavior:auto}}
 </style>
 </head>
 <body>
@@ -56,7 +96,7 @@ dialog{background:white;color:var(--ink);border:1px solid var(--line);border-rad
 <symbol id="i-drive" viewBox="0 0 24 24"><path d="M9 3h6l8 14-3 5H4l-3-5Zm0 0 8 14H1M15 3 4 22M8 17h15"/></symbol>
 </defs></svg>
 <aside class="sidebar" id="sidebar" aria-label="Điều hướng chính">
-<a class="brand" href="#overview"><span class="brand-mark"><svg class="icon"><use href="#i-layers"/></svg></span><div><div class="brand-name">KOL Intelligence<span style="color:var(--purple)">.</span></div><div class="brand-sub">CONTENT & INSIGHTS</div></div></a>
+<a class="brand" href="#overview"><span class="brand-mark"><svg class="icon"><use href="#i-layers"/></svg></span><div><div class="brand-name">KOL Intelligence<span style="color:var(--purple)">.</span></div></div></a>
 <div class="nav-caption eyebrow">Không gian làm việc</div>
 <nav aria-label="Các mục dashboard">
 <a class="nav-link active" href="#overview" data-view="overview"><svg class="icon"><use href="#i-grid"/></svg>Tổng quan</a>
@@ -64,25 +104,25 @@ dialog{background:white;color:var(--ink);border:1px solid var(--line);border-rad
 <a class="nav-link" href="/comments"><svg class="icon"><use href="#i-activity"/></svg>Thảo luận từ comment</a>
 <a class="nav-link" href="#operations" data-view="operations"><svg class="icon"><use href="#i-activity"/></svg>Vận hành<span class="nav-count" id="queueCount">—</span></a>
 </nav>
-<div class="sidebar-bottom"><div class="note"><strong>Mỗi nội dung, một góc nhìn.</strong>Khám phá chủ đề của creator qua từng bài đăng và từng thời điểm.</div><a class="nav-link" id="navImport" href="#operations" data-view="operations"><svg class="icon"><use href="#i-drive"/></svg>Nhập dữ liệu & công cụ</a><div class="workspace"><div class="avatar">SE</div><div><strong>Dự án SE363</strong><span>Dynamic KOL/KOC</span></div></div></div>
+<div class="sidebar-bottom"><a class="nav-link" id="navImport" href="#operations" data-view="operations"><svg class="icon"><use href="#i-drive"/></svg>Nhập dữ liệu & công cụ</a><div class="workspace"><div class="avatar">SE</div><div><strong>Dự án SE363</strong><span>Dynamic KOL/KOC</span></div></div></div>
 </aside>
-<div class="shell"><header class="topbar"><div class="breadcrumb"><button class="icon-btn mobile-menu" id="menu" aria-label="Mở điều hướng" aria-expanded="false"><svg class="icon"><use href="#i-menu"/></svg></button><span>Không gian làm việc</span><span>/</span><strong id="pageCrumb">Tổng quan</strong></div><div class="top-actions"><div class="connection" id="connection"><span class="dot"></span><span id="connectionText">Đang kết nối</span></div><span class="project-chip">SE363</span><div class="avatar">SE</div></div></header>
+<div class="shell"><header class="topbar"><div class="breadcrumb"><button class="icon-btn mobile-menu" id="menu" aria-label="Mở điều hướng" aria-expanded="false"><svg class="icon"><use href="#i-menu"/></svg></button><span>Không gian làm việc</span><span>/</span><strong id="pageCrumb">Tổng quan</strong></div><div class="top-actions"><div class="connection" id="connection"><span class="dot"></span><span id="connectionText">Đang kết nối</span></div></div></header>
 <main class="main" id="dashboard">
-<div class="page-head"><div><div class="eyebrow" style="margin-bottom:7px;color:#aa95c2">Content intelligence</div><h1 id="pageTitle" tabindex="-1">Tổng quan hoạt động</h1><p id="pageDescription">Biết hệ thống đang làm gì, tiến độ đến đâu và có gì cần chú ý.</p></div><div class="head-actions"><button class="btn" id="reload" title="Làm mới dữ liệu"><svg class="icon"><use href="#i-refresh"/></svg><span>Làm mới</span></button><button class="btn primary" id="openWatchTop" aria-label="Theo dõi creator"><svg class="icon"><use href="#i-plus"/></svg><span>Theo dõi creator</span></button></div></div>
+<div class="page-head"><div><h1 id="pageTitle" tabindex="-1">Tổng quan hoạt động</h1><p id="pageDescription">Biết hệ thống đang làm gì, tiến độ đến đâu và có gì cần chú ý.</p></div><div class="head-actions"><button class="btn" id="reload" title="Làm mới dữ liệu"><svg class="icon"><use href="#i-refresh"/></svg><span>Làm mới</span></button><button class="btn primary" id="openWatchTop" aria-label="Theo dõi creator"><svg class="icon"><use href="#i-plus"/></svg><span>Theo dõi creator</span></button></div></div>
 
 <div id="message" class="message" role="status" aria-live="polite"></div>
 <section id="overview" data-page="overview" aria-label="Tổng quan toàn hệ thống">
 <div class="activity-hero" id="activityHero" aria-live="polite"><div class="activity-indicator" aria-hidden="true"><svg class="icon"><use href="#i-activity"/></svg></div><div class="activity-copy"><span class="eyebrow">HOẠT ĐỘNG HIỆN TẠI</span><h2 id="activityTitle">Đang kiểm tra tiến độ…</h2><p id="activityDescription">Đang đọc trạng thái xử lý và lịch nguồn.</p></div><div class="activity-aside"><span class="pill" id="activityBadge">Đang kết nối</span><span id="overviewUpdated">Tự cập nhật mỗi 15 giây</span></div></div>
 <div class="overview-metrics" aria-label="Số liệu toàn hệ thống">
-<article><span>Bài gốc đã thu thập</span><strong id="globalTotal">—</strong><small>Mỗi bài được tính một lần</small></article>
-<article><span>Đã hoàn tất xử lý</span><strong id="globalDone">—</strong><small>Kết quả hiện hành của từng bài</small></article>
-<article><span>Đang phân tích</span><strong id="globalRunning">—</strong><small>Các bài đã bắt đầu được xử lý</small></article>
-<article><span>Đang chờ</span><strong id="globalQueued">—</strong><small>Chờ đến lượt phân tích</small></article>
+<article><span>Bài gốc đã thu thập</span><strong id="globalTotal">—</strong></article>
+<article><span>Đã hoàn tất xử lý</span><strong id="globalDone">—</strong></article>
+<article><span>Đang phân tích</span><strong id="globalRunning">—</strong></article>
+<article><span>Đang chờ</span><strong id="globalQueued">—</strong></article>
 </div>
-<div class="overview-grid"><section class="panel activity-panel"><div class="panel-head"><div><h2>Tiến độ gần đây</h2><p>Trạng thái hiện hành của bài, không cộng các lượt phân tích cũ.</p></div><a class="text-link" href="#creators" data-view="creators">Xem creator →</a></div><div id="recentWork" class="recent-work"><p class="muted">Đang tải hoạt động…</p></div></section>
+<div class="overview-grid"><section class="panel activity-panel"><div class="panel-head"><div><h2>Tiến độ gần đây</h2></div><a class="text-link" href="#creators" data-view="creators">Xem creator →</a></div><div id="recentWork" class="recent-work"><p class="muted">Đang tải hoạt động…</p></div></section>
 <section class="panel attention-panel"><div class="panel-head"><div><h2>Cần lưu ý</h2><p id="attentionLead">Đang kiểm tra dữ liệu…</p></div><svg class="icon"><use href="#i-alert"/></svg></div><div id="attentionItems" class="attention-items"></div><a class="text-link attention-link" href="#operations" data-view="operations">Xem chi tiết vận hành →</a></section></div>
-<section class="flow-summary" aria-label="Luồng xử lý"><div><span class="step-number">1</span><div><strong>Thu thập bài mới</strong><p id="flowCollection">Đang kiểm tra lịch nguồn</p></div></div><div><span class="step-number">2</span><div><strong>Phân loại chủ đề</strong><p id="flowAnalysis">Đang đọc hàng đợi</p></div></div><div><span class="step-number">3</span><div><strong>Cập nhật hồ sơ</strong><p id="flowProfile">Kết quả cập nhật theo từng bài</p></div></div></section>
-<div class="overview-footnote">Toàn bộ dữ liệu đang theo dõi · Nhãn tự động cần được duyệt xác nhận.</div>
+<details class="flow-detail"><summary>Lịch thu thập và tiến độ từng bước</summary><section class="flow-summary" aria-label="Luồng xử lý"><div><span class="step-number">1</span><div><strong>Thu thập bài mới</strong><p id="flowCollection">Đang kiểm tra lịch nguồn</p></div></div><div><span class="step-number">2</span><div><strong>Phân loại chủ đề</strong><p id="flowAnalysis">Đang đọc hàng đợi</p></div></div><div><span class="step-number">3</span><div><strong>Cập nhật hồ sơ</strong><p id="flowProfile">Kết quả cập nhật theo từng bài</p></div></div></section>
+</details>
 </section>
 <section id="contextBar" class="context-bar" data-pages="creators operations" hidden aria-label="Hồ sơ đang xem"><div class="context-heading"><div><span class="eyebrow">Hồ sơ đang xem</span><h2 id="contextTitle">Chọn creator để xem nội dung</h2></div><a class="text-link" href="#creators" data-view="creators">Đổi creator →</a></div><details class="advanced-controls"><summary>Phạm vi và bộ lọc nâng cao</summary><div class="filterbar"><label class="field-inline">Xem theo<select id="scope" aria-label="Phạm vi hồ sơ"><option value="person">Hồ sơ creator</option><option value="creator">Một tài khoản riêng</option><option value="run">Theo phiên nhập (nâng cao)</option></select></label><span class="filter-divider"></span><label class="field-inline" id="accountField">Creator<select id="creatorAccount" aria-label="Creator xuyên phiên"><option value="">Chọn creator</option></select></label><label class="field-inline" id="runField" hidden><svg class="icon"><use href="#i-layers"/></svg>Phiên<select id="run" aria-label="Phiên dữ liệu"><option value="">Đang tải…</option></select></label><span class="filter-divider"></span><span id="filterSummary" class="small muted">Tất cả creator · Mọi thời điểm</span><span class="filter-spacer"></span><span class="refresh-label" id="updated">Tự cập nhật mỗi 15 giây</span><button class="btn" id="openFilters"><svg class="icon"><use href="#i-filter"/></svg>Bộ lọc <span id="filterCount"></span></button></div></details></section>
 

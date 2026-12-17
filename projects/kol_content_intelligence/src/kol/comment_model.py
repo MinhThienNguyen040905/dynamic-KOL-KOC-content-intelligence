@@ -1,4 +1,4 @@
-"""Bounded Messages-compatible comment inference; no local model calls or implicit retry."""
+"""Shared comment schema and bounded Claude Messages adapter."""
 
 import json
 import os
@@ -15,7 +15,7 @@ from kol.multimodal import Contract, digest
 
 PROMPT_VERSION = "comment-target-aspect-sentiment-v1"
 PARSER_POLICY = "final-text-ignore-thinking-v2"
-MAX_COMMENTS = 20
+MAX_COMMENTS = 100
 DAILY_REQUEST_CAP = 10
 BATCH_SIZE = 5
 SYSTEM = """Classify observed social-media comments, not an audience population.
@@ -50,9 +50,10 @@ class BatchDecision(Contract):
 
 
 class CommentAPIError(Exception):
-    def __init__(self, code, http_status=None):
+    def __init__(self, code, http_status=None, retry_after=None):
         super().__init__(code)
         self.code, self.http_status = code, http_status
+        self.retry_after = retry_after
 
 
 def env_values(path):
@@ -178,7 +179,11 @@ def analyze(config, request, transport=None):
         with httpx.Client(timeout=90, follow_redirects=False, transport=transport) as client:
             with client.stream("POST", url, headers=headers, json=payload) as response:
                 if response.status_code != 200:
-                    raise CommentAPIError("provider_http_error", response.status_code)
+                    raise CommentAPIError(
+                        "provider_http_error",
+                        response.status_code,
+                        response.headers.get("retry-after"),
+                    )
                 chunks, size = [], 0
                 for chunk in response.iter_bytes():
                     size += len(chunk)

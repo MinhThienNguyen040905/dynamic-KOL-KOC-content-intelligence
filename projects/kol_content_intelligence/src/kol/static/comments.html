@@ -2,17 +2,50 @@
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Thảo luận từ comment · KOL Intelligence</title>
 <style>
 :root{font-family:system-ui,sans-serif;color:#242137;background:#f6f5fa}body{max-width:1180px;margin:auto;padding:28px}a{color:#7252b9}h1{margin-bottom:8px}p{line-height:1.6}.muted{color:#706b80}.panel{background:white;border:1px solid #e7e2ef;border-radius:15px;padding:22px;margin:20px 0}.metrics{display:flex;gap:16px;flex-wrap:wrap}.metric{flex:1;min-width:150px}.metric strong{font-size:28px;display:block}.toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}button,select{padding:10px 14px;border:1px solid #dcd4e9;border-radius:8px;background:white;color:#46316a}button{cursor:pointer}button:disabled{opacity:.5;cursor:wait}table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:13px 10px;border-bottom:1px solid #eee;text-align:left;vertical-align:top}th{color:#706b80}.scroll{overflow:auto}blockquote{border-left:3px solid #b59bde;padding-left:12px;margin:10px 0;white-space:pre-wrap}.badge{background:#f1ecf9;padding:4px 8px;border-radius:6px;display:inline-block}.error{color:#a43d3d}.post-title{max-width:410px;white-space:pre-wrap;overflow-wrap:anywhere}details{border-bottom:1px solid #eee;padding:14px 0}summary{cursor:pointer}.note{background:#fff8e8;border:1px solid #f0e2bb;padding:14px;border-radius:10px}@media(max-width:600px){body{padding:14px}.panel{padding:14px}}
+
+* {box-sizing:border-box}
+:root {font-family:"Segoe UI",system-ui,sans-serif; color:#192e33; background:#f5f7f7}
+body {max-width:none; margin:0; padding:0}
+main {max-width:1180px; margin:auto; padding:32px clamp(16px,4vw,48px)}
+.mast {display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; padding:14px clamp(16px,5vw,72px); background:#142e34}
+.mast a {color:#d6e7e7; text-decoration:none}
+.mast .logo {font-size:20px; font-weight:700; color:white}
+.mast nav {display:flex; gap:4px; flex-wrap:wrap}
+.mast nav a {padding:7px 10px; border-radius:6px; font-size:14px}
+.mast a[aria-current],.mast nav a:hover {background:#305158; color:white}
+.intro h1 {font-size:clamp(28px,4vw,44px); letter-spacing:-.035em; line-height:1.15; margin:0}
+.intro p,.muted {color:#51666b}
+.toolbar {padding:14px 0}
+.toolbar label {font-weight:600}
+#updated {font-size:13px; margin-inline-start:auto}
+#message:empty {display:none}
+a {color:#10675d}
+select,button {font:inherit; font-size:14px; border-color:#cad9d6; color:#24504c}
+button:hover {background:#e4f1ed}
+.panel {border-color:#dce4e5; margin:16px 0; padding:clamp(16px,2.4vw,28px)}
+h2,.fold>summary {font-size:19px; font-weight:650; margin:0; letter-spacing:-.015em}
+.metrics {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr)); gap:10px; margin:12px 0 22px}
+.metric {margin:0; min-width:0; padding:16px; font-size:14px}
+.metric strong {font-size:32px; font-variant-numeric:tabular-nums}
+.metric:first-child {background:#18464a; color:white}
+thead {background:#eef4f2}
+th {color:#3a5654}
+blockquote {border-color:#348d79; background:#f3f8f6; padding:10px 14px}
+.badge {background:#e4f1ed}
+#evidence {overflow-wrap:anywhere}
+:focus-visible {outline:3px solid #40877a; outline-offset:3px}
+@media(max-width:600px) {.mast {gap:8px} .mast nav a {padding:6px 8px} .metrics {grid-template-columns:repeat(2,minmax(0,1fr))} #updated {margin-inline-start:0}}
 </style></head><body>
-<a href="/#creators">← Hồ sơ nội dung creator</a><h1>Thảo luận từ comment</h1>
-<p class="muted">Người tham gia thảo luận đang khen/chê điều gì dưới các bài đã thu? Nhánh mở rộng dùng API bên ngoài, tách khỏi phân loại bài/video.</p>
+<header class="mast"><a class="logo" href="/">KOL Intelligence</a><nav aria-label="Không gian làm việc"><a href="/#overview">Tổng quan</a><a href="/#creators">Creator</a><a aria-current="page" href="/comments">Bình luận</a><a href="/#operations">Vận hành</a></nav></header>
+<main><header class="intro"><h1>Thảo luận từ bình luận</h1><p>Người xem đang phản hồi về điều gì trong các bài đã thu?</p></header>
 <div class="toolbar"><label>Creator <select id="creator"><option value="">Tất cả creator</option></select></label><button id="reload">Làm mới</button><span id="updated" class="muted"></span></div>
 <p id="message" role="status" aria-live="polite"></p>
-<section class="panel"><h2>Phạm vi và ngân sách</h2><p id="status">Đang tải…</p><p class="note">Tối đa 20 comment gốc/bài/lượt; lấy mẫu theo thứ tự nền tảng trả về, chưa lấy replies. Mẫu không đại diện toàn bộ khán giả. Kết quả AI là đề xuất chờ người duyệt; có trích dẫn không đồng nghĩa đúng ngữ nghĩa.</p></section>
 <section class="metrics" id="metrics"></section>
 <section class="panel"><h2>Phản ứng theo đối tượng và khía cạnh</h2><p class="muted">Đếm comment riêng biệt và số bài có đề cập, tách theo phiên bản API/prompt. Một comment có thể có nhiều phản ứng.</p><div class="scroll"><table><thead><tr><th>Đối tượng</th><th>Khía cạnh</th><th>Sắc thái</th><th>Comment</th><th>Bài</th><th>Phiên bản</th></tr></thead><tbody id="groups"></tbody></table></div></section>
-<section class="panel"><h2>Bằng chứng từ comment</h2><p class="muted">Chỉ thống kê mẫu mới nhất của mỗi bài và cùng revision nguồn hiện hành. Thu mới thất bại sẽ báo thiếu mẫu, không dùng kết quả cũ che lỗi.</p><div id="evidence"></div></section>
-<section class="panel"><h2>Bài và tiến độ thu comment</h2><p class="muted">Hiện hỗ trợ TikTok. Thu thủ công dùng cùng giới hạn và khoảng nghỉ 6 giờ mỗi bài; không phân tích lại bài bằng model local.</p><div class="scroll"><table><thead><tr><th>Bài gốc</th><th>Mẫu comment</th><th>Trạng thái</th><th></th></tr></thead><tbody id="posts"></tbody></table></div></section>
-<script>
+<details class="panel fold"><summary>Bình luận và trích dẫn</summary><p class="muted">Chỉ thống kê mẫu mới nhất của mỗi bài và cùng revision nguồn hiện hành. Thu mới thất bại sẽ báo thiếu mẫu, không dùng kết quả cũ che lỗi.</p><div id="evidence"></div></details>
+<details class="panel fold"><summary>Bài đăng và tiến độ thu bình luận</summary><p class="muted">Hiện hỗ trợ TikTok. Thu thủ công dùng cùng giới hạn và khoảng nghỉ 6 giờ mỗi bài.</p><div class="scroll"><table><thead><tr><th>Bài gốc</th><th>Mẫu comment</th><th>Trạng thái</th><th></th></tr></thead><tbody id="posts"></tbody></table></div></details>
+<details class="panel fold"><summary>Phạm vi lấy mẫu và ngân sách API</summary><p id="status">Đang tải…</p><p class="muted">Mỗi lượt lấy tối đa 100 bình luận cấp đầu theo thứ tự TikTok trả về. Mẫu chỉ phản ánh những bình luận đã thu. Kết quả AI đang chờ duyệt.</p></details>
+</main><script>
 'use strict';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const target={product:'Sản phẩm',creator:'Creator',content:'Nội dung',other:'Khác',unknown:'Chưa rõ'},sentiment={positive:'Tích cực',negative:'Tiêu cực',neutral:'Trung lập',mixed:'Trái chiều',unknown:'Chưa rõ'},states={queued:'Đang chờ',running:'Đang thu',completed:'Đã thu',failed:'Thu thất bại'};
@@ -23,11 +56,11 @@ function sourceLink(url,text){try{const u=new URL(url);if(u.protocol==='https:'&
 async function load(){const seq=++sequence;$('message').textContent='';try{
 const [status,p]=await Promise.all([api('/status'),api('/profile'+($('creator').value?'?creator_key='+encodeURIComponent($('creator').value):''))]);if(seq!==sequence)return;
 const workers=status.workers||[],external=workers.find(w=>w.name==='external_api'),collector=workers.find(w=>w.name==='collector');
-$('status').textContent=(status.enabled?'Đã bật':'Đang tắt')+' · API '+(external?.online?(external.details.configured?'đã cấu hình':'chưa có key'):'chưa kết nối')+' · Bộ thu '+(collector?.online?'online':'chưa kết nối')+' · '+status.requests_today+'/'+status.daily_request_cap+' request hôm nay (UTC+7). Timeout và request lỗi vẫn tính lượt.';
+$('status').textContent=(status.enabled?'Đã bật':'Đang tắt')+' · API '+(external?.online?(external.details.configured?'đã cấu hình':'chưa có key'):'chưa kết nối')+' · Bộ thu '+(collector?.online?'online':'chưa kết nối')+' · '+'Claude '+status.requests_today+'/'+status.daily_request_cap+' request hôm nay (UTC+7) · Groq '+(external?.details.groq_configured?(status.groq_requests_today+'/'+external.details.groq_cap):'chưa có key')+' · Local '+(external?.details.local_model||'chưa xác nhận');
 const totals=p.totals||{};$('metrics').replaceChildren(...[['sampled','Comment trong mẫu'],['analyzed','Có phân tích'],['needs_review','Cần kiểm tra'],['insufficient_information','Thiếu thông tin'],['unprocessed','Chưa phân tích xong']].map(([k,label])=>{const n=el('div',undefined,'panel metric');n.append(el('strong',String(totals[k]||0)),el('span',label));return n;}));
 $('groups').replaceChildren(...p.groups.map(g=>{const row=el('tr');[target[g.target],g.aspect,sentiment[g.sentiment],g.comments,g.posts,g.provider_fingerprint.slice(0,8)].forEach(t=>row.append(el('td',String(t))));return row;}));if(!p.groups.length){const r=el('tr'),c=el('td','Chưa có phản ứng được phân tích trong mẫu hiện hành.');c.colSpan=6;r.append(c);$('groups').append(r);}
 const byPost=new Map(p.posts.map(x=>[x.content_key,x]));$('evidence').replaceChildren(...p.evidence.map(e=>{const d=el('details'),sum=el('summary',e.text),post=byPost.get(e.content_key);d.append(sum);if(post)d.append(sourceLink(post.url,post.title.slice(0,180)));d.append(el('p','Trạng thái: '+e.decision.status+' · Model yêu cầu: '+e.model+' · Phiên bản: '+e.provider_fingerprint.slice(0,8),'muted'));e.decision.opinions.forEach(o=>{d.append(el('span',target[o.target]+' · '+o.aspect+' · '+sentiment[o.sentiment],'badge'),el('blockquote',o.evidence));});return d;}));if(!p.evidence.length)$('evidence').append(el('p','Chưa có kết quả. Xem trạng thái bộ thu và bài bên dưới.'));
-const processingNames={completed:'hoàn tất',failed:'lỗi API',queued:'chờ API',running:'đang phân tích',budget_wait:'chờ quota ngày sau'};
+const processingNames={completed:'hoàn tất',failed:'lỗi API',queued:'chờ API',running:'đang phân tích',budget_wait:'chờ hạn mức hoặc model rảnh'};
 $('posts').replaceChildren(...p.posts.map(post=>{
   const row=el('tr'),name=el('td',undefined,'post-title');
   name.append(sourceLink(post.url,post.title.slice(0,260)));
@@ -45,8 +78,8 @@ $('posts').replaceChildren(...p.posts.map(post=>{
   }catch(e){$('message').textContent=e.message;button.disabled=false;}};
   cell.append(button);
   (post.failed_jobs||[]).forEach(jobId=>{
-    const retry=el('button','Thử lại API');retry.title='Tạo lượt thử mới cho batch lỗi, vẫn tính trong quota 10 request/ngày';
-    retry.disabled=!status.enabled||status.requests_today>=status.daily_request_cap;
+    const retry=el('button','Thử lại API');retry.title='Xếp lại lô lỗi theo thứ tự Claude, Groq và local';
+    retry.disabled=!status.enabled||(!external?.details.local_model && status.requests_today>=status.daily_request_cap);
     retry.onclick=async()=>{retry.disabled=true;try{
       await api('/jobs/'+encodeURIComponent(jobId)+'/retry',{});await load();
       $('message').textContent='Đã xếp lượt thử API mới trong quota; lịch sử lỗi được giữ nguyên.';

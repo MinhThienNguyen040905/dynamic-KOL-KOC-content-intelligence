@@ -1,5 +1,15 @@
 # Mở rộng phân tích comment qua API ngoài
 
+## Cấu hình hiện hành từ 17/12/2026
+
+- Mỗi lượt lấy tối đa 100 bình luận TikTok cấp đầu theo thứ tự nguồn. Collector dùng cursor của nguồn, loại ID trùng, dừng khi hết dữ liệu, cursor lặp hoặc đạt 10 trang. Báo cáo mới có số trang, checksum từng trang và lý do dừng. Mẫu trước migration 011 giữ giới hạn cũ.
+- Claude tối đa 10 HTTP attempts/ngày UTC+7. Nếu hết cap, nhận HTTP 402/429 hoặc thiếu key, lô tiếp tục qua Groq. Điền `GROQ_API_KEY` trong `.env.comments`; `COMMENT_GROQ_MODEL` mặc định `llama-3.3-70b-versatile`, `COMMENT_GROQ_DAILY_CAP` mặc định 10. Worker đọc lại file ở mỗi vòng. Thiếu key hoặc đặt cap Groq bằng 0 sẽ bỏ qua Groq.
+- Khi Groq hết quota, Ollama xử lý từng lô nếu tại thời điểm nhận việc không có job bài/video queued/running. Job bài mới đến sau khi một lô local đã bắt đầu có thể phải chờ lô đó. Groq 429 có thời gian chờ ngắn thì chờ theo Retry-After; khi không có giá trị dùng 60 giây. Lỗi cấu trúc, xác thực, timeout được lưu để kiểm tra. Mỗi lần thử có bản ghi provider riêng; quota external vẫn tính các lần lỗi.
+- Kết quả cùng comment/revision và cùng ngữ cảnh có thể dùng lại giữa các mẫu, kể cả khi vị trí hoặc nhóm batch đổi. Kết quả lưu model/fingerprint thực hiện; mỗi lô tối đa 5. Trang bình luận hiển thị số đã thu, chưa xử lý, đề xuất theo trạng thái và ngân sách.
+- Lịch dispatch 5 phút và khoảng nghỉ lấy mẫu 6 giờ/bài tiếp tục áp dụng.
+
+## Thiết kế và kiểm chứng ban đầu ngày 16/12/2026
+
 Ngày 16/12/2026, người dùng yêu cầu triển khai nhánh comment riêng, dùng gateway
 Claude đã cấu hình cho tool crawler, tối đa **20 comment/bài/lượt** và **10 HTTP
 attempts/ngày**. Đây là phạm vi bổ sung của người dùng, chưa phải giảng viên duyệt.

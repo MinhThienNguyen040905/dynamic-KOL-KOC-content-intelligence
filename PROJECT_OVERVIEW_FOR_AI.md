@@ -451,6 +451,8 @@ Giá trị hướng tới là giảm công đọc nhiều bài để theo dõi s
 
 Ngày 16/12/2026, sau thảo luận nghiệp vụ, người dùng chốt **tái sử dụng gateway Claude hiện có**, tối đa **20 comment/bài/lượt, 10 request API/ngày**. Đây là phần bổ sung chưa được giảng viên duyệt, tách khỏi AI local chỉ phân loại bài/video. Không hiểu các đoạn thảo luận trước đó là trạng thái hiện hành “chưa triển khai”.
 
+**Cập nhật 17/12/2026:** giới hạn hiện hành 100 bình luận cấp đầu/lượt, Claude → Groq → Ollama khi hàng đợi bài rảnh. Migration 011, quota và cấu hình key nằm trong [tài liệu vận hành](docs/29-comment-intelligence.md). Các số liệu và cấu hình dưới đây là mốc ngày 16/12.
+
 Đã có `comment_source.py`, `comment_collector.py`, `comment_model.py`, `comment_store.py`, `comment_worker.py`, `comments_api.py`, `static/comments.html` và migration 010. Hai service `comment-collector`/`comment-worker` xử lý riêng; hai DAG `kol_comments_schedule`/`kol_comments_run` điều phối và theo dõi. Trang xem kết quả: `http://localhost:8000/comments`.
 
 - Nguồn đầu tiên TikTok: lấy tối đa 20 comment gốc trang đầu theo thứ tự nền tảng; chưa lấy replies, không bảo đảm newest/ngẫu nhiên/đầy đủ. Có native comment ID, text và timestamp nguồn nếu có; không lưu username/avatar/profile ID của người bình luận, chưa nhận diện comment của creator (`is_creator=null`).

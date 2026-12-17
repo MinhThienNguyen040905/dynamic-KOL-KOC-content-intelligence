@@ -12,11 +12,10 @@
 ## Phạm vi phải giữ
 
 - Đồ án SE363: phân loại nội dung KOL/KOC theo cây chủ đề và cập nhật profile chủ đề theo thời gian qua pipeline streaming/near-real-time.
-- AI lõi chỉ phân loại chủ đề bài/video. Ngày 16/12/2026 người dùng yêu cầu mở rộng
-  comment qua API gateway ngoài: đối tượng/khía cạnh/sắc thái, tối đa 20 comment/bài/lượt,
-  10 request/ngày; xem `docs/29-comment-intelligence.md`. Đây là phạm vi người dùng
-  bổ sung, chưa được giảng viên duyệt; không gọi model local hoặc cộng vào profile
-  nội dung. Không tự khôi phục toàn bộ ABSA/sentiment/brand extraction prototype V1.
+- AI lõi chỉ phân loại chủ đề bài/video. Ngày 17/12/2026 người dùng mở rộng nhánh comment lên tối đa 100 bình luận
+  cấp đầu/bài/lượt; ưu tiên Claude (10 request/ngày), Groq (quota riêng), rồi Ollama
+  khi hàng đợi bài rảnh. Xem `docs/29-comment-intelligence.md`. Đây là phạm vi người dùng
+  bổ sung, chưa được giảng viên duyệt. Kết quả comment tách khỏi profile nội dung. Không tự khôi phục toàn bộ ABSA/sentiment/brand extraction prototype V1.
 - Một bài/video gốc là một đơn vị; nhiều ảnh/video đính kèm không được tính thành nhiều bài.
 - Video dùng text nguồn, transcript từ STT ngoài và một thumbnail/ảnh bìa. Không tự mở rộng sang keyframe/chuỗi frame.
 - Taxonomy `draft-0.2` chưa được duyệt. Đa nhãn và dừng tại node cha là đề xuất; không tự tuyên bố đã được giảng viên xác nhận.

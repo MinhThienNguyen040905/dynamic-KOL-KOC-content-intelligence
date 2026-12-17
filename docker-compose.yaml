@@ -107,6 +107,7 @@ services:
     environment:
       <<: *app-env
       COMMENT_API_ENV_FILE: /data/comments/.env.comments
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
     volumes:
       - ./.env.comments:/data/comments/.env.comments:ro
     depends_on:

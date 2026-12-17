@@ -5,7 +5,7 @@
 Để chuyển ngữ cảnh sang chat AI khác, sao chép toàn bộ [bản tổng quan độc lập cho AI](PROJECT_OVERVIEW_FOR_AI.md), gồm kiến trúc, trạng thái, giới hạn và các hướng đang thảo luận.
 
 **Mở rộng comment 16/12:** [thu và phân tích comment qua API ngoài](docs/29-comment-intelligence.md)
-trên trang `/comments`, tách khỏi model local/profile bài. Bật bằng `COMMENTS_ENABLED=1`,
+trên trang `/comments`, tách khỏi profile bài. Cấu hình 17/12 lấy tối đa 100 bình luận/lượt và chuyển từ Claude sang Groq rồi Ollama khi hàng đợi bài rảnh. Groq đọc `GROQ_API_KEY` từ `.env.comments`. Bật bằng `COMMENTS_ENABLED=1`,
 credential riêng `.env.comments`; mặc định tắt. Đây là phần người dùng bổ sung,
 chưa được giảng viên duyệt; kết quả vẫn là proposal cần kiểm tra.
 

@@ -106,9 +106,10 @@ def heartbeat(name, details):
 
 def status():
     with connect() as conn:
-        workers = conn.execute("""SELECT *,heartbeat>now()-interval '120 seconds' AS online
+        workers = conn.execute("""SELECT *,heartbeat>now()-interval '4 minutes' AS online
             FROM v2_comment_workers ORDER BY name""").fetchall()
-        budget = conn.execute("""SELECT count(*) AS attempts FROM v2_comment_attempts
+        budget = conn.execute("""SELECT count(*) FILTER (WHERE provider='claude') AS attempts,
+            count(*) FILTER (WHERE provider='groq') AS groq_attempts FROM v2_comment_attempts
             WHERE budget_day=(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date""").fetchone()
         states = conn.execute(
             "SELECT state,count(*) AS n FROM v2_comment_jobs GROUP BY state"
@@ -118,6 +119,7 @@ def status():
         "workers": workers,
         "requests_today": budget["attempts"],
         "daily_request_cap": DAILY_REQUEST_CAP,
+        "groq_requests_today": budget["groq_attempts"],
         "sample_limit": MAX_COMMENTS,
         "batch_size": BATCH_SIZE,
         "budget_timezone": "Asia/Ho_Chi_Minh",
@@ -140,7 +142,7 @@ def claim_collection():
         token = uuid.uuid4().hex
         conn.execute(
             """UPDATE v2_comment_collections SET state='running',claim_token=%s,
-            lease_until=now()+interval '3 minutes' WHERE collection_id=%s""",
+            lease_until=now()+interval '5 minutes' WHERE collection_id=%s""",
             (token, row["collection_id"]),
         )
     return {**row, "claim_token": token}
@@ -199,11 +201,30 @@ def prepare_jobs(config):
         ).fetchone()
         if not collection:
             return 0
+        conn.execute(
+            """WITH reusable AS (
+            SELECT DISTINCT ON (i.comment_key) i.comment_key,i.job_id,i.ref FROM v2_comment_items i
+            JOIN v2_comment_jobs j USING(job_id) JOIN v2_comment_items n
+              ON n.comment_key=i.comment_key AND n.revision=i.revision
+            WHERE n.collection_id=%s AND n.job_id IS NULL AND j.state='completed'
+              AND j.provider_fingerprint=%s AND j.request->>'context_fingerprint'=%s
+            ORDER BY i.comment_key,j.finished_at DESC)
+            UPDATE v2_comment_items n SET job_id=r.job_id,ref=r.ref FROM reusable r
+            WHERE n.collection_id=%s AND n.comment_key=r.comment_key AND n.job_id IS NULL""",
+            (
+                collection["collection_id"],
+                config.fingerprint,
+                digest(collection["post_context"]),
+                collection["collection_id"],
+            ),
+        )
         rows = conn.execute(
             """SELECT * FROM v2_comment_items WHERE collection_id=%s AND job_id IS NULL
             ORDER BY comment_key LIMIT %s FOR UPDATE""",
             (collection["collection_id"], BATCH_SIZE),
         ).fetchall()
+        if not rows:
+            return 0
         context = collection["post_context"]
         items = [
             {
@@ -248,14 +269,14 @@ def prepare_jobs(config):
     return len(items)
 
 
-def reserve_request(config):
+def reserve_request(config, alternatives=()):
     with connect() as conn:
         conn.execute("SELECT pg_advisory_xact_lock(363012)")
         conn.execute("""UPDATE v2_comment_jobs SET state='failed',error_code='request_outcome_unknown',
             finished_at=now() WHERE state='running' AND lease_until<now()""")
         conn.execute("""UPDATE v2_comment_attempts a SET state='outcome_unknown',
             error_code='request_outcome_unknown',finished_at=now() FROM v2_comment_jobs j
-            WHERE a.job_id=j.job_id AND a.state='reserved' AND j.error_code='request_outcome_unknown'""")
+            WHERE a.attempt_id=j.claim_token AND a.state='reserved' AND j.error_code='request_outcome_unknown'""")
         row = conn.execute(
             CANONICAL
             + """SELECT j.* FROM v2_comment_jobs j WHERE j.state IN ('queued','budget_wait')
@@ -270,9 +291,35 @@ def reserve_request(config):
         ).fetchone()
         if not row:
             return None
-        budget = conn.execute("""SELECT count(*) AS n FROM v2_comment_attempts
-            WHERE budget_day=(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date""").fetchone()["n"]
-        if budget >= DAILY_REQUEST_CAP:
+        providers = ([("claude", config, DAILY_REQUEST_CAP)] if config.key else []) + [
+            (p.name, p, p.cap) for p in alternatives
+        ]
+        chosen = None
+        for name, candidate, cap in providers:
+            counts = conn.execute(
+                """SELECT count(*) FILTER (WHERE budget_day=
+                (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date) AS n,
+                max(retry_at)-now() AS delay FROM v2_comment_attempts WHERE provider=%s""",
+                (name,),
+            ).fetchone()
+            if cap is not None and counts["n"] >= cap:
+                continue
+            delay = counts["delay"]
+            if delay and delay.total_seconds() > 0:
+                if name == "groq" and delay.total_seconds() <= 60:
+                    break
+                continue
+            if (
+                name == "local"
+                and conn.execute("""SELECT EXISTS (
+                SELECT 1 FROM v2_jobs WHERE state IN ('queued','running')) AS busy""").fetchone()[
+                    "busy"
+                ]
+            ):
+                break
+            chosen = candidate
+            break
+        if chosen is None:
             conn.execute(
                 "UPDATE v2_comment_jobs SET state='budget_wait' WHERE job_id=%s", (row["job_id"],)
             )
@@ -280,27 +327,37 @@ def reserve_request(config):
         token = uuid.uuid4().hex
         # Committed before HTTP: even a timeout/crash consumes one attempt. Never auto-resend it.
         conn.execute(
-            """INSERT INTO v2_comment_attempts(attempt_id,job_id,budget_day)
-            VALUES (%s,%s,(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date)""",
-            (token, row["job_id"]),
+            """INSERT INTO v2_comment_attempts(attempt_id,job_id,budget_day,provider)
+            VALUES (%s,%s,(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date,%s)""",
+            (token, row["job_id"], name),
         )
         conn.execute(
             """UPDATE v2_comment_jobs SET state='running',claim_token=%s,
             lease_until=now()+interval '3 minutes' WHERE job_id=%s""",
             (token, row["job_id"]),
         )
-    return {**row, "claim_token": token}
+    return {**row, "claim_token": token, "provider": name, "config": chosen}
 
 
 def finish_request(task, result=None, error=None):
     code = getattr(error, "code", "external_worker_error") if error else None
     with connect() as conn:
+        cooldown = None
+        if getattr(error, "http_status", None) in (402, 429) and task.get("provider") in (
+            "claude",
+            "groq",
+        ):
+            value = getattr(error, "retry_after", None)
+            try:
+                cooldown = max(1, min(86400, int(float(value))))
+            except (ValueError, TypeError, OverflowError):
+                cooldown = 60 if task["provider"] == "groq" and error.http_status == 429 else 86400
         owned = conn.execute(
             """UPDATE v2_comment_jobs SET state=%s,result=%s,error_code=%s,
             lease_until=NULL,finished_at=now() WHERE job_id=%s AND claim_token=%s AND state='running'
             RETURNING job_id""",
             (
-                "completed" if result is not None else "failed",
+                "budget_wait" if cooldown else ("completed" if result is not None else "failed"),
                 Jsonb(result) if result else None,
                 code,
                 task["job_id"],
@@ -311,12 +368,13 @@ def finish_request(task, result=None, error=None):
             return False
         conn.execute(
             """UPDATE v2_comment_attempts SET state=%s,error_code=%s,http_status=%s,
-            usage=%s,finished_at=now() WHERE attempt_id=%s""",
+            usage=%s,retry_at=now()+(%s * interval '1 second'),finished_at=now() WHERE attempt_id=%s""",
             (
                 "completed" if result is not None else "failed",
                 code,
                 getattr(error, "http_status", None),
                 Jsonb(result.get("usage", {})) if result else None,
+                cooldown,
                 task["claim_token"],
             ),
         )
@@ -331,7 +389,7 @@ def retry_job(job_id):
             "SELECT * FROM v2_comment_jobs WHERE job_id=%s AND state='failed'", (job_id,)
         ).fetchone()
         worker = conn.execute("""SELECT details FROM v2_comment_workers WHERE name='external_api'
-            AND heartbeat>now()-interval '120 seconds'""").fetchone()
+            AND heartbeat>now()-interval '4 minutes'""").fetchone()
         if not job or not worker or not worker["details"].get("configured"):
             raise ValueError("retry_unavailable")
         items = conn.execute(
@@ -456,13 +514,15 @@ def profile(creator_key=None):
                         "observed_at": item["body"]["observed_at"],
                         "decision": decision,
                         "model": result["requested_model"],
-                        "provider_fingerprint": item["provider_fingerprint"],
+                        "provider_fingerprint": result.get(
+                            "provider_fingerprint", item["provider_fingerprint"]
+                        ),
                     }
                 )
                 seen = set()
                 for opinion in decision["opinions"]:
                     key = (
-                        item["provider_fingerprint"],
+                        result.get("provider_fingerprint", item["provider_fingerprint"]),
                         opinion["target"],
                         opinion["aspect"],
                         opinion["sentiment"],

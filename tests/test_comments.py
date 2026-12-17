@@ -12,13 +12,57 @@ from kol import comment_store as store
 from kol import comment_worker, v2_store
 from kol.api import app
 from kol.comment_model import CommentAPIError, ProviderConfig, analyze, validate_decision
-from kol.comment_source import CommentSourceError, collect, parse_comments
+from kol.comment_providers import Fallback, analyze_chat
+from kol.comment_source import CommentSourceError, collect, paged_sample, parse_comments
 from kol.db import connect, migrate
 from kol.multimodal import digest
 
 
 def config():
     return ProviderConfig(key="test-secret-never-log")
+
+
+def test_paginated_unique_sample_and_cursor_loop():
+    def page(start):
+        return {
+            "status_code": 0,
+            "cursor": start + 19,
+            "has_more": 1,
+            "comments": [{"cid": str(i), "text": "x"} for i in range(start, start + 20)],
+        }
+
+    result = paged_sample(page(0), lambda cursor: page(int(cursor)), "123", 100)
+    assert len({i["source_comment_id"] for i in result["comments"]}) == 100
+    assert result["report"]["pages"] == 6
+    assert (
+        paged_sample(page(0), lambda _: page(0), "123", 100)["report"]["stop_reason"]
+        == "pagination_stopped"
+    )
+
+
+@pytest.mark.parametrize("name", ["groq", "local"])
+def test_fallback_adapter(name):
+    provider = Fallback(name, "mock-model", 10, "fake")
+
+    def reply(req):
+        assert "private-native-id" not in req.content.decode()
+        assert ("authorization" in req.headers) == (name == "groq")
+        payload = decision()
+        if name == "local":
+            assert json.loads(req.content)["format"]["required"] == ["c0"]
+            payload = {
+                d["ref"]: {k: v for k, v in d.items() if k != "ref"} for d in payload["comments"]
+            }
+        msg = {"content": json.dumps(payload)}
+        body = (
+            {"choices": [{"finish_reason": "stop", "message": msg}]}
+            if name == "groq"
+            else {"done": True, "done_reason": "stop", "message": msg}
+        )
+        return httpx.Response(200, json=dict(body, model=provider.model))
+
+    result = analyze_chat(provider, request(), httpx.MockTransport(reply))
+    assert result["provider"] == name and result["provider_fingerprint"] == provider.fingerprint
 
 
 def request():
@@ -222,6 +266,26 @@ def clean_comments(monkeypatch):
             v2_jobs,v2_outbox,v2_profile_contributions,v2_profile_buckets CASCADE""")
 
 
+@db_test
+def test_quota_routes_same_job_and_local_yields_to_posts(clean_comments):
+    collected(post_fixture())
+    store.prepare_jobs(config())
+    providers = [Fallback("groq", "groq-model", 1, "fake"), Fallback("local", "local-model", None)]
+    first = store.reserve_request(config(), providers)
+    store.finish_request(first, error=CommentAPIError("provider_http_error", 429, "3600"))
+    second = store.reserve_request(config(), providers)
+    assert second["job_id"] == first["job_id"] and second["provider"] == "groq"
+    store.finish_request(second, error=CommentAPIError("provider_http_error", 429, "3600"))
+    with connect() as conn:
+        conn.execute("UPDATE v2_jobs SET state='queued'")
+    assert store.reserve_request(config(), providers) is None
+    with connect() as conn:
+        conn.execute("UPDATE v2_jobs SET state='completed'")
+    third = store.reserve_request(config(), providers)
+    assert third["job_id"] == first["job_id"] and third["provider"] == "local"
+    assert store.status()["requests_today"] == store.status()["groq_requests_today"] == 1
+
+
 def post_fixture(revision="r1", observed="2026-12-01T00:00:00Z"):
     from test_creator_profiles import event
 
@@ -413,7 +477,7 @@ def test_explicit_retry_preserves_attempts_and_reuses_success_cache(clean_commen
     )
 
     def rejected(*args):
-        raise CommentAPIError("provider_http_error", 429)
+        raise CommentAPIError("provider_http_error", 500)
 
     comment_worker.step(config(), rejected)
     failed = store.profile()["posts"][0]["failed_jobs"][0]

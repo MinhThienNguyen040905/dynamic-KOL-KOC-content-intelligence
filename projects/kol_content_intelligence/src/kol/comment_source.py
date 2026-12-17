@@ -9,7 +9,7 @@ from kol.multimodal import digest
 from kol.tiktok_source import BrowserDetails
 
 SAMPLING = "platform_default_top_level"
-PROVIDER = "tiktok-browser-comments-v1"
+PROVIDER = "tiktok-browser-comments-v2"
 
 
 class CommentSourceError(Exception):
@@ -80,7 +80,45 @@ def parse_comments(body, post_id, limit):
     }
 
 
-def collect(post, limit=20, options=None):
+def paged_sample(first, fetch, post_id, limit):
+    records, hashes, cursors = {}, [], {"0"}
+    body = first
+    while True:
+        page = parse_comments(body, post_id, limit)
+        hashes.append(page["report"]["raw_response_sha256"])
+        for item in page["comments"]:
+            records.setdefault(item["source_comment_id"], item)
+            if len(records) >= limit:
+                break
+        cursor = str(body.get("cursor", ""))
+        if len(records) >= limit:
+            reason = "sample_limit"
+        elif not page["report"]["has_more"]:
+            reason = "source_exhausted"
+        elif not cursor.isdecimal() or cursor in cursors or len(hashes) >= 10:
+            reason = "pagination_stopped"
+        else:
+            cursors.add(cursor)
+            try:
+                body = fetch(cursor)
+            except CommentSourceError as exc:
+                if not records:
+                    raise
+                reason = exc.code
+            else:
+                continue
+        break
+    report = dict(
+        page["report"],
+        sample_count=len(records),
+        pages=len(hashes),
+        page_sha256=hashes,
+        stop_reason=reason,
+    )
+    return {"comments": list(records.values()), "report": report}
+
+
+def collect(post, limit=MAX_COMMENTS, options=None):
     if post["source"] != "tiktok":
         raise CommentSourceError("source_not_supported")
     if not 1 <= limit <= MAX_COMMENTS or not str(post["source_id"]).isdigit():
@@ -105,6 +143,7 @@ def collect(post, limit=20, options=None):
             if (
                 url.hostname != "www.tiktok.com"
                 or url.path != "/api/comment/list/"
+                or parse_qs(url.query).get("cursor", ["0"])[0] != "0"
                 or parse_qs(url.query).get("aweme_id", [None])[0] != post["source_id"]
             ):
                 return
@@ -127,24 +166,27 @@ def collect(post, limit=20, options=None):
             if captured:
                 break
             browser.page.wait_for_timeout(500)
-        if not captured:
-            # One ordinary same-origin request; no signature forgery or challenge solving.
+
+        def fetch_page(cursor):
             response = browser.page.evaluate(
-                """async ({id,count}) => {
+                """async ({id,count,cursor}) => {
                 const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),15000);
-                try {const r=await fetch('/api/comment/list/?aid=1988&aweme_id='+id+'&count='+count+'&cursor=0',
+                try {const r=await fetch('/api/comment/list/?aid=1988&aweme_id='+id+'&count='+count+'&cursor='+cursor,
                     {credentials:'same-origin',signal:controller.signal});
                     const text=await r.text();return {status:r.status,text:text.length<=2000000?text:''};
                 } finally {clearTimeout(timer);}
             }""",
-                {"id": post["source_id"], "count": limit},
+                {"id": post["source_id"], "count": min(limit, 20), "cursor": cursor},
             )
             if response["status"] == 429:
                 raise CommentSourceError("source_rate_limited")
             if response["status"] != 200 or not response["text"]:
                 raise CommentSourceError("source_access_required")
             try:
-                captured.append(json.loads(response["text"]))
+                return json.loads(response["text"])
             except ValueError:
                 raise CommentSourceError("source_access_required") from None
-        return parse_comments(captured[0], post["source_id"], limit)
+
+        return paged_sample(
+            captured[0] if captured else fetch_page("0"), fetch_page, post["source_id"], limit
+        )

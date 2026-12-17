@@ -5,6 +5,7 @@ import os
 import time
 
 from kol import comment_store
+from kol.comment_model import MAX_COMMENTS
 from kol.comment_source import collect
 
 
@@ -46,7 +47,7 @@ def main():
         try:
             comment_store.heartbeat(
                 "collector",
-                {"enabled": comment_store.enabled(), "source": "tiktok", "sample_limit": 20},
+                {"enabled": comment_store.enabled(), "source": "tiktok", "sample_limit": MAX_COMMENTS},
             )
             if comment_store.enabled():
                 step()

@@ -8,6 +8,9 @@ Dashboard `/` chia thành ba mục, đổi bằng sidebar hoặc hash URL:
 | `#creators` | Danh sách creator và tiến độ; chọn thẻ để tới hồ sơ, biểu đồ, cây chủ đề và bài gốc |
 | `#operations` | Lịch nguồn, tạm dừng/tiếp tục, chi tiết thu thập, nhập Drive, lịch sử job và phân loại lại theo phiên |
 
+Tổng quan gom bốn chỉ số vào một dải; mở **Lịch thu thập và tiến độ từng bước** để xem từng khâu.
+Trang bình luận đặt số liệu mẫu và bảng phản ứng trước, còn trích dẫn, tiến độ thu và ngân sách API mở riêng theo nhu cầu.
+
 Phiên nhập, bộ lọc phạm vi và phiên bản model/taxonomy nằm trong các mục mở rộng.
 Chi tiết media/lỗi nguồn của từng lượt thu cũng mặc định thu gọn. Bài có nhiều
 chủ đề hiển thị ba nhãn đầu, nút `+N chủ đề` mở chi tiết đầy đủ; không sửa nhãn.
