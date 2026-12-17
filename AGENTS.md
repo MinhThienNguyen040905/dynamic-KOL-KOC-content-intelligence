@@ -11,6 +11,10 @@
 
 ## Phạm vi phải giữ
 
+- Ngày 17/12/2026 người dùng yêu cầu tạm ngưng nhánh bình luận và tập trung vào
+  phân tích bài/video. Giữ code/dữ liệu để nâng cấp sau; không tự bật lại.
+  Local COMMENTS_ENABLED=0, service bình luận ở Compose profile comments, hai DAG pause.
+
 - Đồ án SE363: phân loại nội dung KOL/KOC theo cây chủ đề và cập nhật profile chủ đề theo thời gian qua pipeline streaming/near-real-time.
 - AI lõi chỉ phân loại chủ đề bài/video. Ngày 17/12/2026 người dùng mở rộng nhánh comment lên tối đa 100 bình luận
   cấp đầu/bài/lượt; ưu tiên Claude (10 request/ngày), Groq (quota riêng), rồi Ollama

@@ -1,5 +1,14 @@
 # Mở rộng phân tích comment qua API ngoài
 
+**Tạm ngưng từ 17/12/2026 theo yêu cầu người dùng.** Cấu hình local
+`COMMENTS_ENABLED=0`, hai DAG bình luận pause và hai service bình luận đã dừng.
+Service thuộc profile Compose `comments`; dashboard ẩn điều hướng, nút và phần
+bình luận của bài khi tính năng tắt. Code, dữ liệu, hàng đợi và credential được giữ lại.
+
+Khi có yêu cầu bật lại, đặt `COMMENTS_ENABLED=1`, recreate API, khởi động
+`docker compose --profile comments up -d comment-collector comment-worker` và
+unpause hai DAG. Kiểm tra hàng đợi và request chưa xác định kết quả trước khi tiếp tục.
+
 ## Cấu hình hiện hành từ 17/12/2026
 
 - Mỗi lượt lấy tối đa 100 bình luận TikTok cấp đầu theo thứ tự nguồn. Collector dùng cursor của nguồn, loại ID trùng, dừng khi hết dữ liệu, cursor lặp hoặc đạt 10 trang. Báo cáo mới có số trang, checksum từng trang và lý do dừng. Mẫu trước migration 011 giữ giới hạn cũ.

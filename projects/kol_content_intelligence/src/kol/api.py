@@ -3,8 +3,9 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 
+from kol import comment_store
 from kol.automation_api import router as automation_router
 from kol.comments_api import router as comments_router
 from kol.config import settings
@@ -28,7 +29,8 @@ def comments_dashboard(creator: str | None = None):
 
 @app.get("/", include_in_schema=False)
 def dashboard():
-    return FileResponse(Path(__file__).parent / "static" / "v2.html")
+    html = (Path(__file__).parent / "static" / "v2.html").read_text(encoding="utf8")
+    return HTMLResponse(html.replace("__COMMENTS_ENABLED__", str(comment_store.enabled()).lower()))
 
 
 @app.get("/legacy", include_in_schema=False)

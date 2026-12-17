@@ -81,6 +81,7 @@ x-airflow: &airflow
 
 services:
   comment-collector:
+    profiles: [comments]
     image: kol-collector:dev
     init: true
     restart: unless-stopped
@@ -102,6 +103,7 @@ services:
       retries: 5
 
   comment-worker:
+    profiles: [comments]
     <<: *app
     command: [python, -m, kol.comment_worker]
     environment:

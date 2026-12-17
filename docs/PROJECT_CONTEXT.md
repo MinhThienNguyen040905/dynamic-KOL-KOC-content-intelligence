@@ -2,6 +2,13 @@
 
 **Cập nhật: 17/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
 
+### Tạm ngưng bình luận theo yêu cầu người dùng — 17/12/2026
+
+- Đặt local COMMENTS_ENABLED=0; đã pause kol_comments_schedule/kol_comments_run và dừng comment-collector/comment-worker. Code, bảng dữ liệu, job và credential giữ để nâng cấp sau.
+- Hai service thuộc profile Compose comments. Dashboard dùng cờ server để ẩn điều hướng bình luận, nút trong danh sách bài và nội dung bình luận trong chi tiết; bookmark comments về Tổng quan khi tính năng tắt.
+- Bật lại chỉ khi người dùng yêu cầu; hướng dẫn ở docs 29.
+- Kiểm chứng sau triển khai: API báo enabled=false; hai DAG pause=true; hai worker bình luận dừng, pipeline bài/video vẫn running. Hai bộ DOM đạt, kiểm tra HTML flag bật/tắt đạt. Chromium đọc trang thật xác nhận bookmark về Tổng quan, danh sách chỉ có Phân tích và chi tiết bài không gọi API bình luận.
+
 ### Bình luận trong dashboard — 17/12/2026
 
 - Chi tiết bài hiện có phần Bình luận của bài viết này, truy vấn API theo content_key. Nút Bình luận nằm cạnh Phân tích trong danh sách bài. Màn hình tổng hợp nhóm phản hồi dưới tiêu đề/link bài nguồn.
