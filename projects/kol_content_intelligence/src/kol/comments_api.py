@@ -24,9 +24,12 @@ def status():
 
 
 @router.get("/profile")
-def profile(creator_key: str | None = Query(default=None, max_length=1000)):
+def profile(
+    creator_key: str | None = Query(default=None, max_length=1000),
+    content_key: str | None = Query(default=None, pattern=r"^[a-f0-9]{64}$"),
+):
     try:
-        return comment_store.profile(creator_key)
+        return comment_store.profile(creator_key, content_key)
     except ValueError:
         raise HTTPException(404, "Creator not found") from None
 

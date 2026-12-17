@@ -92,10 +92,33 @@ h1 {font-size:clamp(28px,3vw,40px); line-height:1.18}
 #comments .muted {margin-block:8px}
 #comment-evidence {overflow-wrap:anywhere}
 #comment-evidence details {border-bottom:1px solid var(--line);padding:12px 0}
-#comments blockquote {margin:8px 0;padding:8px 14px;border-left:3px solid #348d79}
+:is(#comments,.post-comments) blockquote {margin:8px 0;padding:8px 14px;border-left:3px solid #348d79}
 #comments .error {color:#9f364b}
 #comments .post-title {white-space:normal;overflow-wrap:anywhere}
 @media(max-width:600px){#comments .metrics {grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#comments .metrics {grid-template-columns:repeat(3,minmax(0,1fr))}
+.comment-reader-head {display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
+.comment-reader-head label {display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted);max-width:45%}
+#comment-post {max-width:100%;width:310px}
+:is(#comments,.post-comments) .comment-card {border:1px solid var(--line);border-radius:12px;padding:20px;margin:14px 0;background:#fff}
+.comment-card-head {display:flex;justify-content:space-between;gap:14px;font-size:12px;align-items:baseline}
+.comment-card-head a {color:var(--muted);max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.comment-state {color:#506c68}
+:is(#comments,.post-comments) .comment-text {font-size:16px;line-height:1.7;margin:12px 0;white-space:pre-wrap;color:var(--ink)}
+.comment-opinion {display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:13px}
+.sentiment {padding:3px 9px;border-radius:5px;background:#edf1f2}
+.sentiment.positive {background:#e1f3e9;color:#216243}
+.sentiment.negative {background:#fce9e8;color:#963f3a}
+.sentiment.mixed {background:#fff1d5;color:#805c19}
+:is(#comments,.post-comments) .comment-card details {border:0;padding:10px 0 0;font-size:12px;color:var(--muted)}
+:is(#comments,.post-comments) blockquote {font-size:13px;background:#f6f8f7}
+#comment-more {display:block;margin:20px auto 0}
+@media(max-width:600px){.comment-reader-head {flex-direction:column}.comment-reader-head label {max-width:100%;width:100%}#comment-post {width:100%}#comments .metrics {grid-template-columns:1fr}#comments .metric {display:flex;align-items:center;gap:16px}#comments .metric strong {font-size:26px}.comment-card-head {flex-wrap:wrap}.comment-card-head a {max-width:100%}}
+.post-comments {margin-block:24px;padding-block:18px;border-block:1px solid var(--line)}
+.comment-post-group>h3 {font-size:17px;line-height:1.6;background:#edf5f2;padding:14px;border-radius:8px}
+.post-comments .comment-card {margin-block:12px}
+.post-comments {overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -150,9 +173,13 @@ h1 {font-size:clamp(28px,3vw,40px); line-height:1.18}
 <div class="toolbar"><label>Creator <select id="comment-creator"><option value="">Tất cả creator</option></select></label><span id="comment-updated" class="muted"></span></div>
 <p id="comment-message" role="status" aria-live="polite"></p>
 <section class="metrics" id="comment-metrics"></section>
-<section class="panel"><h2>Phản ứng theo đối tượng và khía cạnh</h2><p class="muted">Đếm comment riêng biệt và số bài có đề cập, tách theo phiên bản API/prompt. Một comment có thể có nhiều phản ứng.</p><div class="scroll"><table><thead><tr><th>Đối tượng</th><th>Khía cạnh</th><th>Sắc thái</th><th>Comment</th><th>Bài</th><th>Phiên bản</th></tr></thead><tbody id="comment-groups"></tbody></table></div></section>
-<details class="panel fold"><summary>Bình luận và trích dẫn</summary><p class="muted">Chỉ thống kê mẫu mới nhất của mỗi bài và cùng revision nguồn hiện hành. Thu mới thất bại sẽ báo thiếu mẫu, không dùng kết quả cũ che lỗi.</p><div id="comment-evidence"></div></details>
-<details class="panel fold"><summary>Bài đăng và tiến độ thu bình luận</summary><p class="muted">Hiện hỗ trợ TikTok. Thu thủ công dùng cùng giới hạn và khoảng nghỉ 6 giờ mỗi bài.</p><div class="scroll"><table><thead><tr><th>Bài gốc</th><th>Mẫu comment</th><th>Trạng thái</th><th></th></tr></thead><tbody id="comment-posts"></tbody></table></div></details>
+<section class="panel comment-reader">
+<div class="comment-reader-head"><div><h2>Người xem đang nói gì?</h2><p class="muted">Chọn bài để đọc bình luận và các ý kiến AI đã nhận diện.</p></div><label>Bài đăng<select id="comment-post"><option value="">Tất cả bài đăng</option></select></label></div>
+<p id="comment-coverage" class="muted"></p>
+<div id="comment-evidence"></div><button id="comment-more" class="btn" hidden>Xem thêm bình luận</button>
+</section>
+<details class="panel fold"><summary>Tiến độ thu và phân tích theo bài</summary><div class="scroll"><table><thead><tr><th>Bài đăng</th><th>Đã thu</th><th>Tiến độ</th><th>Thao tác</th></tr></thead><tbody id="comment-posts"></tbody></table></div></details>
+<details class="panel fold"><summary>Tổng hợp đối tượng và khía cạnh</summary><p class="muted">Toàn bộ mẫu của creator đang chọn. Một bình luận có thể đề cập nhiều khía cạnh. Kết quả được thống kê riêng theo phiên bản phân tích.</p><div class="scroll"><table><thead><tr><th>Nói về</th><th>Khía cạnh</th><th>Sắc thái</th><th>Bình luận</th><th>Bài</th><th>Phiên bản</th></tr></thead><tbody id="comment-groups"></tbody></table></div></details>
 <details class="panel fold"><summary>Phạm vi lấy mẫu và ngân sách API</summary><p id="comment-status">Đang tải…</p><p class="muted">Mỗi lượt lấy tối đa 100 bình luận cấp đầu theo thứ tự TikTok trả về. Mẫu chỉ phản ánh những bình luận đã thu. Kết quả AI đang chờ duyệt.</p></details>
 </section>
 <section id="contextBar" class="context-bar" data-pages="creators operations" hidden aria-label="Hồ sơ đang xem"><div class="context-heading"><div><span class="eyebrow">Hồ sơ đang xem</span><h2 id="contextTitle">Chọn creator để xem nội dung</h2></div><a class="text-link" href="#creators" data-view="creators">Đổi creator →</a></div><details class="advanced-controls"><summary>Phạm vi và bộ lọc nâng cao</summary><div class="filterbar"><label class="field-inline">Xem theo<select id="scope" aria-label="Phạm vi hồ sơ"><option value="person">Hồ sơ creator</option><option value="creator">Một tài khoản riêng</option><option value="run">Theo phiên nhập (nâng cao)</option></select></label><span class="filter-divider"></span><label class="field-inline" id="accountField">Creator<select id="creatorAccount" aria-label="Creator xuyên phiên"><option value="">Chọn creator</option></select></label><label class="field-inline" id="runField" hidden><svg class="icon"><use href="#i-layers"/></svg>Phiên<select id="run" aria-label="Phiên dữ liệu"><option value="">Đang tải…</option></select></label><span class="filter-divider"></span><span id="filterSummary" class="small muted">Tất cả creator · Mọi thời điểm</span><span class="filter-spacer"></span><span class="refresh-label" id="updated">Tự cập nhật mỗi 15 giây</span><button class="btn" id="openFilters"><svg class="icon"><use href="#i-filter"/></svg>Bộ lọc <span id="filterCount"></span></button></div></details></section>
@@ -311,7 +338,7 @@ function renderContents(){
   for(const item of rows.slice((page-1)*pageSize,page*pageSize)){const tr=el('tr'),post=el('td'),link=sourceLink(item.url,''),wrap=link||el('div');wrap.className='post-cell'+(link?' post-link':'');if(link)wrap.setAttribute('aria-label','Mở bài đăng gốc: '+(item.title||'Bài đăng'));const textWrap=el('div'),title=el('span',item.title||'Bài đăng không có tiêu đề','post-title');textWrap.append(title);const sub=el('div',undefined,'post-sub');sub.append(el('span',platform(item.url)),el('span',link?'Mở bài gốc ↗':'Chưa có link gốc'));if(item.run_ids?.length)sub.append(el('span',item.run_ids.length+' phiên nhập'));textWrap.append(sub);wrap.append(postPreview(item),textWrap);post.append(wrap);
     const creator=el('td'),name=el('div',isCreatorScope()?(lastProfile?.creator?.creator_id||item.creator_id):item.creator_id,'creator-name');name.title=name.textContent;creator.append(name,el('div',date(item.published_at),'date'));const topic=el('td'),paths=el('div',undefined,'paths'),p={taxonomy_version:item.analysis.taxonomy_version};
     if(item.analysis.status==='classified'){item.analysis.topic_paths.slice(0,3).forEach(path=>{const tag=el('span',nodeName(path.at(-1),p),'pill');tag.title=path.map(id=>nodeName(id,p)).join(' → ');paths.append(tag);});if(item.analysis.topic_paths.length>3){const more=el('button','+'+fmt(item.analysis.topic_paths.length-3)+' chủ đề','pill');more.setAttribute('aria-label','Xem tất cả chủ đề của '+(item.title||'bài đăng'));more.onclick=()=>showContent(item.content_key);paths.append(more);}}else paths.append(pill(item.analysis.status));topic.append(paths);if((lastProfile?.partitions.length||0)>1)topic.append(el('div',item.analysis.taxonomy_version+' · '+shortModel(item.analysis.model_version),'date'));
-    const action=el('td'),open=el('button','Phân tích','btn detail-post');open.setAttribute('aria-label','Xem phân tích '+(item.title||'bài đăng'));open.onclick=()=>showContent(item.content_key);action.append(open);tr.append(post,creator,topic,action);$('contents').append(tr);
+    const action=el('td'),open=el('button','Phân tích','btn detail-post');open.setAttribute('aria-label','Xem phân tích '+(item.title||'bài đăng'));open.onclick=()=>showContent(item.content_key);const comments=el('button','Bình luận','btn detail-post');comments.onclick=()=>showContent(item.content_key);action.append(open,comments);tr.append(post,creator,topic,action);$('contents').append(tr);
   }
   if(!rows.length)empty('contents',q?'Không có bài phù hợp với tìm kiếm.':selectedNode?'Chưa có bài thuộc nhánh chủ đề này.':'Chưa có kết quả. Xem lịch sử xử lý trong mục Vận hành.',4);
   $('pageInfo').textContent=rows.length?((page-1)*pageSize+1)+'–'+Math.min(page*pageSize,rows.length)+' trong '+fmt(rows.length)+' bài':'Chưa có nội dung';$('pageNumber').textContent=page;$('prevPage').disabled=page<=1;$('nextPage').disabled=page>=pages;$('nodeTag').hidden=!selectedNode;$('nodeTagName').textContent=selectedNode?nodeName(selectedNode):'';
@@ -326,6 +353,7 @@ function updateFilters(){const n=Object.entries(filters).filter(([key,value])=>v
 async function showContent(key){
   $('detailBody').replaceChildren(el('p','Đang tải chi tiết…','muted'));if(!$('detailDialog').open)$('detailDialog').showModal();const run=$('run').value;
   try{const path=isCreatorScope()?accountPath()+'/contents/'+encodeURIComponent(key):'/contents/'+encodeURIComponent(key)+'?run_id='+encodeURIComponent(run);const data=await api(path);if(!$('detailDialog').open)return;const c=data.content.request.content,body=$('detailBody');body.replaceChildren(el('h3',c.title||c.caption||c.text||'Bài đăng không có tiêu đề','detail-title'));const link=sourceLink(c.url,'Mở bài đăng gốc ↗');if(link){link.className='btn';body.append(link);}const dl=el('dl',undefined,'detail-meta');for(const[n,v]of[['Nền tảng',c.source],['Creator',c.creator_id],['Ngày đăng',date(c.published_at)],['Phiên hiện hành',data.content.run_id||run],['Revision nguồn',c.source_revision]])dl.append(el('dt',n),el('dd',v));body.append(dl);const description=c.text||c.caption||c.description;if(description)body.append(el('p',description,'detail-description'));
+    const comments=el('section',undefined,'post-comments');body.append(comments);refreshComments.forPost(key,comments);
     if(data.memberships){const section=el('section');section.append(el('h3','Đã ghi nhận qua '+data.memberships.length+' phiên nhập'));for(const m of data.memberships){const row=el('div',undefined,'history-item');row.append(el('strong',m.run_id),el('small','Quan sát '+date(m.observed_at)+' · Revision '+m.source_revision));section.append(row);}body.append(section);}
     if(data.imports?.length){const section=el('section');section.append(el('h3','Lượt thu thập trên Drive'));for(const m of data.imports){const row=el('div',undefined,'history-item');row.append(el('strong',m.source_run),el('small','Phiên '+m.run_id+' · Nhập '+date(m.created_at)));section.append(row);}body.append(section);}
     if(data.collections?.length){const section=el('section');section.append(el('h3','Thu thập tự động'));for(const m of data.collections){const row=el('div',undefined,'history-item');row.append(el('strong',m.url),el('small',date(m.created_at)+' · Lượt '+m.task_id+' · Dòng nguồn '+m.line_number));section.append(row);}body.append(section);}
@@ -431,16 +459,66 @@ const refreshComments=(()=>{
 const $=id=>document.getElementById('comment-'+id),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const target={product:'Sản phẩm',creator:'Creator',content:'Nội dung',other:'Khác',unknown:'Chưa rõ'},sentiment={positive:'Tích cực',negative:'Tiêu cực',neutral:'Trung lập',mixed:'Trái chiều',unknown:'Chưa rõ'},states={queued:'Đang chờ',running:'Đang thu',completed:'Đã thu',failed:'Thu thất bại'};
 const errors={source_access_required:'Nguồn yêu cầu quyền truy cập hoặc chưa trả comment',source_rate_limited:'Nguồn đang giới hạn truy cập',source_browser_error:'Chưa đọc được comment từ trình duyệt',source_no_valid_comments:'Nguồn chưa trả comment hợp lệ',collector_interrupted:'Lượt thu bị gián đoạn'};
-let sequence=0;
+let sequence=0, evidenceData=null, visibleComments=10;
+const decisionNames={analyzed:'Đã nhận diện ý kiến',needs_review:'Cần người duyệt',insufficient_information:'Chưa đủ thông tin'};
+function renderCard(e){
+    const card=el('article',undefined,'comment-card');
+    const head=el('div',undefined,'comment-card-head');
+    head.append(el('span',decisionNames[e.decision.status]||'Cần kiểm tra','comment-state'));
+
+    card.append(head,el('p',e.text,'comment-text'));
+    for(const opinion of e.decision.opinions){
+      const line=el('div',undefined,'comment-opinion');
+      line.append(el('span',sentiment[opinion.sentiment],'sentiment '+opinion.sentiment),
+                  el('strong',target[opinion.target]),el('span',opinion.aspect));
+      card.append(line,el('blockquote',opinion.evidence));
+    }
+    if(!e.decision.opinions.length)card.append(el('p',e.decision.status==='needs_review'?'AI chưa xác định chắc ý kiến trong bình luận này.':'Bình luận chưa đủ thông tin để xác định đối tượng và khía cạnh.','muted'));
+    const audit=el('details'),summary=el('summary','Chi tiết phân tích');
+    audit.append(summary,el('p','Model: '+e.model+' · Phiên bản: '+e.provider_fingerprint.slice(0,8)+' · Đề xuất chờ duyệt','muted'));
+    card.append(audit);
+    return card;
+}
+function renderEvidence(){
+  if(!evidenceData)return;
+  const chosen=$('post').value;
+  const posts=evidenceData.posts.filter(p=>!chosen||p.content_key===chosen);
+  const list=evidenceData.evidence.filter(e=>!chosen||e.content_key===chosen);
+
+  const sampled=posts.reduce((n,p)=>n+(p.stale?0:(p.report?.sample_count||0)),0);
+  $('coverage').textContent='Hiển thị '+Math.min(visibleComments,list.length)+' / '+list.length+' bình luận có kết quả · '+sampled+' bình luận đã thu trong phạm vi này.';
+  const blocks=[];
+  for(const post of posts){
+    const entries=list.filter(e=>e.content_key===post.content_key);
+    if(!entries.length)continue;
+    const group=el('section',undefined,'comment-post-group');
+    const heading=el('h3');heading.append(sourceLink(post.url,post.title||'Bài đăng'));
+    group.append(heading,el('p',entries.length+' bình luận có kết quả của bài này','muted'));
+    const allowed=list.slice(0,visibleComments);
+    for(const e of entries.filter(e=>allowed.includes(e)))group.append(renderCard(e));
+    if(group.querySelector('.comment-card'))blocks.push(group);
+  }
+  $('evidence').replaceChildren(...blocks);
+  if(!list.length)$('evidence').append(el('p',sampled?'Các bình luận đã thu đang chờ kết quả. Mở tiến độ theo bài để xem trạng thái xử lý.':'Chưa có bình luận có kết quả trong phạm vi này. Mở tiến độ theo bài để xem trạng thái thu thập.','muted'));
+  $('more').hidden=visibleComments>=list.length;
+}
+$('post').onchange=()=>{visibleComments=10;renderEvidence();};
+$('more').onclick=()=>{visibleComments+=10;renderEvidence();};
 async function api(path,body){const r=await fetch('/v2/comments'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});if(!r.ok)throw Error('Không đọc/gửi được dữ liệu (HTTP '+r.status+')');return r.json();}
 function sourceLink(url,text){try{const u=new URL(url);if(u.protocol==='https:'&&u.hostname==='www.tiktok.com'){const a=el('a',text);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';return a;}}catch{}return el('span',text);}
 async function load(){const seq=++sequence;$('message').textContent='';try{
 const [status,p]=await Promise.all([api('/status'),api('/profile'+($('creator').value?'?creator_key='+encodeURIComponent($('creator').value):''))]);if(seq!==sequence)return;
 const workers=status.workers||[],external=workers.find(w=>w.name==='external_api'),collector=workers.find(w=>w.name==='collector');
 $('status').textContent=(status.enabled?'Đã bật':'Đang tắt')+' · API '+(external?.online?(external.details.configured?'đã cấu hình':'chưa có key'):'chưa kết nối')+' · Bộ thu '+(collector?.online?'online':'chưa kết nối')+' · '+'Claude '+status.requests_today+'/'+status.daily_request_cap+' request hôm nay (UTC+7) · Groq '+(external?.details.groq_configured?(status.groq_requests_today+'/'+external.details.groq_cap):'chưa có key')+' · Local '+(external?.details.local_model||'chưa xác nhận');
-const totals=p.totals||{};$('metrics').replaceChildren(...[['sampled','Comment trong mẫu'],['analyzed','Có phân tích'],['needs_review','Cần kiểm tra'],['insufficient_information','Thiếu thông tin'],['unprocessed','Chưa phân tích xong']].map(([k,label])=>{const n=el('div',undefined,'panel metric');n.append(el('strong',String(totals[k]||0)),el('span',label));return n;}));
+const totals=p.totals||{};$('metrics').replaceChildren(...[['sampled','Bình luận đã thu'],['analyzed','Có ý kiến được nhận diện'],['unprocessed','Đang chờ kết quả']].map(([k,label])=>{const n=el('div',undefined,'panel metric');n.append(el('strong',String(totals[k]||0)),el('span',label));return n;}));
 $('groups').replaceChildren(...p.groups.map(g=>{const row=el('tr');[target[g.target],g.aspect,sentiment[g.sentiment],g.comments,g.posts,g.provider_fingerprint.slice(0,8)].forEach(t=>row.append(el('td',String(t))));return row;}));if(!p.groups.length){const r=el('tr'),c=el('td','Chưa có phản ứng được phân tích trong mẫu hiện hành.');c.colSpan=6;r.append(c);$('groups').append(r);}
-const byPost=new Map(p.posts.map(x=>[x.content_key,x]));$('evidence').replaceChildren(...p.evidence.map(e=>{const d=el('details'),sum=el('summary',e.text),post=byPost.get(e.content_key);d.append(sum);if(post)d.append(sourceLink(post.url,post.title.slice(0,180)));d.append(el('p','Trạng thái: '+e.decision.status+' · Model yêu cầu: '+e.model+' · Phiên bản: '+e.provider_fingerprint.slice(0,8),'muted'));e.decision.opinions.forEach(o=>{d.append(el('span',target[o.target]+' · '+o.aspect+' · '+sentiment[o.sentiment],'badge'),el('blockquote',o.evidence));});return d;}));if(!p.evidence.length)$('evidence').append(el('p','Chưa có kết quả. Xem trạng thái bộ thu và bài bên dưới.'));
+evidenceData=p;
+const selected=$('post').value;
+$('post').replaceChildren(el('option','Tất cả bài đăng'));
+$('post').firstChild.value='';
+p.posts.forEach(post=>{const option=el('option',post.title.slice(0,130));option.value=post.content_key;$('post').append(option);});
+if(p.posts.some(post=>post.content_key===selected))$('post').value=selected;
+renderEvidence();
 const processingNames={completed:'hoàn tất',failed:'lỗi API',queued:'chờ API',running:'đang phân tích',budget_wait:'chờ hạn mức hoặc model rảnh'};
 $('posts').replaceChildren(...p.posts.map(post=>{
   const row=el('tr'),name=el('td',undefined,'post-title');
@@ -451,7 +529,7 @@ $('posts').replaceChildren(...p.posts.map(post=>{
   const counts=Object.entries(post.processing||{}).map(([key,n])=>n+' '+(processingNames[key]||key));
   if(counts.length)progress.append(el('div',counts.join(' · '),'muted'));
   row.append(progress);
-  const cell=el('td'),button=el('button','Thu comment');
+  const cell=el('td'),button=el('button','Thu bình luận');
   button.disabled=!status.enabled||post.source!=='tiktok'||['queued','running'].includes(post.collection_state);
   button.onclick=async()=>{button.disabled=true;try{
     await api('/collections',{content_key:post.content_key});await load();
@@ -478,13 +556,34 @@ $('creator').onchange=()=>{
   load();
 };
 let initialized=false;
-return function refreshComments(){
+async function showPostComments(key,container){
+  container.replaceChildren(el('h3','Bình luận của bài viết này'),el('p','Đang tải bình luận…','muted'));
+  try{
+    const data=await api('/profile?content_key='+encodeURIComponent(key));
+    const post=data.posts.find(p=>p.content_key===key);
+    const entries=data.evidence.filter(e=>e.content_key===key);
+    container.replaceChildren(el('h3','Bình luận của bài viết này'));
+    if(!post||post.stale||post.collection_state!=='completed'){
+      container.append(el('p',post?.stale?'Bài đã thay đổi, đang cần mẫu bình luận mới.':(states[post?.collection_state]||'Bài này chưa có mẫu bình luận.'),'muted'));
+      return;
+    }
+    container.append(el('p',(post.report?.sample_count||0)+' bình luận đã thu · '+entries.length+' có kết quả phân tích.','muted'));
+    let count=0;
+    const list=el('div'),more=el('button','Xem thêm bình luận','btn');
+    const add=()=>{entries.slice(count,count+10).forEach(e=>list.append(renderCard(e)));count+=10;more.hidden=count>=entries.length;};
+    more.onclick=add;add();container.append(list,more);
+    if(!entries.length)container.append(el('p','Bình luận đã thu đang chờ phân tích.','muted'));
+  }catch{container.replaceChildren(el('h3','Bình luận của bài viết này'),el('p','Chưa tải được bình luận. Hãy đóng và mở lại chi tiết bài.','muted'));}
+}
+function refreshComments(){
   if(!initialized){initialized=true;return init();}
   return load();
-};
+}
+refreshComments.forPost=showPostComments;
+return refreshComments;
 })();
 const pages={
-  comments:['Bình luận','Người xem đang phản hồi về điều gì trong các bài đã thu?'],
+  comments:['Bình luận','Đọc phản hồi của người xem trong các mẫu đã thu. Kết quả AI đang chờ duyệt.'],
   overview:['Tổng quan hoạt động','Biết hệ thống đang làm gì, tiến độ đến đâu và có gì cần chú ý.'],
   creators:['Creator theo dõi','Khám phá chủ đề và nội dung của từng creator.'],
   operations:['Chi tiết vận hành','Quản lý nguồn thu thập, nhập dữ liệu và kiểm tra lịch sử xử lý.']

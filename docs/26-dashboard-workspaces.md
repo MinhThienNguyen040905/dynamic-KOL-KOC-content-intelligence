@@ -10,7 +10,11 @@ Dashboard `/` có bốn mục, đổi bằng sidebar hoặc hash URL:
 | `#operations` | Lịch nguồn, tạm dừng/tiếp tục, chi tiết thu thập, nhập Drive, lịch sử job và phân loại lại theo phiên |
 
 Tổng quan gom bốn chỉ số vào một dải; mở **Lịch thu thập và tiến độ từng bước** để xem từng khâu.
-Trang bình luận đặt số liệu mẫu và bảng phản ứng trước, còn trích dẫn, tiến độ thu và ngân sách API mở riêng theo nhu cầu.
+Trang bình luận hiển thị ba chỉ số theo creator và danh sách bình luận dạng thẻ, lọc riêng theo bài.
+Danh sách nội dung có nút Bình luận mở chi tiết bài. Ngay dưới nội dung bài là mẫu bình luận
+của đúng content_key, kèm số đã thu và số có kết quả. Mục tổng hợp nhóm các thẻ theo tiêu đề bài nguồn.
+Mỗi lần hiển thị thêm 10 bình luận có kết quả. Thẻ ghi trạng thái tiếng Việt, đối tượng, khía cạnh, sắc thái và trích dẫn.
+Chi tiết model ở trong từng thẻ; tiến độ theo bài, bảng tổng hợp theo phiên bản và ngân sách API mở theo nhu cầu.
 
 Phiên nhập, bộ lọc phạm vi và phiên bản model/taxonomy nằm trong các mục mở rộng.
 Chi tiết media/lỗi nguồn của từng lượt thu cũng mặc định thu gọn. Bài có nhiều

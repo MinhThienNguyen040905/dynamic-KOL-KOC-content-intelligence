@@ -286,6 +286,20 @@ def test_quota_routes_same_job_and_local_yields_to_posts(clean_comments):
     assert store.status()["requests_today"] == store.status()["groq_requests_today"] == 1
 
 
+@db_test
+def test_post_comment_filter_keeps_other_posts_out(clean_comments):
+    collected(post_fixture())
+    comment_worker.step(config(), infer_fake)
+    data = store.profile()
+    key = data["posts"][0]["content_key"]
+    filtered = store.profile(content_key=key)
+    assert {p["content_key"] for p in filtered["posts"]} == {key}
+    assert filtered["evidence"]
+    assert all(e["content_key"] == key for e in filtered["evidence"])
+    missing = store.profile(content_key="f" * 64)
+    assert missing["posts"] == missing["evidence"] == []
+
+
 def post_fixture(revision="r1", observed="2026-12-01T00:00:00Z"):
     from test_creator_profiles import event
 

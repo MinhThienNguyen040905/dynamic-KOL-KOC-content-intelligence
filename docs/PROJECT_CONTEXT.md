@@ -4,6 +4,12 @@
 
 ### Bình luận trong dashboard — 17/12/2026
 
+- Chi tiết bài hiện có phần Bình luận của bài viết này, truy vấn API theo content_key. Nút Bình luận nằm cạnh Phân tích trong danh sách bài. Màn hình tổng hợp nhóm phản hồi dưới tiêu đề/link bài nguồn.
+- Đã triển khai API, 22 kiểm tra bình luận PostgreSQL đạt và regression lọc content_key đạt riêng. Hai bộ DOM đạt. Chromium 390px/1440px xác nhận mở bình luận từ danh sách bài và nhóm theo bài ở màn tổng hợp.
+
+- Bố cục tiếp theo ưu tiên đọc phản hồi: ba chỉ số theo creator, chọn bài để lọc thẻ bình luận, xem thêm từng 10 kết quả. Mỗi thẻ có trạng thái tiếng Việt, sắc thái/đối tượng/khía cạnh và trích dẫn; model ở phần mở rộng. Tiến độ theo bài và bảng tổng hợp vẫn truy cập qua mục mở rộng.
+- Đã build/triển khai API, hai bộ DOM đạt. Chromium đọc dữ liệu thật tại 390px/1440px kiểm tra lọc bài, giới hạn thẻ ban đầu, lỗi JavaScript và chiều ngang; đạt. Đã xem ảnh chụp desktop.
+
 - Mục Bình luận dùng cùng sidebar và khung dashboard tại `/#comments`. Link cũ `/comments?creator=…` chuyển hướng và giữ bộ lọc. Frontend bình luận hiện nằm trong `static/v2.html`.
 - Đã triển khai API; hai bộ DOM dashboard/comment và kiểm tra redirect có bộ lọc đạt. Chromium thật ở 390px và 1440px xác nhận chuyển mục trong cùng document, quay lại và truy cập link cũ.
 

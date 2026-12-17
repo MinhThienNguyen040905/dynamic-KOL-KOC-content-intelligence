@@ -454,7 +454,7 @@ def _account_filter(creator_key):
     return [account_identity(creator_key)]
 
 
-def profile(creator_key=None):
+def profile(creator_key=None, content_key=None):
     accounts = _account_filter(creator_key)
     with connect() as conn:
         account_sql = (
@@ -465,6 +465,9 @@ def profile(creator_key=None):
             + ")"
         )
         params = [] if accounts is None else [value for account in accounts for value in account]
+        if content_key:
+            account_sql += (" AND " if account_sql else " WHERE ") + "c.content_key=%s"
+            params.append(content_key)
         posts = conn.execute(
             CANONICAL
             + """SELECT c.content_key,c.source,c.creator_id,c.request,
