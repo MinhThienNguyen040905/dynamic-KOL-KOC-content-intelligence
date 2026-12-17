@@ -26,7 +26,7 @@ media = ["imageio-ffmpeg==0.8.2", "Pillow>=10.4,<13"]
 where = ["projects/kol_content_intelligence/src"]
 
 [tool.setuptools.package-data]
-kol = ["static/*.html", "sql/*.sql", "taxonomies/*.json"]
+kol = ["static/*.html", "static/*.css", "sql/*.sql", "taxonomies/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

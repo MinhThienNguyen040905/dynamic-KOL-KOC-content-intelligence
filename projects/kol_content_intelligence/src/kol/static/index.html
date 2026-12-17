@@ -14,11 +14,11 @@
     .number{font-size:30px;font-weight:700;margin-top:8px}.columns{display:grid;grid-template-columns:1fr 1fr;gap:16px}
     ul{padding-left:22px}li{margin:8px 0}.evidence{border-top:1px solid #e1e8ef;padding:14px 0}.tag{font-size:13px;color:#165e78}
     #status{min-height:24px}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#165e78}@media(max-width:600px){.columns{grid-template-columns:1fr}}
-  </style>
+  </style><link rel="stylesheet" href="/assets/ui.css">
 </head>
-<body>
+<body class="standalone legacy-app"><aside class="app-sidebar"><a class="app-brand" href="/"><span class="app-brand-mark">KI</span>KOL Intelligence</a><nav class="app-nav" aria-label="Điều hướng chính"><a href="/#overview">Tổng quan</a><a href="/#creators">Creator theo dõi</a><a href="/#operations">Vận hành</a><a href="/streaming">Streaming</a></nav><div class="app-sidebar-foot">Dự án SE363<br>Content Intelligence</div></aside><div class="app-shell"><header class="app-topbar">Không gian làm việc / Prototype V1</header><main>
   <p class="muted">SE363 · Dynamic KOL/KOC Content Intelligence</p>
-  <h1>Hồ sơ nội dung KOL/KOC</h1>
+  <h1>Prototype V1</h1>
   <p class="muted">Theo dõi nội dung, phản ứng người xem và các ý kiến có dẫn chứng.</p>
   <p class="notice">Bản khởi tạo · AI dùng luật minh họa, chưa phải mô hình nghiên cứu. Run <b>demo</b> sử dụng dữ liệu tổng hợp, chế độ replay. Chưa kết nối YouTube trực tiếp.</p>
   <div class="toolbar">
@@ -35,7 +35,7 @@
   <section><h2>Ý kiến theo khía cạnh</h2><p class="muted">Số đếm theo tuple ý kiến. Một bình luận có thể có nhiều tuple; không coi đây là tỷ lệ người xem.</p><ul id="aspects"></ul></section>
   <section><h2>Dẫn chứng bình luận</h2><div id="evidence"></div></section>
   <p><a href="/docs">Tài liệu API</a> · Tự làm mới mỗi 5 giây khi đã chọn KOL/KOC.</p>
-  <script>
+  </main></div><script>
     const $=id=>document.getElementById(id);
     async function get(path){const r=await fetch(path);if(!r.ok)throw new Error(`API ${r.status}: ${await r.text()}`);return r.json()}
     function list(id,values){const el=$(id);el.replaceChildren();for(const [k,v] of Object.entries(values)){const li=document.createElement('li');li.textContent=`${k}: ${v}`;el.append(li)}if(!el.children.length){const li=document.createElement('li');li.textContent='Chưa có kết quả';el.append(li)}}

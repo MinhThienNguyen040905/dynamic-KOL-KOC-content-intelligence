@@ -1,6 +1,13 @@
 # Ngữ cảnh và tiến độ dự án cho phiên làm việc mới
 
-**Cập nhật: 17/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+**Cập nhật: 18/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+
+### Đồng bộ giao diện các trang — 18/12/2026
+
+- Tổng quan ưu tiên tiến độ và bài gần đây; nguồn/giả lập thu gọn. Vận hành ưu tiên nguồn theo dõi, lịch sử và phân loại lại mở riêng. Dialog và form dùng cùng hệ màu/spacing với Creator.
+- Streaming và Prototype V1 có khung điều hướng đồng bộ. Streaming hỗ trợ run_id trong URL, trạng thái tiếng Việt, empty state và giữ các bảng số liệu trong vùng cuộn.
+- Style dùng chung static/ui.css, route GET /assets/ui.css; đã thêm CSS vào package-data để image cài đặt có đủ asset.
+- Hai bộ DOM đạt; kiểm tra Streaming với mock xác nhận query filter, safe text/empty/error đạt. Chromium read-only tại 390px/1440px kiểm tra Tổng quan/Creator/Vận hành/Streaming/legacy, mở nguồn giả lập và dialog Nhập Drive/Theo dõi creator, không có lỗi JS hoặc tràn trang. Đã xem ảnh chụp các trang. Không trigger thu/model hoặc bật comment trong lượt này.
 
 ### Tóm tắt hồ sơ nội dung creator — 18/12/2026
 

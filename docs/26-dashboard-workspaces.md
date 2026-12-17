@@ -2,6 +2,13 @@
 
 Dashboard `/` có bốn mục, đổi bằng sidebar hoặc hash URL:
 
+Giao diện dùng chung `static/ui.css` qua route `/assets/ui.css` để đồng bộ màu,
+kiểu chữ, bảng, form, dialog và trạng thái focus. Streaming và Prototype V1
+có khung điều hướng cùng phong cách. Nhánh bình luận vẫn theo cờ bật/tắt hiện hành.
+Tổng quan ưu tiên tiến độ bài; cấu hình nguồn/giả lập nằm trong mục mở rộng,
+tự mở khi có lượt giả lập hoạt động. Vận hành ưu tiên nguồn theo dõi; lịch sử
+xử lý, phạm vi và phân loại lại nằm trong mục mở rộng. Bookmark processing tự mở mục này.
+
 | Mục | Nội dung |
 | --- | --- |
 | `#overview` | Hoạt động hiện tại, bài hoàn tất/đang phân tích/đang chờ, kết quả gần đây, dữ liệu cần kiểm tra, lượt thu thập tiếp theo |
