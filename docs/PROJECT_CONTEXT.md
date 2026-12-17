@@ -2,6 +2,12 @@
 
 **Cập nhật: 17/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
 
+### Tóm tắt hồ sơ nội dung creator — 18/12/2026
+
+- Đầu hồ sơ có Tổng quan nội dung creator, ba nhóm chủ đề cấp 1 nổi bật, số bài/tỷ lệ trên classified và bài minh họa. Bấm nhóm lọc danh sách nguồn; summary vẫn theo phạm vi chưa lọc nhánh. Dedupe mỗi content/node, tách taxonomy/model theo phiên bản đang chọn.
+- So sánh hai giai đoạn 30 ngày theo ngày đăng mới nhất trong phạm vi xem (UTC+7); thay đổi tỷ trọng bằng điểm %, kèm tử/mẫu số từng kỳ. Kỳ thiếu bài classified báo chưa đủ dữ liệu. Không có thêm model call.
+- Đã triển khai API image chứa frontend. DOM regression kiểm tra đa nhãn/dedupe/model partition/30 ngày và empty state đạt; hai bộ DOM đạt. Chromium 390px/1440px đọc hồ sơ Duy Luân thật, lọc chủ đề và kiểm tra tổng hợp giữ nguyên; hồ sơ @vinhthichanngon hiện 3 needs_review hiển thị thiếu nhãn đúng.
+
 ### Replay streaming dữ liệu Drive — 18/12/2026
 
 - Chế độ mới mặc định continuous=true: gửi bài/revision chưa ghi nhận trong lượt Drive đã chọn, đọc đợt tối đa 1000 rồi tiếp tục phần còn lại; hết bài thì waiting và kiểm tra metadata mỗi 60 giây. Checksum không đổi tránh tải lại content.jsonl. Tạm dừng/tiếp tục giữ vị trí trong cùng phiên; dừng kết thúc phiên. Phiên hữu hạn cũ giữ nguyên. Migration 013 đã áp dụng live.

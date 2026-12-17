@@ -28,6 +28,16 @@ Mỗi lần hiển thị thêm 10 bình luận có kết quả. Thẻ ghi trạn
 Chi tiết model ở trong từng thẻ; tiến độ theo bài, bảng tổng hợp theo phiên bản và ngân sách API mở theo nhu cầu.
 
 Phiên nhập, bộ lọc phạm vi và phiên bản model/taxonomy nằm trong các mục mở rộng.
+Đầu hồ sơ creator có **Tổng quan nội dung creator**, tính trực tiếp từ evidence
+hiện hành của profile trong cùng taxonomy/model đang chọn. Mỗi content được tính
+một lần cho mỗi nhóm cấp 1. Ba nhóm nổi bật có số bài/tỷ lệ trên tổng bài classified,
+bài minh họa và nút lọc danh sách bài theo nhóm. Tỷ lệ có thể cộng vượt 100% do đa nhãn.
+Phần thay đổi so sánh hai cửa sổ 30 ngày liên tiếp, chốt tại ngày đăng mới nhất
+trong dữ liệu của phiên bản và bộ lọc thời gian đang xem (UTC+7). Hiển thị thay đổi
+tỷ trọng theo điểm phần trăm, kèm tử/mẫu số từng kỳ. Một kỳ không có bài có nhãn
+thì báo chưa đủ dữ liệu để so sánh. Các bài review/thiếu dữ liệu không đóng góp chủ đề.
+Tóm tắt độc lập với bộ lọc nhánh đang mở nhưng vẫn theo bộ lọc ngày và phiên bản.
+Không gọi model để tạo phần tóm tắt.
 Chi tiết media/lỗi nguồn của từng lượt thu cũng mặc định thu gọn. Bài có nhiều
 chủ đề hiển thị ba nhãn đầu, nút `+N chủ đề` mở chi tiết đầy đủ; không sửa nhãn.
 Trang streaming `/streaming`, API và prototype V1 vẫn truy cập từ Vận hành.

@@ -57,6 +57,29 @@ async function waitFor(predicate){for(let i=0;i<150;i++){if(predicate())return;a
 function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').click();}
 (async()=>{
   await waitFor(()=>$('globalTotal').textContent==='30'&&releaseProfile);
+  const insightResult=w.eval(`(()=>{
+    const partition={taxonomy_version:'draft-0.2',model_version:'a'};
+    const row=(key,date,paths,status='classified',model='a')=>({content_key:key,published_at:date,analysis:{taxonomy_version:'draft-0.2',model_version:model,status,topic_paths:paths}});
+    const rows=[
+      row('old-tech','2026-11-20T00:00:00Z',[['technology']]),
+      row('old-food','2026-11-21T00:00:00Z',[['food']]),
+      row('new-tech','2026-12-20T00:00:00Z',[['technology'],['technology','technology.ai']]),
+      row('new-tech','2026-12-20T00:00:00Z',[['technology'],['technology','technology.ai']]),
+      row('new-tech2','2026-12-21T00:00:00Z',[['technology']]),
+      row('new-food','2026-12-25T00:00:00Z',[['food']]),
+      row('review','2026-12-30T00:00:00Z',[],'needs_review'),
+      row('other-version','2026-12-30T00:00:00Z',[['food']],'classified','b')];
+    const result=creatorInsightData({evidence:rows},partition,trees[0].document);
+    return {classified:result.classified.length,evidence:result.evidence.length,
+      recent:result.recent.length,previous:result.previous.length,top:result.topics[0].id,
+      topCount:result.topics[0].posts.length,delta:result.changes[0].delta,
+      empty:creatorInsightData({evidence:[]},partition,trees[0].document).topics.length};
+  })()`);
+  assert.equal(insightResult.classified,5);assert.equal(insightResult.evidence,6);
+  assert.equal(insightResult.top,'technology');assert.equal(insightResult.topCount,3);
+  assert.equal(insightResult.recent,3);assert.equal(insightResult.previous,2);
+  assert(Math.abs(insightResult.delta-16.6666667)<0.001);assert.equal(insightResult.empty,0);
+
   assert.equal($('overview').hidden,false);assert.equal($('creatorDirectory').hidden,true);assert.equal($('operations').hidden,true);assert.equal($('contextBar').hidden,true);
   assert.match($('activityTitle').textContent,/2 bài.*4 bài chờ/);
   assert.match($('livePosts').textContent,/<img/);
