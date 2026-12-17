@@ -36,7 +36,25 @@ def snapshot():
               WHEN 'queued' THEN 2 WHEN 'failed' THEN 3 ELSE 4 END,updated_at DESC NULLS LAST
             LIMIT 6"""
         ).fetchall()
-        for item in recent:
+        active_items = conn.execute(
+            """WITH active AS (
+              SELECT *,row_number() OVER (PARTITION BY content_key ORDER BY
+                CASE state WHEN 'running' THEN 0 WHEN 'awaiting_sink' THEN 1 ELSE 2 END,
+                created_at,job_id) AS rank
+              FROM v2_jobs WHERE state IN ('queued','running','awaiting_sink')
+            ) SELECT content_key,job_id AS desired_job_id,state,updated_at,created_at,
+                request->'content'->>'source' AS source,
+                request->'content'->>'creator_id' AS creator_id,
+                request->'content'->>'url' AS url,
+                coalesce(result->'request',request)->'content'->'media' AS media,
+                coalesce(nullif(request->'content'->>'title',''),
+                  nullif(request->'content'->>'caption',''),
+                  nullif(request->'content'->>'text',''),'Bài đăng chưa có tiêu đề') AS title
+              FROM active WHERE rank=1 ORDER BY
+                CASE state WHEN 'running' THEN 0 WHEN 'awaiting_sink' THEN 1 ELSE 2 END,
+                created_at,content_key LIMIT 20"""
+        ).fetchall()
+        for item in recent + active_items:
             content = {"media": item.pop("media") or []}
             item["thumbnail_url"] = thumbnail_url(content, item.pop("desired_job_id"))
         watches = conn.execute(
@@ -50,5 +68,6 @@ def snapshot():
         "current": current,
         "processing": {row["state"]: row["contents"] for row in processing},
         "recent": recent,
+        "active_items": active_items,
         "watches": watches,
     }

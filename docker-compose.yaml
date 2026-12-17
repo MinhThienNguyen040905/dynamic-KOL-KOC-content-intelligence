@@ -277,6 +277,12 @@ services:
       setup: {condition: service_completed_successfully}
       ai-v2: {condition: service_healthy}
 
+  stream-simulator:
+    <<: *app
+    command: [python, -m, kol.stream_simulation]
+    depends_on:
+      setup: {condition: service_completed_successfully}
+
   spark-v2:
     <<: *app
     command: [spark-submit, --master, "local[2]", --driver-memory, 1g, --packages, "org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.7", --conf, "spark.jars.ivy=/tmp/ivy", /app/projects/kol_content_intelligence/src/kol/v2_streaming.py]

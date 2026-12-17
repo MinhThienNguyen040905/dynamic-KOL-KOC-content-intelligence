@@ -205,7 +205,7 @@ def people(search="", limit=100, offset=0):
         anchor = members[0]
         label = next(
             (profiles[k]["display_name"] for k in members if k in profiles),
-            accounts[anchor]["creator_id"],
+            accounts[anchor].get("display_name", accounts[anchor]["creator_id"]),
         )
         if (
             search.casefold()
@@ -247,7 +247,10 @@ def profile(person_key, **filters):
     result = summarize(rows, filters.get("taxonomy_version"), filters.get("model_version"), node_id)
     label = next(
         (profiles[k]["display_name"] for k in keys if k in profiles),
-        creator_profiles.account_identity(keys[0])[1],
+        creator_profiles.display_name(
+            *creator_profiles.account_identity(keys[0]),
+            rows[0]["request"]["content"]["url"] if rows else "",
+        ),
     )
     sources = sorted({creator_profiles.account_identity(k)[0] for k in keys})
     result.update(

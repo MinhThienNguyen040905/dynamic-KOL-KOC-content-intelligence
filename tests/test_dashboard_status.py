@@ -60,6 +60,15 @@ def test_active_progress_deduplicates_jobs_for_same_post_and_prioritizes_running
     assert body["processing"].get("running", 0) == before["processing"].get("running", 0) + 1
     assert body["processing"].get("queued", 0) == before["processing"].get("queued", 0) + 1
     assert any(r["content_key"] == other.request.content.content_key for r in body["recent"])
+    selected = [
+        r for r in body["active_items"] if r["content_key"] == first.request.content.content_key
+    ]
+    assert len(selected) == 1
+    assert selected[0]["state"] == "running"
+    assert selected[0]["title"] == (
+        first.request.content.title or first.request.content.caption or first.request.content.text
+    )
+    assert selected[0]["created_at"]
 
 
 def test_profile_and_overview_share_verified_post_image_without_changing_counts(

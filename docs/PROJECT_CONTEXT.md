@@ -2,6 +2,33 @@
 
 **Cập nhật: 17/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
 
+### Replay streaming dữ liệu Drive — 18/12/2026
+
+- Chế độ mới mặc định continuous=true: gửi bài/revision chưa ghi nhận trong lượt Drive đã chọn, đọc đợt tối đa 1000 rồi tiếp tục phần còn lại; hết bài thì waiting và kiểm tra metadata mỗi 60 giây. Checksum không đổi tránh tải lại content.jsonl. Tạm dừng/tiếp tục giữ vị trí trong cùng phiên; dừng kết thúc phiên. Phiên hữu hạn cũ giữ nguyên. Migration 013 đã áp dụng live.
+- Đã triển khai API và simulator mới. Ba test PostgreSQL kiểm tra pacing/concurrency/stop, liên tục/wait/pause/resume/append đạt; 30 test pipeline/TikTok đạt; hai DOM đạt.
+- Chromium thật chọn run tiktok-3-12-5-18, continuous, interval 3600: chuẩn bị 900 bài hợp lệ, gửi 1 rồi pause, xác nhận sent giữ nguyên, resume gửi bài thứ 2 và stop. Phiên stream-3a0859c9a8634dc79fa2668b9da1dd42 hiện stopped, sent=2; phần chưa gửi giữ lại trong lịch sử. Form 390px/1440px đạt. Không bật bình luận.
+
+- Có điều khiển giả lập trên Tổng quan: chọn nguồn thực hoặc replay Drive, chọn run, limit 1–1000, nhịp 1–3600 giây, OCR/STT, bắt đầu/dừng. Service stream-simulator riêng lưu tiến độ PostgreSQL; raw outbox và cursor commit nguyên tử. Migration 012 đã áp dụng live, giữ nguyên từ đây.
+- Đã build/recreate API, thêm service simulator. Hai test PostgreSQL schema tạm kiểm tra concurrent send/pacing/stop và prepare/finish đạt; DOM dashboard kiểm tra mocked start/stop đạt, DOM bình luận đạt.
+- Chromium thật xác nhận chọn Drive tiktok-3-12-5-18, limit 2, interval 60; phiên stream-ee7bb2ba8f2f46ffa162ece766715e85 đã gửi 1 bài rồi dừng theo thao tác thử. PostgreSQL/API ghi 1 bài running, bài thứ hai chưa phát. Form 390px/1440px vừa màn hình. Phiên thử giữ trạng thái stopped; job đã gửi tiếp tục xử lý.
+- Mặc định 10 bài, 30 giây, OCR bật/STT tắt. Không tự chạy khi mở trang; chỉ một phiên đang phát, hết dữ liệu/limit thì kết thúc phát. Nguồn thực vẫn theo lịch; đổi lựa chọn chế độ chỉ đổi form, nút Dừng mới dừng phát. Xem docs 23.
+
+- Dashboard thêm khung Bài đang được xử lý từ active_items (tối đa 20 content, ưu tiên running), tiêu đề/ảnh/link bài, trạng thái và tuổi job, cập nhật mỗi 5 giây ở Tổng quan. Có hiệu ứng nhẹ và reduced motion; thông báo khi quan sát bài hoàn tất/lỗi. Running bao gồm chuẩn bị media và inference.
+- Đã build và triển khai API. PostgreSQL dashboard 3 passed, DOM dashboard/comment đạt; Chromium ở 390px/1440px kiểm tra thẻ running, chuyển completed và reduced motion bằng response mô phỏng. API thật có active_items nhưng hàng đợi đang trống khi kiểm tra, chưa quan sát lượt AI mới trên giao diện này.
+
+- Sửa tên hiển thị creator nhập Drive: khi chưa có profile display_name, dùng @handle từ URL bài TikTok đã lưu (ví dụ @vinhthichanngon). creator_id gốc, account key và quan hệ dữ liệu giữ nguyên. Danh sách person và hồ sơ account áp dụng fallback; tên hồ sơ nguồn vẫn ưu tiên. PostgreSQL creator/automation 37 passed, DOM dashboard đạt.
+
+- Theo yêu cầu người dùng, đọc metadata từ Drive run tiktok-3-12-5-18 bằng drive_import, limit 3; accepted 3, quarantine 0. Không sửa dữ liệu nguồn.
+- Phiên drive-stream-demo-20261218 phát 3 PreparationRequest thật qua kol.streaming_replay, cách 30 giây, mode=replay; OCR bật, STT tắt. Kafka → Spark → worker → AI → result → Spark → canonical đã hoàn tất 3/3; 1 classified, 2 needs_review, backlog cuối bằng 0.
+- Nhịp phát 30 giây là mô phỏng dữ liệu đến; model CPU xử lý chậm hơn. Timestamp nguồn giữ nguyên. Đây là CLI replay V2, không trigger DAG nhập Drive hoặc V1.
+- Artifact local data/experiments/drive-stream-demo-20261218.json lưu status và metrics. Metadata, provenance, quarantine và replay-report.json nằm ở data/raw/drive-stream-demo-20261218/. Comments vẫn tắt.
+
+### Khởi động stack sau khi tạm ngưng bình luận — 17/12/2026
+
+- Chạy scripts/start.ps1 theo yêu cầu người dùng; Compose --wait hoàn tất, các dịch vụ dài hạn running/healthy và các bước init hoàn tất.
+- Dashboard, pipeline health, AI readiness và Airflow health trả HTTP 200. API xác nhận comments enabled=false; hai container bình luận vẫn dừng.
+- Lịch và hàng đợi bài/video đã có có thể tiếp tục. Không chủ động tạo lượt cào/import/phân tích thử.
+
 ### Tạm ngưng bình luận theo yêu cầu người dùng — 17/12/2026
 
 - Đặt local COMMENTS_ENABLED=0; đã pause kol_comments_schedule/kol_comments_run và dừng comment-collector/comment-worker. Code, bảng dữ liệu, job và credential giữ để nâng cấp sau.

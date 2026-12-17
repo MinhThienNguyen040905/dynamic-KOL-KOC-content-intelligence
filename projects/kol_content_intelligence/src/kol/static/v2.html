@@ -119,6 +119,44 @@ h1 {font-size:clamp(28px,3vw,40px); line-height:1.18}
 .comment-post-group>h3 {font-size:17px;line-height:1.6;background:#edf5f2;padding:14px;border-radius:8px}
 .post-comments .comment-card {margin-block:12px}
 .post-comments {overflow-wrap:anywhere}
+
+.live-panel {margin-bottom:24px;overflow:hidden}
+#livePosts {padding:8px 24px 20px}
+.live-post {position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:12px;overflow:hidden;animation:live-enter .35s ease-out}
+.live-post.running {border-color:#83bfad;background:#f4fbf7}
+.live-title {display:flex;gap:14px;align-items:center;min-width:0}
+.live-title .post-preview {width:58px;height:74px}
+.live-copy {min-width:0}
+.live-copy strong {display:block;font-size:15px;line-height:1.6;overflow-wrap:anywhere}
+.live-copy small,.live-state small {display:block;font-size:12px;color:var(--muted);margin-top:7px}
+.live-state {text-align:right;align-self:center}
+.live-steps {grid-column:1/-1;display:flex;gap:10px;list-style:none;padding:0;margin:0}
+.live-steps li {flex:1;border-top:3px solid #dde6e3;padding-top:7px;font-size:12px;color:#60736c}
+.live-steps .done {border-color:#39816d}
+.live-steps .current {border-color:#106c58;color:#106c58;font-weight:650}
+.live-motion {position:absolute;bottom:0;left:0;width:35%;height:3px;background:linear-gradient(90deg,transparent,#52a78e,transparent);animation:live-scan 2.4s linear infinite}
+.live-dot {width:8px;height:8px;border-radius:50%;background:#39816d}
+.live-panel:has(.running) .live-dot {animation:live-pulse 2s infinite}
+.live-empty {padding:18px 0;color:var(--muted)}
+#liveNotice:not(:empty) {padding:12px 24px;background:#e7f4ed;color:#245f49;border-bottom:1px solid #cfe5d8;font-size:13px}
+.live-panel.stale {opacity:.65}
+.live-panel.stale .live-motion {display:none}
+.live-panel.stale * {animation:none!important}
+.btn,.creator-card,.post-preview {transition:background .2s,border-color .2s,box-shadow .2s}
+.creator-card:hover {box-shadow:0 5px 18px #153a3310}
+@keyframes live-enter {from {opacity:0;transform:translateY(6px)}to {opacity:1;transform:translateY(0)}}
+@keyframes live-scan {from {transform:translateX(-100%)}to {transform:translateX(390%)}}
+@keyframes live-pulse {50% {box-shadow:0 0 0 5px #39816d22}}
+@media(max-width:600px){#livePosts {padding-inline:16px}.live-post {grid-template-columns:1fr;padding:14px}.live-state {text-align:left;display:flex;gap:12px;align-items:center}.live-state small {margin:0}}
+@media(prefers-reduced-motion:reduce){.live-post,.live-motion,.live-dot {animation:none!important}* {transition:none!important}}
+.simulation-panel {margin-bottom:24px}
+.simulation-body {padding:18px 24px 24px}
+#simulationForm {margin-top:20px;max-width:700px}
+#simulationMessage:not(:empty) {margin-top:12px;color:var(--muted)}
+#simulationProgress {margin-top:18px;padding:16px;border-radius:10px;background:#eef6f2}
+#simulationBar {width:100%;height:9px;accent-color:#247c64;margin:12px 0}
+#simulationJobs {margin:8px 0 14px}
+@media(max-width:600px){.simulation-body {padding:16px}}
 </style>
 </head>
 <body data-comments-enabled="__COMMENTS_ENABLED__">
@@ -164,6 +202,28 @@ h1 {font-size:clamp(28px,3vw,40px); line-height:1.18}
 <article><span>Đang phân tích</span><strong id="globalRunning">—</strong></article>
 <article><span>Đang chờ</span><strong id="globalQueued">—</strong></article>
 </div>
+<section class="panel simulation-panel" aria-labelledby="simulationTitle">
+<div class="panel-head"><div><h2 id="simulationTitle">Nguồn bài gửi vào hệ thống</h2><p>Phát lại bài đã cào trên Drive theo nhịp để mô phỏng dữ liệu đến liên tục. AI sẽ phân tích thật.</p></div></div>
+<div class="simulation-body">
+<label class="field-inline">Chế độ<select id="simulationMode"><option value="live">Theo dõi nguồn thực</option><option value="replay">Giả lập streaming từ Drive</option></select></label>
+<form id="simulationForm" hidden>
+<div class="form-grid"><label class="form-field full">Lượt dữ liệu Drive<select id="simulationDrive" required><option value="">Chọn lượt dữ liệu</option></select></label>
+<label class="check-row full"><input id="simulationContinuous" type="checkbox" checked>Chạy liên tục đến khi tạm dừng hoặc dừng</label><label class="form-field" id="simulationLimitField" hidden>Số bài tối đa<input id="simulationLimit" type="number" min="1" max="1000" value="10" required></label>
+<label class="form-field">Gửi một bài mỗi (giây)<input id="simulationInterval" type="number" min="1" max="3600" value="30" required></label>
+<label class="check-row"><input id="simulationOcr" type="checkbox" checked>Đọc chữ trong ảnh</label>
+<label class="check-row"><input id="simulationStt" type="checkbox">STT qua API ngoài (có thể dùng quota)</label></div>
+<p class="form-help">Chạy liên tục: gửi từng bài chưa phát trong lượt Drive đã chọn; hết bài thì kiểm tra dữ liệu mới mỗi phút. Bài đã gửi được ghi nhớ để tránh phát trùng. Nguồn thực vẫn chạy theo lịch.</p>
+<button class="btn primary" id="simulationStart" type="submit">Bắt đầu gửi bài</button>
+</form>
+<div id="simulationMessage" role="status" aria-live="polite"></div>
+<div id="simulationProgress" hidden><p id="simulationText"></p><progress id="simulationBar" max="1" value="0" aria-label="Bài đã bàn giao vào pipeline"></progress>
+<p id="simulationJobs" class="muted"></p><button id="simulationPause" class="btn" type="button">Tạm dừng</button><button id="simulationStop" class="btn" type="button">Dừng gửi thêm</button></div>
+</div></section>
+<section class="panel live-panel" id="livePanel" aria-labelledby="liveHeading">
+<div class="panel-head"><div><h2 id="liveHeading">Bài đang được xử lý</h2><p id="liveScope">Cập nhật mỗi 5 giây · Toàn hệ thống</p></div><span class="live-dot" aria-hidden="true"></span></div>
+<div id="liveNotice" role="status" aria-live="polite"></div>
+<div id="livePosts"><p class="muted">Đang tải hàng đợi…</p></div>
+</section>
 <div class="overview-grid"><section class="panel activity-panel"><div class="panel-head"><div><h2>Tiến độ gần đây</h2></div><a class="text-link" href="#creators" data-view="creators">Xem creator →</a></div><div id="recentWork" class="recent-work"><p class="muted">Đang tải hoạt động…</p></div></section>
 <section class="panel attention-panel"><div class="panel-head"><div><h2>Cần lưu ý</h2><p id="attentionLead">Đang kiểm tra dữ liệu…</p></div><svg class="icon"><use href="#i-alert"/></svg></div><div id="attentionItems" class="attention-items"></div><a class="text-link attention-link" href="#operations" data-view="operations">Xem chi tiết vận hành →</a></section></div>
 <details class="flow-detail"><summary>Lịch thu thập và tiến độ từng bước</summary><section class="flow-summary" aria-label="Luồng xử lý"><div><span class="step-number">1</span><div><strong>Thu thập bài mới</strong><p id="flowCollection">Đang kiểm tra lịch nguồn</p></div></div><div><span class="step-number">2</span><div><strong>Phân loại chủ đề</strong><p id="flowAnalysis">Đang đọc hàng đợi</p></div></div><div><span class="step-number">3</span><div><strong>Cập nhật hồ sơ</strong><p id="flowProfile">Kết quả cập nhật theo từng bài</p></div></div></section>
@@ -265,14 +325,14 @@ async function loadCreators(selectFirst=false){
   renderCreatorCards();syncAccountSelect();
 }
 function syncAccountSelect(){
-  const values=creatorRows.map(c=>({value:c.creator_key,label:c.source+' · '+c.creator_id}));
-  if(activeCreator&&!values.some(c=>c.value===activeCreator)){const c=lastProfile?.creator;values.unshift({value:activeCreator,label:c?c.source+' · '+c.creator_id:'Creator đã chọn'});}
+  const values=creatorRows.map(c=>({value:c.creator_key,label:c.source+' · '+(c.display_name||c.creator_id)}));
+  if(activeCreator&&!values.some(c=>c.value===activeCreator)){const c=lastProfile?.creator;values.unshift({value:activeCreator,label:c?c.source+' · '+(c.display_name||c.creator_id):'Creator đã chọn'});}
   options('creatorAccount',values,'Chọn creator');$('creatorAccount').value=activeCreator;
 }
 function renderCreatorCards(){
   $('creatorCards').replaceChildren();
-  for(const c of creatorRows){const b=el('button',undefined,'creator-card'+(c.creator_key===activeCreator?' selected':''));b.setAttribute('aria-pressed',String(c.creator_key===activeCreator));b.title=c.creator_id;
-    b.append(el('span',c.source,'pill'),el('strong',c.creator_id,'creator-id'));const stats=el('div',undefined,'creator-stats');
+  for(const c of creatorRows){const b=el('button',undefined,'creator-card'+(c.creator_key===activeCreator?' selected':''));b.setAttribute('aria-pressed',String(c.creator_key===activeCreator));b.title=c.display_name||c.creator_id;
+    b.append(el('span',c.source,'pill'),el('strong',c.display_name||c.creator_id,'creator-id'));const stats=el('div',undefined,'creator-stats');
     stats.append(el('span',fmt(c.total_contents)+' bài gốc'),el('span',fmt(c.completed)+' đã xong'));
     const pending=(c.queued||0)+(c.running||0)+(c.awaiting_sink||0);
     if(pending)stats.append(el('span',fmt(pending)+' chưa hoàn tất'));if(c.failed)stats.append(el('span',fmt(c.failed)+' có lỗi'));b.append(stats);
@@ -292,8 +352,8 @@ async function view({quiet=false}={}){
     const old=currentPartition();lastProfile=data;treeProfile=unfiltered||data;allJobs=jobs;partitionIndex=Math.max(0,treeProfile.partitions.findIndex(p=>p.taxonomy_version===old?.taxonomy_version&&p.model_version===old?.model_version));
     modelVersions=new Set([...modelVersions,...treeProfile.partitions.map(p=>p.model_version)]);options('model',[...modelVersions].map(v=>({value:v,label:modelLabel(v)})),'Tất cả phiên bản');
     renderMetrics(data);renderPartitions();renderCharts();renderTree();renderContents();renderJobs();updateFilters();$('updated').textContent='Cập nhật '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'});
-    $('contextTitle').textContent=isCreatorScope()?(data.creator?.creator_id||'Creator đã chọn'):'Phiên nhập · '+$('run').value;
-    if(isCreatorScope()){const c=data.creator;$('creatorBanner').hidden=false;$('creatorBanner').replaceChildren(el('strong',c.creator_id),el('p',c.source+' · '+fmt(data.total_contents)+' bài gốc · '+fmt(data.coverage.with_analysis)+' bài có kết quả trong khoảng xem.'));
+    $('contextTitle').textContent=isCreatorScope()?(data.creator?.display_name||data.creator?.creator_id||'Creator đã chọn'):'Phiên nhập · '+$('run').value;
+    if(isCreatorScope()){const c=data.creator;$('creatorBanner').hidden=false;$('creatorBanner').replaceChildren(el('strong',c.display_name||c.creator_id),el('p',c.source+' · '+fmt(data.total_contents)+' bài gốc · '+fmt(data.coverage.with_analysis)+' bài có kết quả trong khoảng xem.'));
       if(data.identity){$('creatorBanner').append(el('p',data.identity.accounts.length+' tài khoản · '+(data.identity.status==='automatic_association'?'Liên kết tự động dựa trên hồ sơ nguồn; chưa phải xác nhận danh tính của người duyệt.':'Chưa có bằng chứng liên kết tài khoản khác.')));}
       syncAccountSelect();}else $('creatorBanner').hidden=true;
     if(!quiet)notice(treeProfile.partitions.length>1?'Hồ sơ có nhiều phiên bản. Biểu đồ và cây dùng phiên bản đang chọn; nội dung nguồn hiển thị theo bộ lọc.':'');
@@ -338,7 +398,7 @@ function postPreview(item){
 function renderContents(){
   const q=$('contentSearch').value.trim().toLocaleLowerCase('vi'),evidence=lastProfile?.evidence||[],rows=evidence.filter(i=>(i.title+' '+i.creator_id).toLocaleLowerCase('vi').includes(q)),pages=Math.max(1,Math.ceil(rows.length/pageSize));page=Math.min(page,pages);$('evidenceCount').textContent=fmt(evidence.length)+' bài';$('searchCount').textContent=q?fmt(rows.length)+' kết quả':'';$('contents').replaceChildren();
   for(const item of rows.slice((page-1)*pageSize,page*pageSize)){const tr=el('tr'),post=el('td'),link=sourceLink(item.url,''),wrap=link||el('div');wrap.className='post-cell'+(link?' post-link':'');if(link)wrap.setAttribute('aria-label','Mở bài đăng gốc: '+(item.title||'Bài đăng'));const textWrap=el('div'),title=el('span',item.title||'Bài đăng không có tiêu đề','post-title');textWrap.append(title);const sub=el('div',undefined,'post-sub');sub.append(el('span',platform(item.url)),el('span',link?'Mở bài gốc ↗':'Chưa có link gốc'));if(item.run_ids?.length)sub.append(el('span',item.run_ids.length+' phiên nhập'));textWrap.append(sub);wrap.append(postPreview(item),textWrap);post.append(wrap);
-    const creator=el('td'),name=el('div',isCreatorScope()?(lastProfile?.creator?.creator_id||item.creator_id):item.creator_id,'creator-name');name.title=name.textContent;creator.append(name,el('div',date(item.published_at),'date'));const topic=el('td'),paths=el('div',undefined,'paths'),p={taxonomy_version:item.analysis.taxonomy_version};
+    const creator=el('td'),name=el('div',isCreatorScope()?(lastProfile?.creator?.display_name||lastProfile?.creator?.creator_id||item.creator_id):item.creator_id,'creator-name');name.title=name.textContent;creator.append(name,el('div',date(item.published_at),'date'));const topic=el('td'),paths=el('div',undefined,'paths'),p={taxonomy_version:item.analysis.taxonomy_version};
     if(item.analysis.status==='classified'){item.analysis.topic_paths.slice(0,3).forEach(path=>{const tag=el('span',nodeName(path.at(-1),p),'pill');tag.title=path.map(id=>nodeName(id,p)).join(' → ');paths.append(tag);});if(item.analysis.topic_paths.length>3){const more=el('button','+'+fmt(item.analysis.topic_paths.length-3)+' chủ đề','pill');more.setAttribute('aria-label','Xem tất cả chủ đề của '+(item.title||'bài đăng'));more.onclick=()=>showContent(item.content_key);paths.append(more);}}else paths.append(pill(item.analysis.status));topic.append(paths);if((lastProfile?.partitions.length||0)>1)topic.append(el('div',item.analysis.taxonomy_version+' · '+shortModel(item.analysis.model_version),'date'));
     const action=el('td'),open=el('button','Phân tích','btn detail-post');open.setAttribute('aria-label','Xem phân tích '+(item.title||'bài đăng'));open.onclick=()=>showContent(item.content_key);const comments=el('button','Bình luận','btn detail-post');comments.onclick=()=>showContent(item.content_key);action.append(open);if(commentsEnabled)action.append(comments);tr.append(post,creator,topic,action);$('contents').append(tr);
   }
@@ -607,14 +667,105 @@ function setPage(name,{updateHash=true,focus=true}={}){
 document.querySelectorAll('[data-view]').forEach(link=>link.addEventListener('click',event=>{event.preventDefault();setPage(link.dataset.view);}));
 window.addEventListener('popstate',()=>setPage(pageFromLocation(),{updateHash:false}));
 window.addEventListener('hashchange',()=>{setPage(pageFromLocation(),{updateHash:false,focus:false});const target=location.hash.slice(1);if(['topics','source','processing'].includes(target))$(target).scrollIntoView();});
+let simulation=null;
+async function loadSimulation(){
+  try{
+    simulation=(await api('/simulations')).simulation;
+    if(!simulation){$('simulationProgress').hidden=true;return;}
+    const s=simulation,active=['queued','preparing','running','waiting','paused'].includes(s.state);
+    const labels={paused:'Đã tạm dừng phát bài',waiting:'Chờ dữ liệu mới trên Drive',queued:'Chờ chuẩn bị dữ liệu Drive',preparing:'Đang đọc dữ liệu Drive',running:'Đang gửi bài theo nhịp',sent:'Đã bàn giao hết bài của lượt này',stopped:'Đã dừng gửi thêm bài',failed:'Lượt giả lập gặp lỗi'};
+    $('simulationProgress').hidden=false;
+    $('simulationText').textContent=(labels[s.state]||s.state)+' · '+s.sent+'/'+(s.total??s.content_limit)+' bài'+(s.continuous?' hiện có · Chạy liên tục':'')+' · '+s.source_run;
+    $('simulationBar').max=s.total||s.content_limit;$('simulationBar').value=s.sent;
+    $('simulationPause').hidden=!active;$('simulationPause').textContent=s.state==='paused'?'Tiếp tục':'Tạm dừng';
+    $('simulationStop').hidden=!active;$('simulationStart').disabled=active;
+    const processing=s.processing||{};
+    $('simulationJobs').textContent='Đã xử lý '+(processing.completed||0)+' · Đang phân tích '+(processing.running||0)+' · Đang chờ '+(processing.queued||0)+' · Đang lưu '+(processing.awaiting_sink||0)+' · Lỗi '+(processing.failed||0)+(s.report?.quarantined?' · '+s.report.quarantined+' bản ghi thiếu dữ liệu':'')+(s.error_code?' · '+s.error_code:'');
+    if(active){$('simulationMode').value='replay';$('simulationForm').hidden=false;}
+  }catch{$('simulationMessage').textContent='Chưa đọc được trạng thái giả lập. Bấm Làm mới để thử lại.';}
+}
+$('simulationMode').onchange=async()=>{
+  const replay=$('simulationMode').value==='replay';$('simulationForm').hidden=!replay;
+  if(!replay)return;
+  $('simulationMessage').textContent='Đang tải danh sách Drive…';
+  try{const rows=await api('/drive-runs');options('simulationDrive',rows.map(r=>r.name),'Chọn lượt dữ liệu');$('simulationMessage').textContent=rows.length?'':'Drive chưa có lượt dữ liệu.';}
+  catch(e){$('simulationMessage').textContent=e.message;}
+};
+$('simulationForm').onsubmit=async event=>{
+  event.preventDefault();$('simulationStart').disabled=true;
+  try{
+    await api('/simulations',{source_run:$('simulationDrive').value,limit:Number($('simulationLimit').value),continuous:$('simulationContinuous').checked,interval_seconds:Number($('simulationInterval').value),policy:{stt:$('simulationStt').checked,ocr:$('simulationOcr').checked}});
+    $('simulationMessage').textContent='Đã tạo lượt giả lập. Dừng gửi thêm sẽ giữ các bài đã bàn giao tiếp tục được phân tích.';
+    await loadSimulation();
+  }catch(e){$('simulationMessage').textContent=e.message;$('simulationStart').disabled=false;}
+};
+$('simulationContinuous').onchange=()=>{$('simulationLimitField').hidden=$('simulationContinuous').checked;};
+$('simulationPause').onclick=async()=>{
+  if(!simulation)return;
+  $('simulationPause').disabled=true;
+  try{
+    const action=simulation.state==='paused'?'resume':'pause';
+    await api('/simulations/'+encodeURIComponent(simulation.simulation_id)+'/'+action,{});
+    await loadSimulation();
+  }catch(e){$('simulationMessage').textContent=e.message;}
+  finally{$('simulationPause').disabled=false;}
+};
+$('simulationStop').onclick=async()=>{
+  if(!simulation)return;
+  $('simulationStop').disabled=true;
+  try{await api('/simulations/'+encodeURIComponent(simulation.simulation_id)+'/stop',{});await loadSimulation();$('simulationMessage').textContent='Đã dừng gửi thêm. Các bài đã bàn giao tiếp tục được xử lý.';}
+  catch(e){$('simulationMessage').textContent=e.message;}
+  finally{$('simulationStop').disabled=false;}
+};
 async function loadOverview(){
+  loadSimulation();
   if(overviewRequest)return;overviewRequest=true;
   try{overviewData=await api('/dashboard/status');$('activityHero').dataset.stale='false';renderOverview();}
-  catch{$('activityHero').dataset.stale='true';$('activityTitle').textContent='Chưa đọc được tiến độ hiện tại';$('activityDescription').textContent='Kiểm tra kết nối hoặc bấm Làm mới. Các số liệu đã tải có thể chưa phản ánh trạng thái mới nhất.';$('activityBadge').className='pill gray';$('activityBadge').textContent='Chưa cập nhật';$('overviewUpdated').textContent='Tự thử lại sau 15 giây';}
+  catch{$('livePanel').classList.add('stale');$('liveScope').textContent='Mất kết nối · Trạng thái dưới đây có thể đã cũ';$('activityHero').dataset.stale='true';$('activityTitle').textContent='Chưa đọc được tiến độ hiện tại';$('activityDescription').textContent='Kiểm tra kết nối hoặc bấm Làm mới. Các số liệu đã tải có thể chưa phản ánh trạng thái mới nhất.';$('activityBadge').className='pill gray';$('activityBadge').textContent='Chưa cập nhật';$('overviewUpdated').textContent='Tự thử lại sau 15 giây';}
   finally{overviewRequest=false;}
+}
+let lastActiveItems=new Map(),liveSignature='';
+function elapsed(timestamp){
+  const seconds=Math.max(0,Math.floor((Date.now()-Date.parse(timestamp))/1000));
+  if(!Number.isFinite(seconds))return '';
+  return seconds<60?seconds+' giây':Math.floor(seconds/60)+' phút '+seconds%60+' giây';
+}
+function updateLiveTimers(){
+  document.querySelectorAll('[data-live-time]').forEach(node=>{node.textContent='Trong hàng đợi '+elapsed(node.dataset.liveTime);});
+}
+function renderLivePosts(data){
+  const items=data.active_items||[],total=Object.values(data.processing||{}).reduce((n,v)=>n+v,0);
+  $('liveScope').textContent='Cập nhật mỗi 5 giây · '+fmt(total)+' bài đang xử lý hoặc chờ'+(total>items.length?' · Hiển thị '+items.length+' bài đầu':'');
+  const finished=(data.recent||[]).filter(item=>lastActiveItems.has(item.content_key)&&['completed','failed'].includes(item.state));
+  if(finished.length)$('liveNotice').textContent=finished.map(item=>(item.state==='completed'?'Đã xử lý xong: ':'Xử lý gặp lỗi: ')+item.title).join(' · ');
+  lastActiveItems=new Map(items.map(item=>[item.content_key,item.state]));
+  const signature=JSON.stringify(items);
+  if(signature===liveSignature){updateLiveTimers();return;}
+  liveSignature=signature;
+  $('livePosts').replaceChildren();
+  for(const item of items){
+    const card=el('article',undefined,'live-post '+item.state);
+    const link=sourceLink(item.url,''),copy=el('div',undefined,'live-copy');
+    copy.append(el('strong',item.title));
+    const creator=(()=>{try{return new URL(item.url).pathname.match(/^\/@([^/]+)\/video\//)?.[1];}catch{return null;}})();
+    copy.append(el('small',(creator?'@'+creator:item.source||'')+' · '+(item.state==='queued'?'Chờ worker nhận bài':item.state==='awaiting_sink'?'Phân tích đã xong, đang lưu kết quả':'Đang chuẩn bị dữ liệu và phân loại chủ đề')));
+    const title=link||el('div');title.className='live-title';title.append(postPreview(item),copy);
+    const state=el('div',undefined,'live-state');state.append(pill(item.state));
+    const clock=el('small');if(item.created_at)clock.dataset.liveTime=item.created_at;state.append(clock);
+    const steps=el('ol',undefined,'live-steps'),current=['queued','running','awaiting_sink'].indexOf(item.state);
+    ['Chờ xử lý','Phân tích','Lưu kết quả'].forEach((name,index)=>{
+      const step=el('li',name);if(index<current)step.className='done';if(index===current){step.className='current';step.setAttribute('aria-current','step');}steps.append(step);
+    });
+    card.append(title,state,steps);
+    if(item.state!=='queued'){const motion=el('div',undefined,'live-motion');motion.setAttribute('aria-hidden','true');card.append(motion);}
+    $('livePosts').append(card);
+  }
+  if(!items.length)$('livePosts').append(el('p',total?'Đang tải danh sách bài trong hàng đợi…':'Hàng đợi đang trống. Bài mới sẽ xuất hiện tại đây khi bắt đầu xử lý.','live-empty'));
+  updateLiveTimers();
 }
 function renderOverview(){
   if(!overviewData||$('activityHero').dataset.stale==='true')return;
+  renderLivePosts(overviewData);$('livePanel').classList.remove('stale');
   const data=overviewData,s=data.processing||{},c=data.current||{},running=s.running||0,queued=s.queued||0,saving=s.awaiting_sink||0;
   const collector=automationData?.status.collector,collecting=collector?.online&&collector?.available&&collector?.detail==='running';
   $('globalTotal').textContent=fmt(c.total);$('globalDone').textContent=fmt(c.completed);$('globalRunning').textContent=fmt(running);$('globalQueued').textContent=fmt(queued);$('queueCount').textContent=fmt(running+queued+saving);
@@ -645,7 +796,8 @@ function renderOverview(){
   $('attentionLead').textContent=issues===1&&attention.textContent.startsWith('Chưa có vấn đề')?'Không có lỗi hiện hành được ghi nhận.':'Thông tin cần kiểm tra, tách riêng với tiến độ phân tích.';
 }
 setPage(pageFromLocation(),{updateHash:false,focus:false});
-reload();setInterval(()=>{if(!document.hidden&&!document.querySelector('dialog[open]')){if(currentPage==='comments'){refreshComments();checkHealth();return;}if(!activeRequest&&hasSelection())view({quiet:true});if(isCreatorScope())loadCreators(true).then(()=>{if(!activeRequest&&hasSelection()&&!lastProfile?.creator)view({quiet:true});}).catch(()=>{});loadAutomation();loadOverview();checkHealth();}},15000);
+reload();setInterval(()=>{if(!document.hidden&&!document.querySelector('dialog[open]')){if(currentPage==='comments'){refreshComments();checkHealth();return;}if(!activeRequest&&hasSelection())view({quiet:true});if(isCreatorScope())loadCreators(true).then(()=>{if(!activeRequest&&hasSelection()&&!lastProfile?.creator)view({quiet:true});}).catch(()=>{});loadAutomation();checkHealth();}},15000);
+setInterval(()=>{if(!document.hidden&&currentPage==='overview'&&!document.querySelector('dialog[open]'))loadOverview();},5000);
 </script>
 </body>
 </html>

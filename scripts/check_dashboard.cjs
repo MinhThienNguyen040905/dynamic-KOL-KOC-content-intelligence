@@ -10,9 +10,11 @@ const html = fs.readFileSync('projects/kol_content_intelligence/src/kol/static/v
 const taxonomy = JSON.parse(fs.readFileSync('data/taxonomies/kol-topics-draft-v0.2.json', 'utf8'));
 const errors = [], calls = [], scrollEvents=[], sourceClicks=[];
 const previewUrl='/v2/pipeline/jobs/'+'a'.repeat(64)+'/thumbnail?sha256='+'b'.repeat(64);
+let simulation=null;
 let releaseProfile, overviewFailure=false, sourceFailure=false, mobile=false, schedulerOnline=true;
 let snapshot={checked_at:'2026-12-15T09:00:00Z',current:{total:30,completed:22,failed:0,needs_review:0},processing:{running:2,queued:4},watches:{enabled:1,next_run_at:'2026-12-15T15:00:00Z'},recent:[{title:'<img src=x onerror=alert(1)>',source:'tiktok',state:'running',updated_at:'2026-12-15T09:00:00Z'}]};
 snapshot.recent[0].url='https://www.tiktok.com/@fixture/video/123';snapshot.recent[0].thumbnail_url=previewUrl;
+snapshot.recent[0].content_key='active-post';snapshot.active_items=[{...snapshot.recent[0],created_at:'2026-12-15T08:59:00Z'}];
 const profile={creator:{creator_id:'Creator thử nghiệm',source:'tiktok'},total_contents:10,processing_states:{completed:8,running:1,failed:1},coverage:{total_contents:10,with_analysis:8},partitions:[],evidence:[],run_ids:['fixture-only']};
 const topicAnalysis={status:'classified',taxonomy_version:'draft-0.2',model_version:'fixture-only',topic_paths:[['food'],['beauty'],['technology'],['travel']]};
 profile.evidence=[{content_key:'fixture-post',creator_id:'native-id',title:'Bài thử nhiều chủ đề',published_at:'2026-12-15T09:00:00Z',url:'https://www.tiktok.com/@fixture/video/123',analysis:topicAnalysis}];
@@ -23,7 +25,7 @@ const dom=new JSDOM(html,{url:'http://localhost:8000',runScripts:'dangerously',p
   w.matchMedia=()=>({get matches(){return mobile;},addEventListener(){}});
   w.setInterval=()=>0;w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(){this.open=false;};
   w.fetch=async(url,options)=>{
-    assert(!options?.method,'This check must not submit mutations');calls.push(url);
+    assert(!options?.method||url.includes('/simulations'),'Only mocked simulation mutations allowed');calls.push(url);
     if(url.endsWith('/dashboard/status')){if(overviewFailure)throw Error('Simulated unavailable snapshot');return Response.json(snapshot);}
     if(url.endsWith('/automation/status'))return Response.json({collector:{online:true,available:true,detail:'ready'},scheduler:{owner:'airflow',online:schedulerOnline}});
     if(url.endsWith('/automation/watches'))return Response.json([{watch_id:'fixture',url:'https://www.tiktok.com/@fixture',enabled:true,interval_hours:6,content_limit:10,last_state:sourceFailure?'failed':'completed',next_run_at:'2026-12-15T15:00:00Z',last_report:{accepted:sourceFailure?0:10,quarantined:0,source_access:{discovered:10,metadata_ready:10,issue_code:sourceFailure?'source_rate_limited':null}}}]);
@@ -34,6 +36,18 @@ const dom=new JSDOM(html,{url:'http://localhost:8000',runScripts:'dangerously',p
     if(url.includes('/contents/fixture-post'))return Response.json({content:{desired_job_id:'current',request:{content:{title:'Bài thử nhiều chủ đề',source:'tiktok',creator_id:'native-id',source_revision:'r1',published_at:'2026-12-15T09:00:00Z'}}},history:[{job_id:'older',state:'completed',attempts:1,updated_at:'2026-12-14T09:00:00Z',result:{result:{analysis:{...topicAnalysis,topic_paths:[['beauty']]}}}},{job_id:'current',state:'completed',attempts:1,updated_at:'2026-12-15T09:00:00Z',result:{result:{analysis:topicAnalysis}}}]});
     if(url.includes('/profile')){if(!releaseProfile)await new Promise(resolve=>{releaseProfile=resolve;});return Response.json(profile);}
     if(url.includes('/jobs'))return Response.json([{job_id:'old-error',content_key:'post-1',state:'failed',attempts:1,error:{http_status:502},updated_at:'2026-12-14T09:00:00Z'}]);
+    if(url.endsWith('/drive-runs'))return Response.json([{name:'Drive fixture'}]);
+    if(url.endsWith('/simulations')){
+      if(options?.method==='POST'){
+        const body=JSON.parse(options.body);assert.equal(body.source_run,'Drive fixture');assert.equal(body.interval_seconds,30);
+        assert.equal(body.continuous,true);simulation={continuous:true,simulation_id:'simulation-fixture',state:'running',source_run:body.source_run,sent:1,total:3,content_limit:3,processing:{}};
+        return Response.json({simulation_id:simulation.simulation_id});
+      }
+      return Response.json({simulation});
+    }
+    if(url.endsWith('/simulations/simulation-fixture/pause')){simulation.state='paused';return Response.json({paused:true});}
+    if(url.endsWith('/simulations/simulation-fixture/resume')){simulation.state='running';return Response.json({resumed:true});}
+    if(url.endsWith('/simulations/simulation-fixture/stop')){simulation.state='stopped';return Response.json({stopped:true});}
     throw Error('Unexpected URL '+url);
   };
 }});
@@ -45,6 +59,11 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   await waitFor(()=>$('globalTotal').textContent==='30'&&releaseProfile);
   assert.equal($('overview').hidden,false);assert.equal($('creatorDirectory').hidden,true);assert.equal($('operations').hidden,true);assert.equal($('contextBar').hidden,true);
   assert.match($('activityTitle').textContent,/2 bài.*4 bài chờ/);
+  assert.match($('livePosts').textContent,/<img/);
+  assert.equal($('livePosts').querySelectorAll('.live-post.running').length,1);
+  assert.equal($('livePosts').querySelector('[aria-current=step]').textContent,'Phân tích');
+  assert($('livePosts').querySelector('[data-live-time]').textContent.includes('Trong hàng đợi'));
+  const liveCard=$('livePosts').firstChild;w.renderOverview();assert.equal($('livePosts').firstChild,liveCard);
   assert.equal($('metricTotal').textContent,'—'); // A slow selected profile cannot block global progress.
   releaseProfile();await waitFor(()=>$('metricTotal').textContent==='10');
   assert.equal($('globalTotal').textContent,'30'); // Creator scope cannot overwrite global counts.
@@ -52,6 +71,15 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   assert.equal($('recentWork').querySelectorAll('img').length,1);assert.match($('recentWork').querySelector('strong').textContent,/<img/);
   $('recentWork').querySelector('.recent-link').click();assert.equal(sourceClicks.length,1);assert.equal($('detailDialog').open,false);
   const ids=[...w.document.querySelectorAll('[id]')].map(n=>n.id);assert.equal(ids.length,new Set(ids).size);
+  $('simulationMode').value='replay';await $('simulationMode').onchange();
+  $('simulationDrive').value='Drive fixture';
+  await $('simulationForm').onsubmit({preventDefault(){}});
+  assert.match($('simulationText').textContent,/1\/3/);
+  assert.equal($('simulationStart').disabled,true);
+  await $('simulationPause').onclick();assert.equal(simulation.state,'paused');
+  await $('simulationPause').onclick();assert.equal(simulation.state,'running');
+  await $('simulationStop').onclick();assert.match($('simulationText').textContent,/Đã dừng/);
+  assert.equal($('simulationStart').disabled,false);
   clickView('creators');assert.equal($('overview').hidden,true);assert.equal($('creatorDirectory').hidden,false);assert.equal($('creatorProfile').hidden,false);assert.equal($('operations').hidden,true);
   assert.equal(w.document.querySelector('nav [aria-current=page]').dataset.view,'creators');assert.equal($('creatorCards').querySelector('[role=progressbar]').getAttribute('aria-valuenow'),'80');
   $('creatorCards').querySelector('.creator-card').click();await waitFor(()=>scrollEvents.includes('contextBar'));
@@ -67,7 +95,10 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   $('openImport').click();assert($('importDialog').open);$('importDialog').close();
   clickView('overview');assert.equal($('contextBar').hidden,true);
   overviewFailure=true;await w.loadOverview();assert.equal($('activityHero').dataset.stale,'true');assert.match($('activityTitle').textContent,/Chưa đọc được/);await w.loadAutomation();assert.match($('activityTitle').textContent,/Chưa đọc được/);
-  overviewFailure=false;snapshot={...snapshot,processing:{awaiting_sink:1},current:{...snapshot.current,failed:1}};await w.loadOverview();assert.match($('activityTitle').textContent,/Đang lưu/);assert.match($('attentionItems').textContent,/1 bài đang có lỗi/);
+  overviewFailure=false;
+  snapshot={...snapshot,active_items:[],recent:[{...snapshot.recent[0],state:'completed'}]};
+  await w.loadOverview();assert.match($('liveNotice').textContent,/Đã xử lý xong/);assert.equal($('livePosts').querySelectorAll('.live-post').length,0);
+  snapshot={...snapshot,processing:{awaiting_sink:1},current:{...snapshot.current,failed:1}};await w.loadOverview();assert.match($('activityTitle').textContent,/Đang lưu/);assert.match($('attentionItems').textContent,/1 bài đang có lỗi/);
   sourceFailure=true;await w.loadAutomation();assert.match($('attentionItems').textContent,/1 nguồn chưa thu thập thành công/);assert.match($('watchRows').textContent,/HTTP 429/);
   schedulerOnline=false;await w.loadAutomation();assert.match($('attentionItems').textContent,/Airflow chưa cập nhật lịch/);
   schedulerOnline=true;await w.loadAutomation();assert.equal($('attentionItems').textContent.includes('Airflow chưa cập nhật lịch'),false);

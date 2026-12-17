@@ -88,6 +88,38 @@ hồ sơ cũ vẫn query chi tiết; trang streaming hiển thị trực tiếp 
 
 ## Theo dõi và replay
 
+**Cập nhật chế độ liên tục 18/12/2026:** form mặc định chọn Chạy liên tục.
+Phiên gửi các bài/revision chưa ghi nhận trong lượt Drive được chọn, theo các đợt
+tối đa 1000 bài. Khi hết dữ liệu thì chuyển waiting và kiểm tra metadata Drive
+mỗi 60 giây; checksum không đổi thì không tải lại content.jsonl.
+Tạm dừng giữ vị trí; Tiếp tục hoạt động trong cùng phiên, kể cả sau restart.
+Dừng kết thúc phiên. POST simulations/{id}/pause và /resume điều khiển pause/resume.
+Migration 013 bổ sung continuous/waiting/paused; phiên cũ giữ chế độ hữu hạn.
+Chưa tự quét các thư mục run Drive khác. Bỏ chọn Chạy liên tục để dùng số bài
+giới hạn như mô tả bên dưới.
+
+Dashboard Tổng quan có mục **Nguồn bài gửi vào hệ thống**. Chọn **Giả lập streaming từ Drive**,
+chọn lượt dữ liệu, số bài (1–1000) và khoảng cách gửi (1–3600 giây), rồi bấm
+**Bắt đầu gửi bài**. Mặc định 10 bài, 30 giây/bài, OCR bật và STT tắt.
+Một lượt chạy hữu hạn, dừng khi đạt giới hạn hoặc hết bài hợp lệ. Chỉ một lượt
+đang phát tại một thời điểm; không tự lặp vô hạn dữ liệu cũ.
+
+Service `stream-simulator` chuẩn bị metadata Drive, lưu cursor trong PostgreSQL,
+rồi bàn giao từng envelope mode replay vào raw outbox. Cursor và sự kiện commit
+trong cùng transaction để phục hồi sau restart. Nhịp thực có thể chậm hơn cấu hình;
+khi backlog job từ 100 trở lên, việc phát chờ giảm tải. Outbox → Kafka → Spark →
+worker AI vẫn xử lý thật; giữ thời điểm nguồn và checksum.
+
+**Dừng gửi thêm** ngừng tạo sự kiện tiếp theo. Bài đã vào outbox hoặc pipeline tiếp
+tục được phân tích. Chọn lại chế độ Theo dõi nguồn thực chỉ đổi form hiển thị;
+muốn kết thúc lượt đang chạy dùng nút Dừng. Nguồn creator thật vẫn theo lịch độc lập.
+Đóng tab không dừng simulator. Khối tiến độ phân biệt bài đã bàn giao và job đã
+hoàn tất/lỗi; trạng thái Đã bàn giao hết bài chưa đồng nghĩa AI xử lý xong.
+
+API `GET/POST /v2/pipeline/simulations` đọc/tạo lượt, và
+`POST /v2/pipeline/simulations/{id}/stop` dừng. Lịch sử lưu trong
+`v2_stream_simulations` (migration 012); UI hiển thị lượt mới nhất.
+
 Mở `/streaming` từ sidebar dashboard. Trang cập nhật mỗi 5 giây, hiển thị backlog
 toàn hệ thống, tuổi job/raw chờ lâu nhất, outbox chưa phát, heartbeat collector,
 latency p50/p95 và throughput job theo live/replay trong 60 phút. Bộ lọc run chỉ

@@ -10,6 +10,17 @@ Dashboard `/` có bốn mục, đổi bằng sidebar hoặc hash URL:
 | `#operations` | Lịch nguồn, tạm dừng/tiếp tục, chi tiết thu thập, nhập Drive, lịch sử job và phân loại lại theo phiên |
 
 Tổng quan gom bốn chỉ số vào một dải; mở **Lịch thu thập và tiến độ từng bước** để xem từng khâu.
+Tổng quan có chọn chế độ Giả lập streaming từ Drive, giới hạn bài/nhịp gửi,
+STT/OCR và nút bắt đầu/dừng. Theo dõi tiến độ gửi riêng với tiến độ AI;
+xem [cơ chế và giới hạn replay](23-streaming-handoff.md).
+Khung **Bài đang được xử lý** cập nhật mỗi 5 giây khi mở Tổng quan, hiển thị tối đa
+20 bài có job queued/running/awaiting_sink, mỗi content chỉ một thẻ, ưu tiên running.
+Thẻ ghi tiêu đề, ảnh có sẵn, tài khoản trong link nguồn, thời gian từ lúc tạo job
+và ba trạng thái Chờ xử lý / Phân tích / Lưu kết quả. Running bao gồm chuẩn bị
+media và inference; chưa có tiến độ chi tiết từng bước OCR/STT/model hoặc phần trăm hoàn tất.
+Hiệu ứng nhẹ có hỗ trợ giảm chuyển động. Mất kết nối đánh dấu trạng thái cũ và dừng hiệu ứng.
+Thông báo hoàn tất chỉ xuất hiện khi bài từng ở khung đang xử lý được quan sát
+completed/failed trong danh sách kết quả gần đây.
 Trang bình luận hiển thị ba chỉ số theo creator và danh sách bình luận dạng thẻ, lọc riêng theo bài.
 Danh sách nội dung có nút Bình luận mở chi tiết bài. Ngay dưới nội dung bài là mẫu bình luận
 của đúng content_key, kèm số đã thu và số có kết quả. Mục tổng hợp nhóm các thẻ theo tiêu đề bài nguồn.

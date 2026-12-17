@@ -6,6 +6,7 @@ from datetime import date, datetime
 
 from fastapi import APIRouter, HTTPException, Query
 from psycopg.types.json import Jsonb
+from pydantic import Field
 
 from kol import creator_profiles, streaming_profiles, streaming_status, v2_store
 from kol.db import connect
@@ -13,6 +14,56 @@ from kol.multimodal import Contract
 from kol.v2_events import ContentEnvelope, ProcessingPolicy
 
 router = APIRouter(prefix="/v2/pipeline", tags=["V2 application"])
+
+
+class SimulationRequest(Contract):
+    continuous: bool = True
+    source_run: str = Field(min_length=1, max_length=500)
+    limit: int = Field(default=10, ge=1, le=1000)
+    interval_seconds: int = Field(default=30, ge=1, le=3600)
+    policy: ProcessingPolicy = ProcessingPolicy(stt=False, ocr=True)
+
+
+@router.get("/simulations")
+def simulation_status():
+    from kol.stream_simulation import status
+
+    return {"simulation": status()}
+
+
+@router.post("/simulations")
+def start_simulation(body: SimulationRequest):
+    from kol.stream_simulation import create
+
+    try:
+        return {
+            "simulation_id": create(
+                body.source_run, body.limit, body.interval_seconds, body.policy, body.continuous
+            )
+        }
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from None
+
+
+@router.post("/simulations/{simulation_id}/stop")
+def stop_simulation(simulation_id: str):
+    from kol.stream_simulation import stop
+
+    return {"stopped": stop(simulation_id)}
+
+
+@router.post("/simulations/{simulation_id}/pause")
+def pause_simulation(simulation_id: str):
+    from kol.stream_simulation import pause
+
+    return {"paused": pause(simulation_id)}
+
+
+@router.post("/simulations/{simulation_id}/resume")
+def resume_simulation(simulation_id: str):
+    from kol.stream_simulation import resume
+
+    return {"resumed": resume(simulation_id)}
 
 
 @router.get("/dashboard/status")

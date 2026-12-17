@@ -46,6 +46,7 @@ def import_run(
     submit_jobs=False,
     policy=None,
     transport="database",
+    exclude_records=None,
 ):
     if not 1 <= limit <= 10000:
         raise ValueError("Import limit must be between 1 and 10000")
@@ -85,6 +86,9 @@ def import_run(
             continue
         original = json.loads(line)
         key = (original.get("source"), original.get("source_id"))
+        if (*key, original.get("source_revision")) in (exclude_records or set()):
+            skipped_existing += 1
+            continue
         if (*key, original.get("source_revision")) in existing:
             skipped_existing += 1
             continue

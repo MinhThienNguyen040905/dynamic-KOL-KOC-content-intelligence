@@ -3,6 +3,8 @@
 import base64
 import binascii
 import json
+import re
+from urllib.parse import unquote, urlsplit
 
 from kol.db import connect
 from kol.v2_store import summarize
@@ -45,6 +47,18 @@ WITH ranked AS (
 """
 
 
+def display_name(source, creator_id, url=""):
+    """Use the public handle from an observed TikTok post URL as a display fallback."""
+    parsed = urlsplit(url)
+    if source == "tiktok" and parsed.scheme == "https" and parsed.hostname == "www.tiktok.com":
+        match = re.fullmatch(r"/@([^/]+)/video/[0-9]+/?", parsed.path)
+        if match:
+            handle = unquote(match.group(1))
+            if re.fullmatch(r"[A-Za-z0-9_.]{1,100}", handle):
+                return "@" + handle
+    return creator_id
+
+
 def creators(search="", limit=100, offset=0):
     with connect() as conn:
         rows = conn.execute(
@@ -57,6 +71,7 @@ def creators(search="", limit=100, offset=0):
                 GROUP BY k.source,k.creator_id
             )
             SELECT k.source,k.creator_id,count(*) AS total_contents,
+                (array_agg(k.request->'content'->>'url' ORDER BY k.observed_at DESC))[1] AS source_url,
                 count(*) FILTER(WHERE k.state='completed') AS completed,
                 count(*) FILTER(WHERE k.state='failed') AS failed,
                 count(*) FILTER(WHERE k.state='queued') AS queued,
@@ -67,12 +82,20 @@ def creators(search="", limit=100, offset=0):
             FROM canonical k JOIN memberships m USING(source,creator_id)
             WHERE position(lower(%s) in lower(k.creator_id))>0
                 OR position(lower(%s) in lower(k.source))>0
+                OR position(lower(%s) in lower(k.request->'content'->>'url'))>0
             GROUP BY k.source,k.creator_id,m.run_count
             ORDER BY max(k.observed_at) DESC,k.source,k.creator_id LIMIT %s OFFSET %s
             """,
-            (search, search, limit, offset),
+            (search, search, search, limit, offset),
         ).fetchall()
-    return [{"creator_key": account_key(r["source"], r["creator_id"]), **r} for r in rows]
+    return [
+        {
+            "creator_key": account_key(r["source"], r["creator_id"]),
+            **r,
+            "display_name": display_name(r["source"], r["creator_id"], r["source_url"] or ""),
+        }
+        for r in rows
+    ]
 
 
 def rows_for_account(key, since=None, until=None, taxonomy_version=None, model_version=None):
@@ -157,7 +180,14 @@ def profile(key, since=None, until=None, taxonomy_version=None, model_version=No
     rows = rows_for_account(key, since, until, taxonomy_version, model_version)
     result = summarize(rows, taxonomy_version, model_version, node_id)
     source, creator_id = account_identity(key)
-    result["creator"] = {"creator_key": key, "source": source, "creator_id": creator_id}
+    result["creator"] = {
+        "creator_key": key,
+        "source": source,
+        "creator_id": creator_id,
+        "display_name": display_name(
+            source, creator_id, rows[0]["request"]["content"]["url"] if rows else ""
+        ),
+    }
     result["scope"] = "creator_across_runs"
     result["run_ids"] = sorted({run for row in rows for run in row["run_ids"]})
     # Coverage refers to version-matching results before the topic-node filter.
