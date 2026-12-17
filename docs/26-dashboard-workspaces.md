@@ -1,11 +1,12 @@
 # Dashboard: tổng quan, creator và vận hành
 
-Dashboard `/` chia thành ba mục, đổi bằng sidebar hoặc hash URL:
+Dashboard `/` có bốn mục, đổi bằng sidebar hoặc hash URL:
 
 | Mục | Nội dung |
 | --- | --- |
 | `#overview` | Hoạt động hiện tại, bài hoàn tất/đang phân tích/đang chờ, kết quả gần đây, dữ liệu cần kiểm tra, lượt thu thập tiếp theo |
 | `#creators` | Danh sách creator và tiến độ; chọn thẻ để tới hồ sơ, biểu đồ, cây chủ đề và bài gốc |
+| `#comments` | Lọc bình luận theo creator, xem phản ứng, trích dẫn, tiến độ thu mẫu và ngân sách API. Link cũ `/comments` chuyển đến đây, giữ bộ lọc creator. |
 | `#operations` | Lịch nguồn, tạm dừng/tiếp tục, chi tiết thu thập, nhập Drive, lịch sử job và phân loại lại theo phiên |
 
 Tổng quan gom bốn chỉ số vào một dải; mở **Lịch thu thập và tiến độ từng bước** để xem từng khâu.

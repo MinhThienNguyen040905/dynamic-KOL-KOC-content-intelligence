@@ -2,6 +2,11 @@
 
 **Cập nhật: 17/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
 
+### Bình luận trong dashboard — 17/12/2026
+
+- Mục Bình luận dùng cùng sidebar và khung dashboard tại `/#comments`. Link cũ `/comments?creator=…` chuyển hướng và giữ bộ lọc. Frontend bình luận hiện nằm trong `static/v2.html`.
+- Đã triển khai API; hai bộ DOM dashboard/comment và kiểm tra redirect có bộ lọc đạt. Chromium thật ở 390px và 1440px xác nhận chuyển mục trong cùng document, quay lại và truy cập link cũ.
+
 ### Bình luận 100 mẫu, Claude → Groq → local — 17/12/2026
 
 - Kiểm tra tiếp theo: worker đã nhận Groq key. Endpoint danh sách model trả HTTP 200; `llama-3.3-70b-versatile` trả 404 và vắng trong danh sách tài khoản. Đã đặt `COMMENT_GROQ_MODEL=openai/gpt-oss-20b` trong cấu hình local. Sau đó PostgreSQL ghi nhận ít nhất 3 lô Groq completed, mỗi lô 5 bình luận qua validator. Giới hạn vẫn là 10 lượt Groq/ngày.

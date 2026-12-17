@@ -1,8 +1,9 @@
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlencode
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 
 from kol.automation_api import router as automation_router
 from kol.comments_api import router as comments_router
@@ -20,8 +21,9 @@ app.include_router(comments_router)
 
 
 @app.get("/comments", include_in_schema=False)
-def comments_dashboard():
-    return FileResponse(Path(__file__).parent / "static" / "comments.html")
+def comments_dashboard(creator: str | None = None):
+    query = "?" + urlencode({"commentCreator": creator}) if creator else ""
+    return RedirectResponse("/" + query + "#comments")
 
 
 @app.get("/", include_in_schema=False)
