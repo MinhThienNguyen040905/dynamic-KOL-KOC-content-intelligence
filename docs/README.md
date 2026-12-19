@@ -45,6 +45,7 @@ Bộ tài liệu này chuyển hướng đề tài đã thống nhất thành k�
 30. [Lựa chọn model đã train](30-trained-classifier.md) — adapter văn bản, policy/fallback và hợp đồng predictor.
 31. [Gán nhãn dataset Drive](31-dataset-annotation.md) — media/STT/OCR, Claude → local, checkpoint và nhãn đề xuất chờ duyệt.
 32. [Train PhoBERT và train tiếp](32-phobert-training.md) — baseline CPU 16 nhóm lớn, dataset version, checkpoint và kết quả thử nghiệm.
+33. [Training GPU trên Colab](33-colab-training.md) — notebook, bundle Drive, full encoder, checkpoint/resume và trạng thái chạy thật.
 
 ## Tài liệu nguồn trong thư mục
 

@@ -1,5 +1,8 @@
 # Train PhoBERT cho chủ đề bài viết
 
+Đã chuẩn bị notebook để tiếp tục từ checkpoint V2 trên GPU; trạng thái và hướng
+dẫn chạy nằm tại [training trên Colab](33-colab-training.md).
+
 Thiết lập 19/12/2026 theo yêu cầu người dùng. **Đã train thành công baseline lúc
 20:36** bằng PhoBERT local do người dùng tải từ nguồn chính chủ, kiểm checksum
 đúng revision. Trước đó tải trực tiếp bị gated HTTP 401 và CLI đăng nhập bị Windows
@@ -108,6 +111,56 @@ và status. Encoder chính chủ vẫn ở cache revision đã ghim; cần giữ
 chuyển máy hoặc tải lại bằng tài khoản được phép. `finished` chỉ có sau khi đã lưu
 weights và metrics. Chưa có predictor HTTP, chưa bật trained trong hệ thống; xem
 [hợp đồng tích hợp](30-trained-classifier.md).
+
+## Train sâu hơn trên CPU
+
+**Đã hoàn tất 21:27 ngày 19/12:** chạy 4 epoch rồi early stop vì 3 epoch sau
+không vượt epoch 1. Chọn epoch 1, không lấy epoch cuối một cách mặc định.
+Checkpoint mới:
+`C:/Users/nguye/AppData/Local/kol-phobert/checkpoints/phobert-broad-v2-tail2-20261219/`.
+Đã kiểm nạp lại delta hai block + head/normalization, tính lại test metrics khớp;
+query weights ở cả block 10 và 11 thực sự đổi so với model base. Tổng tham số
+được cập nhật **14.188.048**. Checkpoint v1 giữ nguyên.
+
+| Chỉ số | V1 frozen + head | V2 fine-tune hai block cuối |
+| --- | --- | --- |
+| Dev micro-F1 | 0.58687 | 0.60498 |
+| Test micro-F1 | 0.45018 | 0.51389 |
+| Test macro-F1 (16 nhãn) | 0.31899 | 0.36598 |
+| Test exact match | 0.37589 | 0.41844 |
+| Test không nhãn nào vượt ngưỡng | 0.31915 | 0.19149 |
+
+Các điểm vẫn đo đồng thuận với nhãn AI trên cùng test nhỏ, không phải ground
+truth độc lập hoặc bằng chứng sẵn sàng production. Chưa bật predictor/model
+trained trong hệ thống. Report và pointer V2 trong dataset:
+`training-metrics-v2-tail2.json`, `checkpoint-reference-v2-tail2.json`.
+Lịch sử dev micro-F1: epoch0 0.58874 (sau FP16 prefix/ngưỡng được xét lại),
+epoch1 0.60498, epoch2 0.59109, epoch3 0.59441, epoch4 0.58929.
+
+Theo yêu cầu train thêm ngày 19/12, module `kol.phobert_finetune` cho hai block
+encoder cuối (index 10/11) và head học bằng gradient; 10 block đầu frozen.
+Command:
+
+```powershell
+.\scripts\train-phobert.ps1 -FineTuneEncoder -MaxEpochs 8 -ContinueFrom "$env:LOCALAPPDATA/kol-phobert/checkpoints/phobert-broad-v1-local-20261219-r2"
+```
+
+Tối đa 8 epoch, dừng sau 3 epoch không cải thiện dev micro-F1 (dev loss để phân
+xử khi bằng điểm); baseline epoch0 là một ứng viên được giữ. Threshold chọn trên
+dev, test chỉ chạy sau khi chọn checkpoint. Không ép train tới hết nếu overfit.
+AdamW: LR encoder 1e-5, head 1e-4, gradient accumulation 8 bài, clip norm 1.
+
+Cache hidden từ 10 block đầu ở FP16 trên C để giải phóng encoder frozen trước khi
+train; block cuối/head tính gradient FP32. Chuỗi dài giữ mọi token/chunk như bản
+đầu. Delta hai block lưu `encoder-tail.safetensors`, cùng head/normalization/config
+và history; cần giữ model base chính chủ. Predictor tương lai phải tái hiện cả
+FP16 round-trip ở ranh giới prefix, không dùng nhầm feature cache của encoder cũ.
+Launcher tự chọn luồng này khi ContinueFrom trỏ checkpoint có encoder adapted;
+head-only từ chối kiểu checkpoint đó để tránh bỏ qua delta encoder.
+
+Máy thiếu RAM nên tạm dừng đúng hai service annotation-ai/ollama-v2 đang rảnh trong
+lượt chạy; khởi động lại sau đó, không xóa volume hoặc khởi động toàn stack.
+Đã khởi động lại hai service này sau khi V2 fine-tune hoàn tất.
 
 ## Khi cào thêm dữ liệu
 

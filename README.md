@@ -6,7 +6,8 @@
 
 **Bình luận tạm ngưng từ 17/12 theo yêu cầu người dùng.** Hệ thống mặc định tập trung phân tích bài/video.
 Thiết lập dataset, train PhoBERT thử nghiệm và train tiếp: [hướng dẫn training](docs/32-phobert-training.md).
-Đã train baseline PhoBERT frozen + head cho 16 nhóm lớn; chưa tích hợp predictor vào hệ thống.
+Notebook GPU Colab và cách chạy/resume: [training trên Colab](docs/33-colab-training.md).
+Đã train PhoBERT cho 16 nhóm lớn và fine-tune tiếp hai block cuối; chưa tích hợp predictor vào hệ thống.
 Code, dữ liệu, lịch sử và credential bình luận được giữ để nâng cấp sau. Hai service bình luận thuộc
 profile Compose `comments`; giao diện chỉ hiện bình luận khi `COMMENTS_ENABLED=1`.
 

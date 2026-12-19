@@ -226,6 +226,10 @@ def train(dataset, output, cache, *, previous=None, epochs=150, base_dir=None):
     prior = None
     if previous:
         prior = json.loads((previous / "config.json").read_text(encoding="utf8"))
+        if prior.get("training_mode") != "frozen_encoder_trained_linear_multilabel_head":
+            raise ValueError(
+                "Use phobert_finetune to continue a checkpoint with adapted encoder blocks"
+            )
         for key in (
             "base_model",
             "base_revision",

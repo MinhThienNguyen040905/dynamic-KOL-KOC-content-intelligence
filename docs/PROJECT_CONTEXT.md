@@ -2,8 +2,71 @@
 
 **Cập nhật: 19/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
 
+### Chuẩn bị training GPU trên Colab — 19/12/2026
+
+- **Trạng thái Colab mới nhất đã quan sát:** output notebook trên Drive ghi
+  `GPU: Tesla T4`, `PyTorch: 2.14.1+cu130`, `Mounted at /content/drive`.
+  Người dùng đã chạy các bước đầu; không còn chờ thao tác chọn GPU/mount như mốc
+  trước. Chưa quan sát được epoch/metrics hoàn tất, nên chưa công bố điểm V3 GPU.
+  Drive app-scope chưa liệt kê được thư mục runs; không lấy việc không thấy folder
+  làm bằng chứng notebook chưa train. Theo dõi output notebook/metrics thực tế.
+- **22:00 upload đã hoàn tất và xác minh:** ZIP Drive ID
+  `1zl3ctaV1ANAes8CHbuoirr4DZNhJnszt`, size 396.174.925 bytes, MD5 phía Drive
+  khớp file local; folder/notebook/ZIP không có permission anyone/public.
+  `.local/colab-drive-20261219.json` có đủ file IDs/URL/hashes.
+  Người dùng đã báo chọn GPU; lúc đó yêu cầu bấm Run all/mount Drive. Output mới
+  nhất đã xác nhận GPU/mount ở trên; chưa có bằng chứng training GPU hoàn tất.
+  Upload lần đầu chunk8MiB chậm, đã dừng worker, chuyển 1MiB/timeout60s; lượt mới
+  hoàn tất thành công, notebook giữ nguyên cùng file ID.
+- Người dùng yêu cầu train trên Colab. Đã tạo notebook `notebooks/phobert_colab.ipynb`,
+  GPU trainer `kol/phobert_colab.py`, exporter `scripts/build-colab-bundle.py`.
+  Bundle allowlist gồm model local đã kiểm hash + V2 delta/head/norm + 1420 mẫu
+  có segmented_text + 4 file code. Không credential/raw media. Full encoder GPU,
+  AMP/checkpointing, 8 epoch/early-stop3, dev chọn weights/ngưỡng, test cuối lượt.
+- Notebook Drive thật: https://colab.research.google.com/drive/1dzzGqf7gTeeWtkImg8U8sBO2sQaIP1dv ;
+  folder riêng MyDrive/kol-phobert-colab, ID `1RflV6zO6ESTdJiOaVD03DShGCmtzVFFq`.
+  Archive 396.174.925 bytes, SHA256
+  `3746686b701804e44d6ff61466006e5660a8a8011509a05a87b384c922126168`, tại
+  `C:/Users/nguye/AppData/Local/kol-phobert/colab/kol-phobert-colab-20261219.zip`.
+  Upload archive đã xong; script `.local/upload-colab-training.py`, kết quả
+  `.local/colab-drive-20261219.json`. Không khẳng định GPU đã train.
+- Drive SDK auth hiện hành dùng config host `.local/drive-auth/google-drive-host.json`
+  (map token local đúng đường dẫn; config container cũ giữ nguyên). Quota còn
+  khoảng 80GB tại lần kiểm tra trước upload. Tạo folder/file riêng, không public/share.
+  Notebook upload trước archive; uploader cuối đã nhận diện hash tránh trùng.
+- Windows Computer Use trả **not approved to use Google Chrome**; không thử
+  điều khiển Chrome qua cơ chế khác. Người dùng tự thao tác Colab, đã quan sát
+  GPU/mount thành công. Không hỏi key/password qua chat; chưa có metrics GPU hoàn tất.
+- Persistence: hai resume snapshots luân phiên, optimizer/scaler/RNG, resume ở
+  epoch boundary; best epoch folders tách riêng, file/pointer ghi qua temp/hash.
+  Lượt GPU output MyDrive/kol-phobert-colab/runs/phobert-full-v3-20261219.
+  Kiểm chứng local **320 pytest passed, 54 skipped**, CPU smoke tokenizer/pooling/
+  bridge/checkpoint và 14 file checksum/syntax notebook đạt. Xem [docs 33](33-colab-training.md).
+
 ### Thiết lập train PhoBERT và tiếp tục khi có dữ liệu mới — 19/12/2026
 
+- **Lượt train sâu thêm hoàn tất 21:27:** output
+  `C:/Users/nguye/AppData/Local/kol-phobert/checkpoints/phobert-broad-v2-tail2-20261219/`,
+  status finished, chạy 4 epoch/early stop, best epoch1. Đã nạp lại delta hai block
+  và head/norm, test metrics tái tính khớp; query weights block10/11 khác base
+  (max abs 0.000848/0.000938), 14.188.048 tham số được train. V1 nguyên vẹn.
+  Dev micro-F1 **0.60498**, test **0.51389** (V1 0.45018), macro16 **0.36598**,
+  exact match **0.41844**, abstain **0.19149**. Vẫn là đánh giá theo nhãn AI,
+  test nhỏ, chưa predictor HTTP/chưa đổi model mặc định. Report/pointer V2 tại
+  dataset `training-metrics-v2-tail2.json`/`checkpoint-reference-v2-tail2.json`.
+  Kiểm chứng code: **317 pytest passed, 54 skipped**, Ruff/format và PS parse đạt.
+  Đã khởi động lại đúng annotation-ai/ollama-v2 sau training; không bật service khác.
+- **Thiết lập lượt train sâu thêm (đã hoàn tất ở trên):** người dùng yêu cầu train nhiều hơn. Thêm
+  `kol/phobert_finetune.py`: giữ 10 block đầu, cache hidden FP16, train block 10/11
+  và head bằng AdamW (1e-5 encoder/1e-4 head), gradient accumulation 8, clip 1,
+  tối đa 8 epoch/early stop 3 epoch không tăng dev micro-F1 (dev loss tie-break).
+  Không dùng test để chọn weights/ngưỡng; baseline epoch0 cũng được giữ làm ứng viên.
+  Output mới `C:/Users/nguye/AppData/Local/kol-phobert/checkpoints/phobert-broad-v2-tail2-20261219/`,
+  parent là checkpoint v1 local r2; chưa khẳng định hoàn tất khi status chưa finished.
+  Đã tạm dừng annotation-ai và ollama-v2 đang rảnh để giải phóng RAM, sau đó
+  khởi động lại đúng hai service đó. Không xóa volume/model/state, comments tắt.
+  Launcher thêm -FineTuneEncoder/-MaxEpochs; tự nhận checkpoint có encoder adapted
+  khi train tiếp. Nhánh head-only từ chối checkpoint partial để tránh bỏ delta encoder.
 - **Hoàn tất 20:36, cập nhật hiện hành:** người dùng tải đủ 4 file chính chủ vào
   `C:/Users/nguye/AppData/Local/kol-phobert/base-model/`, đã kiểm size/hash đúng
   revision. Đã train thật **frozen PhoBERT + linear multilabel head, 16 nhóm lớn**,

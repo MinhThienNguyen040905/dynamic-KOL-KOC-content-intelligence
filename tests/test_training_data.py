@@ -3,7 +3,8 @@ import json
 import pytest
 
 from kol.multimodal import digest
-from kol.phobert_train import chunks, validate_base_dir
+from kol.phobert_finetune import validate_continuation
+from kol.phobert_train import BASE_REVISION, FEATURE_POLICY, chunks, validate_base_dir
 from kol.taxonomy import load_taxonomy
 from kol.training_data import normalize_text, split_rows, training_rows
 
@@ -17,6 +18,32 @@ def row(i, text=None, labels=None):
         "text_digest": digest(text.casefold()),
         "published_at": f"2026-12-{i + 1:02d}",
     }
+
+
+def test_encoder_finetuning_locks_tree_policy_evaluation_and_replay():
+    manifest = {
+        "labels": ["beauty"],
+        "taxonomy_checksum": "fixed",
+        "taxonomy_id": "test",
+        "taxonomy_version": "v1",
+    }
+    prior = {
+        **manifest,
+        "base_revision": BASE_REVISION,
+        "feature_policy": FEATURE_POLICY,
+        "evaluation_keys": {"dev": ["dev"], "test": ["test"]},
+        "training_keys": ["train"],
+    }
+    rows = [{"content_key": s, "split": s} for s in ("train", "dev", "test")]
+    validate_continuation(prior, manifest, rows)
+    with pytest.raises(ValueError, match="locked"):
+        validate_continuation(prior, manifest, [r for r in rows if r["split"] != "test"])
+    with pytest.raises(ValueError, match="Replay"):
+        validate_continuation(prior, manifest, [r for r in rows if r["split"] != "train"])
+    with pytest.raises(ValueError, match="taxonomy_checksum"):
+        validate_continuation(prior, {**manifest, "taxonomy_checksum": "changed"}, rows)
+    with pytest.raises(ValueError, match="policy"):
+        validate_continuation({**prior, "feature_policy": "changed"}, manifest, rows)
 
 
 def test_time_split_groups_duplicates_and_keeps_existing_evaluation():
