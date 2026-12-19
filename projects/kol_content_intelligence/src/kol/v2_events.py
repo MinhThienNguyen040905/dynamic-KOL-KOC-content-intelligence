@@ -21,6 +21,16 @@ class ProcessingPolicy(Contract):
     taxonomy_version: str | None = None
     model_release: str = "active"
     reprocess_key: str = ""
+    classifier_backend: Literal["ollama", "trained"] = "ollama"
+    trained_fallback: bool = True
+
+    def identity(self):
+        """Keep historical default job IDs stable when adding optional routing fields."""
+        values = self.model_dump()
+        if self.classifier_backend == "ollama" and self.trained_fallback:
+            values.pop("classifier_backend")
+            values.pop("trained_fallback")
+        return values
 
 
 class ContentEnvelope(Contract):
@@ -46,7 +56,7 @@ class ContentEnvelope(Contract):
                 "run_id": self.run_id,
                 "content_key": self.request.content.content_key,
                 "input_version": prepare(self.request).input_version,
-                "policy": self.policy.model_dump(),
+                "policy": self.policy.identity(),
             }
         )
 

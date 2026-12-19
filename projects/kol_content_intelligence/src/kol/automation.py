@@ -1,6 +1,7 @@
 """Durable, bounded collection schedules. Only a registered watch can trigger collection."""
 
 import uuid
+from typing import Literal
 
 from psycopg.types.json import Jsonb
 from pydantic import Field, field_validator
@@ -18,6 +19,8 @@ class WatchRequest(Contract):
     discover_related: bool = True
     stt: bool = True
     ocr: bool = True
+    classifier_backend: Literal["ollama", "trained"] = "ollama"
+    trained_fallback: bool = True
 
     @field_validator("url")
     @classmethod
@@ -27,7 +30,12 @@ class WatchRequest(Contract):
 
 def register(request, root_watch_id=None):
     source, url = profile_url(request.url)
-    policy = ProcessingPolicy(stt=request.stt, ocr=request.ocr).model_dump()
+    policy = ProcessingPolicy(
+        stt=request.stt,
+        ocr=request.ocr,
+        classifier_backend=request.classifier_backend,
+        trained_fallback=request.trained_fallback,
+    ).model_dump()
     with connect() as conn:
         row = conn.execute(
             """INSERT INTO v2_watches
@@ -76,6 +84,16 @@ def toggle(watch_id, enabled):
             )
         # Terminal tasks stay immutable; resuming schedules a new collection/workflow.
         return row
+
+
+def set_classifier(watch_id, policy):
+    """Only future collection tasks use the new selection; existing jobs remain pinned."""
+    with connect() as conn:
+        return conn.execute(
+            """UPDATE v2_watches SET policy=policy || %s::jsonb
+            WHERE watch_id=%s RETURNING *""",
+            (Jsonb(policy), watch_id),
+        ).fetchone()
 
 
 def schedule(dispatch_id=None):

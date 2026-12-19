@@ -1,0 +1,22 @@
+flowchart TB
+  USER["Người dùng đặt nguồn theo dõi trên giao diện"] --> WATCH[("PostgreSQL ứng dụng<br/>Chu kỳ và lần thu tiếp theo")]
+  DAGFILES["Các file quy trình trong dags/"] --> PARSER["Airflow DAG processor<br/>Đọc các quy trình"]
+  PARSER --> SCHED["Airflow scheduler<br/>Lên lịch công việc"]
+  SCHED --> REDIS["Redis: chuyển task Airflow"]
+  REDIS --> CELERY["Airflow Celery worker<br/>Thực thi task"]
+  AFDB[("PostgreSQL riêng của Airflow<br/>Lịch sử và trạng thái task")]
+  SCHED -.-> AFDB
+  CELERY -.-> AFDB
+  AFUI["Giao diện / API Airflow"] -.-> AFDB
+  TRIGGER["Airflow triggerer<br/>Hỗ trợ task chờ kiểu deferred"] -.-> AFDB
+  CELERY --> DISPATCH["Mỗi phút: kiểm tra nguồn đến hạn<br/>kol_collection_schedule"]
+  DISPATCH --> API["API ứng dụng: tạo lượt thu đến hạn"]
+  WATCH -.-> API
+  API --> TASK[("PostgreSQL ứng dụng: hàng đợi lượt thu")]
+  TASK --> COLLECT["Collector nhận lượt và chạy công cụ thu"]
+  COLLECT --> PIPE["Bàn giao từng bài cho luồng ở sơ đồ 1"]
+  DISPATCH --> MONITOR["kol_collection_run<br/>Theo dõi lượt thu và kết quả hồ sơ"]
+  MONITOR -. "Đọc tiến độ qua API" .-> API
+  CELERY --> DRIVE["kol_v2_pipeline<br/>Theo dõi lượt nhập Drive khi được yêu cầu"]
+  DRIVE -.-> API
+  CELERY --> HEALTH["kol_system_check<br/>Kiểm tra kết nối và khả năng sẵn sàng"]

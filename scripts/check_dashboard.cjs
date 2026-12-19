@@ -10,7 +10,8 @@ const html = fs.readFileSync('projects/kol_content_intelligence/src/kol/static/v
 const taxonomy = JSON.parse(fs.readFileSync('data/taxonomies/kol-topics-draft-v0.2.json', 'utf8'));
 const errors = [], calls = [], scrollEvents=[], sourceClicks=[];
 const previewUrl='/v2/pipeline/jobs/'+'a'.repeat(64)+'/thumbnail?sha256='+'b'.repeat(64);
-let simulation=null;
+let simulation=null,trainedConfigured=false;
+const mutations=[];
 let releaseProfile, overviewFailure=false, sourceFailure=false, mobile=false, schedulerOnline=true;
 let snapshot={checked_at:'2026-12-15T09:00:00Z',current:{total:30,completed:22,failed:0,needs_review:0},processing:{running:2,queued:4},watches:{enabled:1,next_run_at:'2026-12-15T15:00:00Z'},recent:[{title:'<img src=x onerror=alert(1)>',source:'tiktok',state:'running',updated_at:'2026-12-15T09:00:00Z'}]};
 snapshot.recent[0].url='https://www.tiktok.com/@fixture/video/123';snapshot.recent[0].thumbnail_url=previewUrl;
@@ -25,7 +26,13 @@ const dom=new JSDOM(html,{url:'http://localhost:8000',runScripts:'dangerously',p
   w.matchMedia=()=>({get matches(){return mobile;},addEventListener(){}});
   w.setInterval=()=>0;w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(){this.open=false;};
   w.fetch=async(url,options)=>{
-    assert(!options?.method||url.includes('/simulations'),'Only mocked simulation mutations allowed');calls.push(url);
+    assert(!options?.method||['/simulations','/import-drive','/reprocess','/automation/watches'].some(p=>url.includes(p)),'Only explicit mocked form mutations allowed');calls.push(url);
+    if(options?.method)mutations.push({url,body:JSON.parse(options.body),method:options.method});
+    if(url.endsWith('/classifiers'))return Response.json({default:'ollama',classifiers:[{id:'ollama',configured:true},{id:'trained',configured:trainedConfigured}]});
+    if(url.endsWith('/import-drive'))return Response.json({import_id:'mock-import'});
+    if(url.endsWith('/reprocess'))return Response.json({jobs:['mock-job']});
+    if(url.endsWith('/automation/watches')&&options?.method==='POST')return Response.json({url:'https://www.tiktok.com/@fixture'});
+    if(url.endsWith('/automation/watches/fixture/classifier'))return Response.json({watch_id:'fixture'});
     if(url.endsWith('/dashboard/status')){if(overviewFailure)throw Error('Simulated unavailable snapshot');return Response.json(snapshot);}
     if(url.endsWith('/automation/status'))return Response.json({collector:{online:true,available:true,detail:'ready'},scheduler:{owner:'airflow',online:schedulerOnline}});
     if(url.endsWith('/automation/watches'))return Response.json([{watch_id:'fixture',url:'https://www.tiktok.com/@fixture',enabled:true,interval_hours:6,content_limit:10,last_state:sourceFailure?'failed':'completed',next_run_at:'2026-12-15T15:00:00Z',last_report:{accepted:sourceFailure?0:10,quarantined:0,source_access:{discovered:10,metadata_ready:10,issue_code:sourceFailure?'source_rate_limited':null}}}]);
@@ -94,6 +101,12 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   assert.equal($('recentWork').querySelectorAll('img').length,1);assert.match($('recentWork').querySelector('strong').textContent,/<img/);
   $('recentWork').querySelector('.recent-link').click();assert.equal(sourceClicks.length,1);assert.equal($('detailDialog').open,false);
   const ids=[...w.document.querySelectorAll('[id]')].map(n=>n.id);assert.equal(ids.length,new Set(ids).size);
+  for(const prefix of ['import','reprocess','simulation','watch']){
+    assert.equal($(prefix+'Classifier').value,'ollama');
+    assert.equal($(prefix+'Classifier').options[1].disabled,true);
+    assert.equal($(prefix+'FallbackRow').hidden,true);
+    assert.match($(prefix+'ClassifierNote').textContent,/chưa được cấu hình/);
+  }
   $('simulationMode').value='replay';await $('simulationMode').onchange();
   $('simulationDrive').value='Drive fixture';
   await $('simulationForm').onsubmit({preventDefault(){}});
@@ -103,6 +116,28 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   await $('simulationPause').onclick();assert.equal(simulation.state,'running');
   await $('simulationStop').onclick();assert.match($('simulationText').textContent,/Đã dừng/);
   assert.equal($('simulationStart').disabled,false);
+  trainedConfigured=true;await w.loadClassifierOptions();
+  for(const prefix of ['import','reprocess','simulation','watch']){
+    assert.equal($(prefix+'Classifier').options[1].disabled,false);
+    $(prefix+'Classifier').value='trained';$(prefix+'Classifier').onchange();
+    $(prefix+'Fallback').checked=false;
+    assert.equal($(prefix+'FallbackRow').hidden,false);
+    assert.match($(prefix+'ClassifierNote').textContent,/Không đọc trực tiếp hình ảnh/);
+  }
+  await $('simulationForm').onsubmit({preventDefault(){}});
+  assert.deepEqual(mutations.findLast(m=>m.url.endsWith('/simulations')).body.policy,{stt:false,ocr:true,classifier_backend:'trained',trained_fallback:false});
+  await $('simulationStop').onclick();
+  await $('importForm').onsubmit({preventDefault(){}});w.clearTimeout(w.eval('importTimer'));
+  assert.equal(mutations.findLast(m=>m.url.endsWith('/import-drive')).body.policy.classifier_backend,'trained');
+  await $('reprocessForm').onsubmit({preventDefault(){}});
+  assert.equal(mutations.findLast(m=>m.url.endsWith('/reprocess')).body.policy.trained_fallback,false);
+  await $('watchForm').onsubmit({preventDefault(){}});
+  assert.equal(mutations.findLast(m=>m.url.endsWith('/automation/watches')).body.classifier_backend,'trained');
+  $('source-fixtureClassifier').value='trained';$('source-fixtureClassifier').onchange();
+  $('source-fixtureFallback').checked=false;
+  const sourceControls=$('source-fixtureClassifier').closest('details');await sourceControls.querySelector('button').onclick();
+  assert.deepEqual(mutations.findLast(m=>m.url.endsWith('/classifier')).body,{classifier_backend:'trained',trained_fallback:false});
+  for(const prefix of ['import','reprocess','simulation','watch']){$(prefix+'Classifier').value='ollama';$(prefix+'Classifier').onchange();}
   clickView('creators');assert.equal($('overview').hidden,true);assert.equal($('creatorDirectory').hidden,false);assert.equal($('creatorProfile').hidden,false);assert.equal($('operations').hidden,true);
   assert.equal(w.document.querySelector('nav [aria-current=page]').dataset.view,'creators');assert.equal($('creatorCards').querySelector('[role=progressbar]').getAttribute('aria-valuenow'),'80');
   $('creatorCards').querySelector('.creator-card').click();await waitFor(()=>scrollEvents.includes('contextBar'));

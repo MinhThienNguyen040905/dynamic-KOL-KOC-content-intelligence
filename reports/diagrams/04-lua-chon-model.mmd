@@ -1,0 +1,15 @@
+flowchart TB
+  POLICY["Lựa chọn đã lưu theo job"] --> CHOICE{"Chế độ phân tích"}
+  CHOICE -- "Mặc định: hiện tại" --> CURRENT["Luồng Ollama hiện có<br/>Llama / Qwen theo đầu vào"]
+  CHOICE -- "Model đã train" --> TEXT["Chữ của bài + OCR + bản chép lời<br/>Không gửi ảnh trực tiếp"]
+  TEXT --> ADAPTER["Adapter kiểm tra giới hạn đầu vào"]
+  ADAPTER --> TRAINED["Predictor dùng checkpoint đã train<br/>Chưa được cung cấp"]
+  TRAINED --> VALIDATE["Kiểm tra đúng bài, cây, nhãn và phiên bản"]
+  VALIDATE -- "Kết quả hợp lệ, kể cả cần xem lại" --> SAVE["Luồng lưu kết quả và profile hiện có"]
+  ADAPTER -. "Không sẵn sàng" .-> FALLBACK{"Cho phép dự phòng?"}
+  VALIDATE -. "Lỗi / không tương thích" .-> FALLBACK
+  TRAINED -. "Lỗi / quá thời gian" .-> FALLBACK
+  FALLBACK -- "Có" --> CURRENT
+  FALLBACK -- "Không" --> ERROR["Báo lỗi rõ ràng"]
+  CURRENT --> SAVE
+  SAVE --> AUDIT["Lưu model thực sự đã dùng<br/>và lý do dự phòng nếu có"]

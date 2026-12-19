@@ -114,7 +114,7 @@ class ModelDecision(Contract):
 
 class InferenceResponse(Contract):
     analysis: TopicAnalysis
-    backend: Literal["ollama"] = "ollama"
+    backend: Literal["ollama", "trained"] = "ollama"
     model: str
     model_digest: str | None
     prompt_version: str = PROMPT_VERSION
@@ -490,14 +490,27 @@ class OllamaBackend:
 
 
 def create_app(
-    settings=None, transport=None, stt_settings=None, stt_transport=None, evolution_settings=None
+    settings=None,
+    transport=None,
+    stt_settings=None,
+    stt_transport=None,
+    evolution_settings=None,
+    trained_settings=None,
+    trained_transport=None,
 ):
+    from kol.trained_classifier import TrainedSettings, classifier_options, infer_trained
+
     settings = settings or OllamaSettings.from_env()
+    trained_settings = trained_settings or TrainedSettings.from_env()
     stt_settings = stt_settings or STTSettings.from_env()
     backend = OllamaBackend(settings, transport)
     evolution_settings = evolution_settings or EvolutionSettings.from_env()
     store = EvolutionStore(evolution_settings) if evolution_settings.enabled else None
     app = FastAPI(title="KOL Served AI V2 — Ollama text baseline", version="0.2.0")
+
+    @app.get("/v2/classifiers")
+    def classifiers():
+        return classifier_options(trained_settings)
 
     if store is not None:
 
@@ -652,7 +665,12 @@ def create_app(
         return {"extraction": extraction.model_dump(mode="json")}
 
     @app.post("/v2/analyze-content", response_model=InferenceResponse)
-    def analyze_content(request: PreparationRequest, taxonomy_version: str | None = None):
+    def analyze_content(
+        request: PreparationRequest,
+        taxonomy_version: str | None = None,
+        classifier_backend: Literal["ollama", "trained"] = "ollama",
+        trained_fallback: bool = True,
+    ):
         from kol.content_inference import infer_content
 
         try:
@@ -666,8 +684,33 @@ def create_app(
             return tree
 
         with taxonomy_scope(resolver):
-            result = infer_content(backend, request)
-        if store is not None:
+            fallback_reason = None
+            if classifier_backend == "trained":
+                try:
+                    if not backend.slot.acquire(blocking=False):
+                        raise HTTPException(429, "AI service is busy")
+                    try:
+                        result = infer_trained(request, trained_settings, trained_transport)
+                    finally:
+                        backend.slot.release()
+                except HTTPException as exc:
+                    if not trained_fallback or exc.status_code == 429:
+                        raise
+                    fallback_reason = exc.detail
+                    result = infer_content(backend, request)
+            else:
+                result = infer_content(backend, request)
+            if classifier_backend == "trained":
+                result.processing_details = {
+                    **(result.processing_details or {}),
+                    "classifier_selection": {
+                        "requested": classifier_backend,
+                        "used": result.backend,
+                        "fallback": fallback_reason is not None,
+                        "reason": fallback_reason,
+                    },
+                }
+        if store is not None and result.backend == "ollama":
             try:
                 store.observe(request, result)
                 result.evolution = store.evolve(backend)

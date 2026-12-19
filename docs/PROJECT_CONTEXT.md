@@ -1,6 +1,16 @@
 # Ngữ cảnh và tiến độ dự án cho phiên làm việc mới
 
-**Cập nhật: 18/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+**Cập nhật: 19/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+
+### Chọn model hiện tại hoặc model train — 19/12/2026
+
+- Người dùng yêu cầu giữ kiến trúc/model hiện tại làm mặc định, thêm lựa chọn model train để thử và quay lại linh hoạt. Người dùng xác nhận **chưa có checkpoint đã train**. Chưa huấn luyện hoặc tải model mới, chưa có predictor thật.
+- Đã thêm adapter HTTP `kol/trained_classifier.py`, định tuyến ở `/v2/analyze-content`, policy `classifier_backend=ollama|trained`, `trained_fallback=true|false`. Nhánh trained chỉ nhận chữ nguồn/OCR/transcript; không trực tiếp nhìn ảnh. Chặn identity/cây/checksum/nhãn/nguồn không hợp lệ; fallback khi được cho phép, giữ nguyên kết quả `needs_review` hợp lệ. Không sinh trích dẫn giả hoặc dùng kết quả trained để tự mở rộng cây.
+- Giao diện có lựa chọn ở nhập Drive, giả lập, đăng ký nguồn và phân loại lại; nguồn đã có đổi qua phần mở rộng trong bảng. Lựa chọn lưu theo job hoặc nguồn, job đã tạo giữ policy riêng. Chi tiết bài ghi model thực dùng và thông báo dự phòng. `TRAINED_CLASSIFIER_URL` để trống thì hiển thị chưa cấu hình. API registry chỉ báo cấu hình, không xác nhận checkpoint đã nạp.
+- Không migration; dùng JSON policy hiện có, giữ fingerprint job mặc định cũ. Profile vẫn chia theo model/taxonomy và chỉ lấy kết quả hiện hành. Vòng tự phân loại lại do release Ollama đổi bỏ qua job chọn trained; muốn thử checkpoint/cây mới dùng phân loại lại thủ công. Bình luận vẫn tạm ngưng.
+- Kiểm chứng local: **247 pytest passed, 54 skipped**, trong đó 30 test trained adapter/routing/fallback/contracts. Hai bộ DOM dashboard/comments đạt; Chromium mock ở 390px/1440px kiểm tra dialog, trạng thái chưa cấu hình/đã cấu hình, lựa chọn model và payload giả lập đạt; đã xem ảnh `.local/trained-ui-configured-390.png` và bản desktop. Ruff các Python sửa/thêm và Compose config đạt. Ruff toàn repo còn lỗi import cũ ở `dags/kol_replay_pipeline.py` và format cũ ở `kol/comment_collector.py`, không sửa ngoài phạm vi.
+- **Chưa triển khai lên stack thật**: Docker daemon không hoạt động khi kiểm tra; test PostgreSQL/dịch vụ thật được skip. Không gọi API model/crawler/STT thật hoặc tiêu quota. Các test mock không chứng minh chất lượng model. Hướng dẫn và hợp đồng predictor: [docs 30](30-trained-classifier.md). Sơ đồ có nhánh tùy chọn trong `reports/diagrams/kien-truc-he-thong.md`.
+- Bước tiếp theo: chuẩn bị dữ liệu được người duyệt xác nhận, train checkpoint theo cây cố định; dựng predictor tương thích rồi điền URL, cập nhật image và kiểm tra tích hợp thật trước khi dùng cho dữ liệu chính.
 
 ### Đồng bộ giao diện các trang — 18/12/2026
 

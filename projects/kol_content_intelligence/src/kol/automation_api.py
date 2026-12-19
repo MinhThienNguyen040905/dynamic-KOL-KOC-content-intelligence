@@ -1,6 +1,7 @@
 """Source subscriptions and automatic person profiles; no network fetch happens in API."""
 
 from datetime import datetime
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
@@ -14,6 +15,20 @@ router = APIRouter(prefix="/v2/pipeline", tags=["Automation"])
 class WatchState(BaseModel):
     model_config = ConfigDict(extra="forbid")
     enabled: bool
+
+
+class ClassifierSelection(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    classifier_backend: Literal["ollama", "trained"]
+    trained_fallback: bool = True
+
+
+@router.patch("/automation/watches/{watch_id}/classifier")
+def set_classifier(watch_id: str, body: ClassifierSelection):
+    result = automation.set_classifier(watch_id, body.model_dump())
+    if result is None:
+        raise HTTPException(404, "Watch not found")
+    return result
 
 
 class DispatchRequest(BaseModel):

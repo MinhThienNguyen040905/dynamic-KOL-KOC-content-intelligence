@@ -4,6 +4,7 @@ import os
 import uuid
 from datetime import date, datetime
 
+import httpx
 from fastapi import APIRouter, HTTPException, Query
 from psycopg.types.json import Jsonb
 from pydantic import Field
@@ -14,6 +15,18 @@ from kol.multimodal import Contract
 from kol.v2_events import ContentEnvelope, ProcessingPolicy
 
 router = APIRouter(prefix="/v2/pipeline", tags=["V2 application"])
+
+
+@router.get("/classifiers")
+def classifiers():
+    url = os.getenv("V2_AI_SERVICE_URL", "http://127.0.0.1:8002").rstrip("/")
+    try:
+        with httpx.Client(timeout=5, trust_env=False) as client:
+            response = client.get(url + "/v2/classifiers")
+            response.raise_for_status()
+            return response.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(503, "Chưa đọc được cấu hình model từ dịch vụ AI") from exc
 
 
 class SimulationRequest(Contract):

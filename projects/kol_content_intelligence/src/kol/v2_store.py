@@ -372,7 +372,9 @@ def reprocess(run_id, policy, limit=100, automatic=False):
         rows = [
             row
             for row in rows
-            if row["state"] == "completed" and row.get("served_release") != policy.model_release
+            if row["state"] == "completed"
+            and row.get("served_release") != policy.model_release
+            and row["processing_policy"].get("classifier_backend", "ollama") == "ollama"
         ]
     for row in rows[:limit]:
         request = (row.get("result") or {}).get("request") or row["request"]

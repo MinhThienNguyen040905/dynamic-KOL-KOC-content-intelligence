@@ -395,7 +395,50 @@ function pill(status){const[label,color]=statuses[status]||[status||'Chưa có k
 function notice(value='',error=false){$('message').textContent=value;$('message').classList.toggle('error',error);}
 function empty(target,label,colspan){const parent=$(target),cell=el(colspan?'td':'div',undefined,'empty-cell');cell.append(icon('file'),el('span',label));parent.replaceChildren();if(colspan){cell.colSpan=colspan;const row=el('tr');row.append(cell);parent.append(row);}else parent.append(cell);}
 function options(id,values,placeholder){const s=$(id),old=s.value;s.replaceChildren(new Option(placeholder,''),...values.map(v=>new Option(v.label||v,v.value||v)));if([...s.options].some(o=>o.value===old))s.value=old;}
-function shortModel(v){return v?.split('@')[0]?.replace('ollama/','')||'Chưa xác định';}
+
+let classifierRegistry=null;
+const classifierPrefixes=['import','reprocess','simulation','watch'];
+function classifierFields(prefix,policy={}){
+  const box=el('div',undefined,'full');box.style.display='grid';box.style.gap='10px';
+  const label=el('label','Mô hình phân tích','form-field');
+  const select=el('select');select.id=prefix+'Classifier';select.dataset.classifierChoice='true';
+  select.append(new Option('Model hiện tại (Llama / Qwen)','ollama'),new Option('Model đã train (văn bản)','trained'));
+  select.value=policy.classifier_backend||'ollama';select.setAttribute('aria-describedby',prefix+'ClassifierNote');label.append(select);
+  const note=el('p',undefined,'form-help');note.id=prefix+'ClassifierNote';note.setAttribute('role','status');
+  const fallback=el('label',undefined,'check-row');fallback.id=prefix+'FallbackRow';
+  const check=el('input');check.type='checkbox';check.id=prefix+'Fallback';check.checked=policy.trained_fallback!==false;
+  fallback.append(check,document.createTextNode('Dùng model hiện tại nếu model train không sẵn sàng hoặc gặp lỗi'));
+  const update=()=>{
+    const trained=classifierRegistry?.classifiers?.find(c=>c.id==='trained');
+    const option=[...select.options].find(o=>o.value==='trained');
+    option.disabled=!trained?.configured;option.textContent=trained?.configured?'Model đã train (văn bản)':(classifierRegistry?'Model đã train — chưa cấu hình':'Model đã train — chưa đọc được cấu hình');
+    fallback.hidden=select.value!=='trained';
+    note.textContent=select.value==='trained'?'Chỉ phân loại từ chữ bài đăng, chữ trong ảnh và lời nói đã chuyển thành chữ. Không đọc trực tiếp hình ảnh. '+(trained?.configured?'Đã khai báo kết nối; chưa xác nhận model hoạt động.':(classifierRegistry?'Chưa có kết nối model train.':'Chưa đọc được cấu hình từ dịch vụ AI.')):(trained?.configured?'Có thể chọn model đã train để thử nghiệm.':(classifierRegistry?'Model hiện tại là mặc định. Model đã train chưa được cấu hình.':'Model hiện tại là mặc định. Chưa đọc được cấu hình từ dịch vụ AI.'));
+  };
+  select.onchange=update;box.updateClassifier=update;box.append(label,note,fallback);box.dataset.classifierBox='true';update();return box;
+}
+function classifierPolicy(prefix){
+  return {classifier_backend:$(prefix+'Classifier').value,trained_fallback:$(prefix+'Fallback').checked};
+}
+async function loadClassifierOptions(){
+  try{classifierRegistry=await api('/classifiers');}
+  catch{classifierRegistry=null;}
+  document.querySelectorAll('[data-classifier-box]').forEach(box=>box.updateClassifier());
+}
+function watchClassifierFields(watch){
+  const prefix='source-'+watch.watch_id,details=el('details');
+  details.append(el('summary',(watch.policy?.classifier_backend==='trained'?'Model đã train':'Model hiện tại')+' · Đổi mô hình'));
+  const fields=classifierFields(prefix,watch.policy||{}),save=el('button','Lưu cho các lượt thu tiếp theo','btn'),message=el('p',undefined,'form-help');
+  save.type='button';message.setAttribute('role','status');save.onclick=async()=>{
+    save.disabled=true;
+    try{await api('/automation/watches/'+encodeURIComponent(watch.watch_id)+'/classifier',classifierPolicy(prefix),'PATCH');message.textContent='Đã lưu. Công việc đã xếp hàng giữ lựa chọn cũ.';}
+    catch(error){message.textContent='Không lưu được: '+error.message;}
+    finally{save.disabled=false;}
+  };
+  details.append(fields,save,message);return details;
+}
+
+function shortModel(v){return v?.startsWith('trained/')?'Model đã train · '+v.slice(8,16):(v?.split('@')[0]?.replace('ollama/','')||'Chưa xác định');}
 function modelLabel(v){const digest=v?.split('@')[1]?.split('/')[0]?.slice(0,8),prompt=v?.split('/').find(s=>s.startsWith('ollama-topics'));return [shortModel(v),digest,prompt].filter(Boolean).join(' · ');}
 function currentPartition(){return treeProfile?.partitions[partitionIndex];}
 function treeFor(p){return trees.find(t=>t.version===p?.taxonomy_version)?.document;}
@@ -608,6 +651,9 @@ async function showContent(key){
       const a=j.result?.result?.analysis,p=j.result?.result?.processing_details;
       if(a){
         row.append(el('small',a.taxonomy_version+' · '+shortModel(a.model_version)));
+        const selection=p?.classifier_selection;
+        if(selection)row.append(el('p',selection.fallback?'Đã chuyển về model hiện tại vì model train không sẵn sàng hoặc kết quả không hợp lệ.':(selection.used==='trained'?'Đã dùng model train, chỉ phân tích văn bản.':'Đã dùng model hiện tại.'),'form-help'));
+        if(j.result?.result?.backend==='trained')row.append(el('p','Dự đoán từ model đã train; không có trích dẫn giải thích do model sinh ra.','form-help'));
         const paths=el('div',undefined,'paths');paths.style.marginTop='9px';
         if(a.status==='classified')a.topic_paths.forEach(path=>paths.append(el('span',path.map(id=>nodeName(id,a)).join(' → '),'pill')));else paths.append(pill(a.status));
         row.append(paths);
@@ -625,9 +671,9 @@ $('filtersForm').onsubmit=e=>{e.preventDefault();if($('since').value&&$('until')
 for(const id of['since','until'])$(id).oninput=()=>$('until').setCustomValidity('');
 $('resetFilters').onclick=()=>{filters={};selectedNode=null;page=1;$('filtersDialog').close();view();};
 $('loadDrive').onclick=async()=>{const b=$('loadDrive');b.disabled=true;$('importStatus').textContent='Đang đọc danh sách Drive…';try{const rows=await api('/drive-runs');options('drive',rows.map(r=>r.name),'Chọn lượt thu thập');$('importStatus').textContent=rows.length?'Tìm thấy '+rows.length+' lượt thu thập.':'Chưa có lượt thu thập trên Drive.';}catch(e){$('importStatus').textContent='Không kết nối được Drive: '+e.message;}finally{b.disabled=false;}};
-$('importForm').onsubmit=async e=>{e.preventDefault();const b=$('import');b.disabled=true;try{const data=await api('/import-drive',{run_id:$('importRun').value.trim(),source_run:$('drive').value,limit:Number($('limit').value),policy:{stt:$('stt').checked,ocr:$('ocr').checked}});$('importStatus').textContent='Đã xếp hàng nhập dữ liệu. Đang theo dõi tiến độ…';if(importTimer)clearTimeout(importTimer);const poll=async()=>{try{const s=await api('/imports/'+data.import_id);$('importStatus').textContent='Trạng thái nhập: '+(statuses[s.state]?.[0]||s.state);if(['completed','failed'].includes(s.state)){b.disabled=false;importTimer=null;await reload();}else importTimer=setTimeout(poll,4000);}catch(error){$('importStatus').textContent='Không đọc được tiến độ: '+error.message;b.disabled=false;importTimer=null;}};importTimer=setTimeout(poll,4000);}catch(error){$('importStatus').textContent='Không nhập được dữ liệu: '+error.message;b.disabled=false;}};
+$('importForm').onsubmit=async e=>{e.preventDefault();const b=$('import');b.disabled=true;try{const data=await api('/import-drive',{run_id:$('importRun').value.trim(),source_run:$('drive').value,limit:Number($('limit').value),policy:{stt:$('stt').checked,ocr:$('ocr').checked,...classifierPolicy('import')}});$('importStatus').textContent='Đã xếp hàng nhập dữ liệu. Đang theo dõi tiến độ…';if(importTimer)clearTimeout(importTimer);const poll=async()=>{try{const s=await api('/imports/'+data.import_id);$('importStatus').textContent='Trạng thái nhập: '+(statuses[s.state]?.[0]||s.state);if(['completed','failed'].includes(s.state)){b.disabled=false;importTimer=null;await reload();}else importTimer=setTimeout(poll,4000);}catch(error){$('importStatus').textContent='Không đọc được tiến độ: '+error.message;b.disabled=false;importTimer=null;}};importTimer=setTimeout(poll,4000);}catch(error){$('importStatus').textContent='Không nhập được dữ liệu: '+error.message;b.disabled=false;}};
 $('openReprocess').onclick=()=>{$('reprocessRun').value=$('run').value;$('reprocessStatus').textContent='';$('reprocessDialog').showModal();};
-$('reprocessForm').onsubmit=async e=>{e.preventDefault();$('reprocess').disabled=true;try{const data=await api('/reprocess',{run_id:$('reprocessRun').value,limit:Number($('reprocessLimit').value),policy:{stt:$('reprocessStt').checked,ocr:$('reprocessOcr').checked,taxonomy_version:filters.taxonomy_version||null}});$('reprocessStatus').textContent='Đã xếp hàng phân loại lại '+data.jobs.length+' bài.';await view({quiet:true});}catch(error){$('reprocessStatus').textContent='Không phân loại lại được: '+error.message;}finally{$('reprocess').disabled=false;}};
+$('reprocessForm').onsubmit=async e=>{e.preventDefault();$('reprocess').disabled=true;try{const data=await api('/reprocess',{run_id:$('reprocessRun').value,limit:Number($('reprocessLimit').value),policy:{stt:$('reprocessStt').checked,ocr:$('reprocessOcr').checked,...classifierPolicy('reprocess'),taxonomy_version:filters.taxonomy_version||null}});$('reprocessStatus').textContent='Đã xếp hàng phân loại lại '+data.jobs.length+' bài.';await view({quiet:true});}catch(error){$('reprocessStatus').textContent='Không phân loại lại được: '+error.message;}finally{$('reprocess').disabled=false;}};
 function clearNode(){selectedNode=null;page=1;view();}
 function openImport(){$('importDialog').showModal();}
 async function updateScope(){
@@ -678,7 +724,7 @@ async function loadAutomation(){
       else if(watch.last_report?.collection_exit_code)detail.append(el('div',(watch.last_report.accepted||0)===0?'Lượt trước chưa thu được bài; hệ thống đang chờ lịch tiếp theo.':'Một số bước thu thập chưa hoàn tất; dữ liệu hợp lệ đã được giữ.','date'));
       if(watch.last_updated_at)detail.append(el('div','Cập nhật lượt thu: '+dateTime(watch.last_updated_at),'date'));
       if(watch.last_error)detail.append(el('div',watch.last_error.error_type||'Lỗi thu thập','date'));if(detail.childNodes.length)progress.append(audit);
-      const action=el('td'),button=el('button',watch.enabled?'Tạm dừng':'Tiếp tục','btn');button.onclick=async()=>{button.disabled=true;try{await api('/automation/watches/'+encodeURIComponent(watch.watch_id),{enabled:!watch.enabled},'PATCH');await loadAutomation();}catch(e){notice(e.message,true);}finally{button.disabled=false;}};action.append(button);row.append(source,schedule,progress,action);$('watchRows').append(row);
+      const action=el('td'),button=el('button',watch.enabled?'Tạm dừng':'Tiếp tục','btn');button.onclick=async()=>{button.disabled=true;try{await api('/automation/watches/'+encodeURIComponent(watch.watch_id),{enabled:!watch.enabled},'PATCH');await loadAutomation();}catch(e){notice(e.message,true);}finally{button.disabled=false;}};action.append(button);source.append(watchClassifierFields(watch));row.append(source,schedule,progress,action);$('watchRows').append(row);
     }
     if(!watches.length)empty('watchRows','Chưa có nguồn theo dõi. Thêm link creator một lần để bắt đầu tự động.',4);
   }catch(e){automationData=null;renderOverview();$('collectorStatus').textContent='Không đọc được trạng thái tự động hóa: '+e.message;}
@@ -688,7 +734,7 @@ $('openWatchTop').onclick=$('openWatch').onclick;
 $('watchForm').onsubmit=async e=>{
   e.preventDefault();$('saveWatch').disabled=true;
   try{
-    const watch=await api('/automation/watches',{url:$('watchUrl').value.trim(),interval_hours:Number($('watchInterval').value),content_limit:Number($('watchLimit').value),discover_related:$('watchRelated').checked,stt:$('watchStt').checked,ocr:$('watchOcr').checked});
+    const watch=await api('/automation/watches',{url:$('watchUrl').value.trim(),interval_hours:Number($('watchInterval').value),content_limit:Number($('watchLimit').value),discover_related:$('watchRelated').checked,stt:$('watchStt').checked,ocr:$('watchOcr').checked,...classifierPolicy('watch')});
     $('watchStatus').textContent='Đã lưu nguồn '+watch.url+'. Collector sẽ thu bài theo lịch; bạn không cần chọn từng bài.';
     await loadAutomation();
   }catch(error){$('watchStatus').textContent='Không đăng ký được nguồn: '+error.message;}
@@ -873,7 +919,7 @@ $('simulationMode').onchange=async()=>{
 $('simulationForm').onsubmit=async event=>{
   event.preventDefault();$('simulationStart').disabled=true;
   try{
-    await api('/simulations',{source_run:$('simulationDrive').value,limit:Number($('simulationLimit').value),continuous:$('simulationContinuous').checked,interval_seconds:Number($('simulationInterval').value),policy:{stt:$('simulationStt').checked,ocr:$('simulationOcr').checked}});
+    await api('/simulations',{source_run:$('simulationDrive').value,limit:Number($('simulationLimit').value),continuous:$('simulationContinuous').checked,interval_seconds:Number($('simulationInterval').value),policy:{stt:$('simulationStt').checked,ocr:$('simulationOcr').checked,...classifierPolicy('simulation')}});
     $('simulationMessage').textContent='Đã tạo lượt giả lập. Dừng gửi thêm sẽ giữ các bài đã bàn giao tiếp tục được phân tích.';
     await loadSimulation();
   }catch(e){$('simulationMessage').textContent=e.message;$('simulationStart').disabled=false;}
@@ -974,6 +1020,11 @@ function renderOverview(){
   if(!issues)attentionItem('Chưa có vấn đề cần xử lý','Các nhãn tự động vẫn cần được duyệt trước khi dùng làm nhãn chuẩn.');
   $('attentionLead').textContent=issues===1&&attention.textContent.startsWith('Chưa có vấn đề')?'Không có lỗi hiện hành được ghi nhận.':'Thông tin cần kiểm tra, tách riêng với tiến độ phân tích.';
 }
+for(const prefix of classifierPrefixes){
+  const form=$(prefix+'Form'),grid=form.querySelector('.form-grid');
+  grid.prepend(classifierFields(prefix));
+}
+loadClassifierOptions();
 setPage(pageFromLocation(),{updateHash:false,focus:false});
 if(location.hash==='#processing')$('operationHistory').open=true;
 if(location.hash==='#topics')setCreatorTab('topics');if(location.hash==='#source')setCreatorTab('posts');

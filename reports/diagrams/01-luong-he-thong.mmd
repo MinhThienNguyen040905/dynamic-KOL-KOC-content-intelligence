@@ -1,0 +1,59 @@
+flowchart TB
+  subgraph INPUT["1. Nguồn và tiếp nhận bài"]
+    SOCIAL["Nền tảng mạng xã hội"] --> TOOL["Công cụ thu thập bên ngoài repo"]
+    TOOL --> COLLECT["Collector: nhận từng bài qua checkpoint"]
+    DRIVE[("Google Drive: dữ liệu đã thu")]
+    DRIVE --> IMPORT["Nhập một lượt dữ liệu Drive"]
+    DRIVE --> SIM["Giả lập: gửi từng bài theo nhịp<br/>Tạm dừng / tiếp tục / dừng"]
+    SIM -.-> CURSOR[("PostgreSQL: lưu vị trí đã gửi")]
+    COLLECT --> RAW[("PostgreSQL: hàng chờ phát bài gốc<br/>Giữ nguồn, checksum và phiên bản bài")]
+    IMPORT --> RAW
+    SIM --> RAW
+  end
+
+  subgraph STREAM["2. Chuyển và xếp hàng công việc"]
+    RAW --> PUB["outbox-v2: phát sự kiện đang chờ"]
+    PUB --> KRAW["Kafka: content.v2.raw"]
+    KRAW --> NORMAL["Spark: kiểm tra và chuẩn hóa bài"]
+    NORMAL --> JOB[("PostgreSQL: công việc + hàng chờ yêu cầu")]
+    JOB --> PUBREQ["Phát yêu cầu đang chờ"]
+    PUBREQ --> KREQ["Kafka: ai.v2.requests"]
+    KREQ --> WORKER["worker-v2: nhận quyền xử lý bài<br/>Ghi trạng thái và duy trì tiến độ"]
+    WORKER -.-> JOB
+    NORMAL --> ARCHIVE[("Lưu bản gốc và checkpoint Spark")]
+  end
+
+  subgraph PROCESS["3. Chuẩn bị dữ liệu và phân tích"]
+    WORKER --> MEDIA["Tải / kiểm tra ảnh, video<br/>Giữ đúng trạng thái dữ liệu thiếu"]
+    MEDIA --> PREP["Chuẩn bị chữ, ảnh bìa<br/>Đọc chữ trong ảnh / chuyển lời nói nếu bật"]
+    PREP --> AI["Dịch vụ AI: chọn chủ đề<br/>Xem chi tiết ở sơ đồ 2"]
+    AI --> RESULT[("PostgreSQL: hàng chờ phát kết quả")]
+    WORKER -. "Lỗi xử lý" .-> ERROR[("Trạng thái lỗi công việc")]
+  end
+
+  subgraph OUTPUT["4. Lưu kết quả và cập nhật hồ sơ"]
+    RESULT --> PUBRESULT["Phát kết quả đang chờ"]
+    PUBRESULT --> KRESULT["Kafka: ai.v2.results"]
+    KRESULT --> SINK["Spark: kiểm tra và ghi kết quả"]
+    SINK --> CANON[("PostgreSQL: kết quả hiện hành<br/>Lịch sử và bằng chứng phân loại")]
+    CANON --> PROFILE[("Đóng góp chủ đề + thống kê theo ngày<br/>Mỗi bài / chủ đề tính tối đa một lần")]
+    CANON --> API["FastAPI: cung cấp dữ liệu cho giao diện"]
+    PROFILE --> API
+    API --> UI["Giao diện: tiến độ, bài đăng<br/>Hồ sơ người sáng tạo và chủ đề"]
+    NORMAL -. "Sự kiện không hợp lệ" .-> DLQ["Kafka: pipeline.v2.dlq<br/>Lưu sự kiện lỗi để kiểm tra"]
+    SINK -. "Sự kiện không hợp lệ" .-> DLQ
+  end
+
+  UI -. "Chọn nguồn / nhập Drive / điều khiển giả lập" .-> CONTROL["API điều khiển"]
+  CONTROL -.-> IMPORT
+  CONTROL -.-> SIM
+  CONTROL -. "Đăng ký nguồn theo dõi" .-> WATCH[("Nguồn theo dõi và lịch thu")]
+  WATCH -. "Qua Airflow và hàng đợi thu" .-> COLLECT
+
+  classDef store fill:#E8F2EB,stroke:#277A60,color:#173B36;
+  classDef service fill:#F5F7F3,stroke:#78968A,color:#173B36;
+  classDef focus fill:#173B36,stroke:#173B36,color:#FFFFFF;
+  classDef warning fill:#FFF3D8,stroke:#B38A39,color:#624B1E;
+  class RAW,JOB,RESULT,CANON,PROFILE,CURSOR,ARCHIVE,WATCH store;
+  class AI,UI focus;
+  class DLQ,ERROR warning;

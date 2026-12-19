@@ -112,7 +112,8 @@ def reconcile(client, limit=100):
         rows = conn.execute(
             """SELECT DISTINCT c.run_id FROM v2_contents c
             JOIN v2_jobs j ON j.job_id=c.desired_job_id
-            WHERE j.state='completed' AND j.served_release IS DISTINCT FROM %s""",
+            WHERE j.state='completed' AND j.served_release IS DISTINCT FROM %s
+            AND COALESCE(j.policy->>'classifier_backend','ollama')='ollama'""",
             (release,),
         ).fetchall()
     jobs = []

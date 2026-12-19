@@ -1,0 +1,28 @@
+flowchart TB
+  POST["Một bài gốc: nội dung chữ + ảnh/video"] --> VERIFY["Kiểm tra tệp, checksum và dữ liệu sẵn có"]
+  VERIFY --> TEXT["Chữ của bài: tiêu đề, mô tả, chú thích"]
+  VERIFY --> IMAGE["Ảnh đính kèm / một ảnh bìa video"]
+  VERIFY --> AUDIO["Âm thanh video, nếu bật chuyển lời nói"]
+  AUDIO --> STT["Dịch vụ chuyển lời nói thành chữ<br/>Chỉ gọi khi đã cấu hình"]
+  IMAGE -. "Nếu bật đọc chữ trong ảnh" .-> OCR["Qwen3-VL: lấy chữ trong ảnh"]
+  TEXT --> PACK["Gom các nguồn của cùng một bài"]
+  IMAGE --> PACK
+  STT --> PACK
+  OCR --> PACK
+  PACK --> HASIMAGE{"Có ảnh được cung cấp cho AI?"}
+  HASIMAGE -- "Có" --> QWEN["Qwen3-VL 2B<br/>Đọc chữ và ảnh"]
+  HASIMAGE -- "Không" --> LLAMA["Llama 3.2 3B<br/>Đọc văn bản"]
+  OLLAMA["Ollama: công cụ chạy model"] -.-> QWEN
+  OLLAMA -.-> LLAMA
+  QWEN --> ROUTE["Bước 1: chọn nhóm chủ đề lớn"]
+  LLAMA --> ROUTE
+  TREE[("Cây chủ đề theo phiên bản<br/>Bản gốc draft-0.2 chưa được duyệt")]
+  TREE -.-> ROUTE
+  ROUTE --> REFINE["Bước 2: xét chủ đề chi tiết trong nhóm đã chọn<br/>Có thể dừng ở chủ đề rộng khi đủ căn cứ"]
+  TREE -.-> REFINE
+  REFINE --> GUARD["Kiểm tra chủ đề hợp lệ và căn cứ nguồn<br/>Đối chiếu trích dẫn chữ với nội dung đã đưa vào"]
+  GUARD --> FINAL["Kết quả: có chủ đề / cần xem lại<br/>thiếu thông tin / ngoài cây chủ đề"]
+  FINAL --> SAVE["Lưu trạng thái, căn cứ và phiên bản<br/>Chuyển về luồng lưu kết quả ở sơ đồ 1"]
+  FINAL -. "Nhánh mở rộng khi được bật" .-> EVO["Thử nghiệm mở rộng cây chủ đề<br/>Gom bằng chứng → đề xuất → kiểm tra → model rà soát"]
+  EVO -. "Tạo phiên bản mới nếu qua điều kiện" .-> TREE
+  TREE -. "Phiên bản thay đổi" .-> REPROCESS["Xếp lại các bài cần phân loại<br/>Giữ lịch sử, thay đóng góp hiện hành"]

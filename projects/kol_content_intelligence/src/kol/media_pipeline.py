@@ -76,7 +76,9 @@ class Pipeline:
             base_url=self.url.rstrip("/") + "/", timeout=3600, trust_env=False
         )
         try:
-            ready = client.get("ready")
+            ready = client.get(
+                "v2/classifiers" if policy.classifier_backend == "trained" else "ready"
+            )
             ready.raise_for_status()
             capabilities = client.get("v2/capabilities")
             capabilities.raise_for_status()
@@ -188,11 +190,16 @@ class Pipeline:
                             "reason": reason,
                         }
                     )
+            params = (
+                {"taxonomy_version": policy.taxonomy_version} if policy.taxonomy_version else {}
+            )
+            if policy.classifier_backend == "trained":
+                params.update(
+                    classifier_backend="trained", trained_fallback=policy.trained_fallback
+                )
             response = client.post(
                 "v2/analyze-content",
-                params={"taxonomy_version": policy.taxonomy_version}
-                if policy.taxonomy_version
-                else {},
+                params=params,
                 json=request.model_dump(mode="json"),
             )
             response.raise_for_status()

@@ -47,6 +47,10 @@ Vận hành. Xem [bố cục và ý nghĩa số liệu](docs/26-dashboard-worksp
 
 Airflow dùng tài khoản `admin`; mật khẩu khởi tạo lấy từ `AIRFLOW_ADMIN_PASSWORD` trong `.env`, mặc định local là `airflow_local_dev`. Volume auth giữ mật khẩu sau lần đầu.
 
+Có thể chọn **model hiện tại** hoặc kết nối **model đã train cho văn bản** khi nhập Drive,
+giả lập, theo dõi nguồn và phân loại lại. Model hiện tại vẫn là mặc định; chưa có
+checkpoint thì lựa chọn trained hiển thị chưa cấu hình. Xem [cấu hình và chính sách dự phòng](docs/30-trained-classifier.md).
+
 `setup`, `models-v2`, `airflow-init` là container khởi tạo: **Exited (0)** sau khi hoàn tất là bình thường. Các container dài hạn còn lại phải chạy; dịch vụ có healthcheck phải healthy.
 
 ## Drive và model có sẵn
