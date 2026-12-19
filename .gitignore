@@ -2,6 +2,8 @@
 .env.stt
 .env.stt.local
 .env.comments
+.env.annotation
+.env.beeknoee
 .venv/
 .local/
 __pycache__/
@@ -23,6 +25,7 @@ data/normalized/
 data/checkpoints/
 data/experiments/
 data/extractions/
+data/annotations/
 data/taxonomy-runtime/
 !data/**/.gitkeep
 

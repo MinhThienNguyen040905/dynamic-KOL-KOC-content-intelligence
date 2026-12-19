@@ -24,7 +24,7 @@ class Pipeline:
         self.drive_factory = drive_factory
 
     @uses_media
-    def run(self, request, policy):
+    def run(self, request, policy, *, prepare_only=False):
         self.stt = self.injected_stt or STTBackend(STTSettings.from_env())
         request = PreparationRequest.model_validate(request)
         policy = ProcessingPolicy.model_validate(policy)
@@ -32,6 +32,17 @@ class Pipeline:
         assets = []
         drive = None
         for asset in request.content.media:
+            if prepare_only and asset.kind == "video" and not policy.stt:
+                assets.append(asset)
+                stages.append(
+                    {
+                        "stage": "download",
+                        "media_id": asset.media_id,
+                        "status": "skipped",
+                        "reason": "stt_disabled_video_not_required",
+                    }
+                )
+                continue
             uri = asset.storage_uri or asset.source_uri or ""
             try:
                 if uri.startswith("drive://") and asset.sha256:
@@ -190,6 +201,12 @@ class Pipeline:
                             "reason": reason,
                         }
                     )
+            if prepare_only:
+                return {
+                    "request": request.model_dump(mode="json"),
+                    "stages": stages,
+                    "service_release": release,
+                }
             params = (
                 {"taxonomy_version": policy.taxonomy_version} if policy.taxonomy_version else {}
             )

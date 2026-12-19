@@ -80,6 +80,46 @@ x-airflow: &airflow
     redis: {condition: service_healthy}
 
 services:
+  annotation-ai:
+    profiles: [tools]
+    <<: *app
+    command: [uvicorn, kol.ollama_service:create_app, --factory, --host, 0.0.0.0, --port, "8002"]
+    environment:
+      <<: *app-env
+      PYTHONPATH: /opt/project-src
+      OLLAMA_BASE_URL: http://ollama-v2:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
+      OLLAMA_VISION_MODEL: ${OLLAMA_VISION_MODEL:-qwen3-vl:2b-instruct}
+      TAXONOMY_AUTO_EXPAND: "0"
+      V2_OCR_CACHE: /app/data/extractions/ocr
+    volumes:
+      - ./projects/kol_content_intelligence/src:/opt/project-src:ro
+      - ./data/raw:/app/data/raw
+      - ${MEDIA_ARCHIVE_DIR:-./data/media-archive}:/app/media-archive:ro
+      - ./data/extractions:/app/data/extractions
+      - ./.local/drive-auth:/data/drive-auth
+      - ./.env.stt:/data/stt/.env.stt:ro
+      - ${MEDIA_PATH_MAP_SOURCE:-./config/media-paths.json}:/app/config/media-paths.json:ro
+
+  dataset-annotator:
+    profiles: [tools]
+    <<: *app
+    restart: "no"
+    entrypoint: [python, -m, kol.dataset_annotation]
+    command: [--help]
+    environment:
+      <<: *app-env
+      PYTHONPATH: /opt/project-src
+    volumes:
+      - ./projects/kol_content_intelligence/src:/opt/project-src:ro
+      - ./data/annotations:/app/data/annotations
+      - ./data/raw:/app/data/raw
+      - ${MEDIA_ARCHIVE_DIR:-./data/media-archive}:/app/media-archive:ro
+      - ./data/extractions:/app/data/extractions
+      - ./.local/drive-auth:/data/drive-auth
+      - ./.env.stt:/data/stt/.env.stt:ro
+      - ${MEDIA_PATH_MAP_SOURCE:-./config/media-paths.json}:/app/config/media-paths.json:ro
+
   comment-collector:
     profiles: [comments]
     image: kol-collector:dev

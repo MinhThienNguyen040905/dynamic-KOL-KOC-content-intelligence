@@ -51,6 +51,10 @@ Có thể chọn **model hiện tại** hoặc kết nối **model đã train ch
 giả lập, theo dõi nguồn và phân loại lại. Model hiện tại vẫn là mặc định; chưa có
 checkpoint thì lựa chọn trained hiển thị chưa cấu hình. Xem [cấu hình và chính sách dự phòng](docs/30-trained-classifier.md).
 
+Gán nhãn đề xuất cho dataset Drive bằng `scripts/annotate-drive.ps1`: dùng lại media/STT/OCR
+của V2, ưu tiên Claude rồi chuyển local khi đạt cap/quota, có checkpoint và nhãn chờ duyệt.
+Mặc định chỉ lập kế hoạch; xem [hướng dẫn gán nhãn dataset](docs/31-dataset-annotation.md).
+
 `setup`, `models-v2`, `airflow-init` là container khởi tạo: **Exited (0)** sau khi hoàn tất là bình thường. Các container dài hạn còn lại phải chạy; dịch vụ có healthcheck phải healthy.
 
 ## Drive và model có sẵn

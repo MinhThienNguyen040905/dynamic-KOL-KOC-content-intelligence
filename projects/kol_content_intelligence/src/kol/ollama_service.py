@@ -552,6 +552,7 @@ def create_app(
                 "speech_to_text_api",
                 "chunked_content_inference",
                 "audio_segmentation",
+                "dataset_annotation_without_taxonomy_observation",
             ],
             "supported_modalities": ["text", "transcript", "ocr"]
             + (["image"] if settings.vision_model else []),
@@ -670,6 +671,7 @@ def create_app(
         taxonomy_version: str | None = None,
         classifier_backend: Literal["ollama", "trained"] = "ollama",
         trained_fallback: bool = True,
+        observe_taxonomy: bool = True,
     ):
         from kol.content_inference import infer_content
 
@@ -710,7 +712,7 @@ def create_app(
                         "reason": fallback_reason,
                     },
                 }
-        if store is not None and result.backend == "ollama":
+        if store is not None and result.backend == "ollama" and observe_taxonomy:
             try:
                 store.observe(request, result)
                 result.evolution = store.evolve(backend)

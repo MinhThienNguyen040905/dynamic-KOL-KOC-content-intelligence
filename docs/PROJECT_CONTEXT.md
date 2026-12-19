@@ -2,6 +2,264 @@
 
 **Cập nhật: 19/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
 
+### Phân tích lại 106 bài needs_review theo yêu cầu — 19/12/2026
+
+- **Hoàn tất 19:26:** 106/106 lượt đánh giá, 0 lỗi, nâng **44** bài thành
+  classified; 25 candidate vẫn needs_review, 37 candidate thiếu thông tin nên
+  giữ nhãn canonical cũ. Bộ chính hiện **1647 classified, 62 needs_review,
+  70 insufficient_information, 6 out_of_taxonomy**, tổng 1785/0 lỗi.
+  Đối chiếu backup: 1741 proposal còn lại nguyên vẹn, 106 revisions được archive,
+  labels/proposals giống nhau và không trùng content; hai lock đã được gỡ.
+  Container review exited thành công. 10 usage mới nhất costVND=0, ví vẫn 22.000đ.
+- Đợt chính đã hoàn tất 19:08: **1785 kết quả/0 lỗi**, 1603 classified,
+  106 needs_review, 70 insufficient_information, 6 out_of_taxonomy. Quality pass
+  trước đó xét 181 bài, nâng 142 bài thành classified.
+- Người dùng yêu cầu gán nhãn các bài chưa chốt: mở **một lượt đánh giá mới có
+  ủy quyền**, cap 106 Bee calls, tách journal/output khỏi đợt chính. Không xóa
+  reservation/circuit của đợt cũ để gọi lặp. Container
+  `kol-annotation-unresolved-review-20261219`, module `kol.annotation_review`,
+  output `data/annotations/drive-unresolved-review-20261219/`.
+- Prompt đánh giá độc lập có version/fingerprint riêng; ưu tiên chủ đề chính/cha
+  có căn cứ, giữ schema/evidence guard, cho phép abstain. Dùng đúng text/ảnh đã
+  chuẩn bị, không tải video hoặc bịa STT/OCR. Mỗi target tối đa một call/lượt,
+  8 worker/45 RPM. Snapshot toàn proposal đích `targets.jsonl`; backup journal
+  chính `source-before-review.sqlite3` nằm trong output mới.
+- Khi lượt mới kết thúc, merge chỉ candidate classified vào proposal needs_review
+  còn nguyên snapshot; archive cả trước/candidate trong proposal_revisions với
+  reason `explicit-unresolved-review-v1`. Không sửa bài đã classified, không cộng
+  nhãn hai lần; xuất lại labels/manifest chính. Kiểm tra prompt version/guard,
+  merge idempotent và giữ bài tốt: tests/test_annotation_parallel.py.
+- Kiểm chứng lượt bổ sung: **310 pytest passed, 54 skipped**, Ruff lint/format
+  liên quan và git diff --check đạt. Chưa dùng kết quả để khẳng định độ chính xác.
+
+### Tăng tốc theo khuyến mãi Beeknoee — 19/12/2026
+
+- **Cập nhật 18:26:** theo yêu cầu người dùng mở lại Bee sau lỗi
+  `beeknoee_stream_limit`, đã dừng container promo/watcher cũ, backup
+  `state.before-beeknoee-reopen-20261219.sqlite3`, lưu `beeknoee_manual_reopen`
+  trong journal rồi xóa duy nhất circuit reason đó. Container hiện hành chuyển
+  sang **`kol-annotation-drive-bee-resume-20261219`**, watcher PID 31280 cùng cấu hình.
+  Đã có kết quả Bee mới: snapshot 18:26:31 đạt 1489 proposal, 775 Bee reservations,
+  disabled_reason=null; 1226 classified. Không chỉ mở circuit mà đã gọi lại thật.
+  Lỗi stream quá thời gian/kích thước và response quá lớn nay chỉ fallback bài
+  đó, không ngắt provider toàn queue; vẫn giữ giới hạn 240s/4MB, không nhận JSON
+  bị cắt và không retry reservation cũ. Quota/auth/kết nối vẫn ngắt như trước.
+  Kiểm chứng sửa lỗi: 45 tests liên quan passed, Ruff đạt, thêm hai regression
+  cases chứng minh bài sau vẫn gọi Bee và không lặp request bài lỗi.
+- Người dùng đã nạp 20.000đ, yêu cầu tận dụng khuyến mãi model chính xác
+  `bee-tok/deepseek-v4.1-flash-1214`. Management API xác nhận 50 RPM / 2000 RPD;
+  usage đã kiểm tra costVND=0, ví tổng 22.000đ (20.000 thật + 2.000 bonus).
+  Không tự dùng model trả phí khác; hạn khuyến mãi theo ảnh người dùng hết 25/12
+  giờ Việt Nam, pool tự dừng API này từ 26/12 và chuyển fallback.
+- Container rollout trước **`kol-annotation-drive-promo-20261219`**, watcher host PID
+  10588, output cũ `data/annotations/drive-all-fast-auto-20261219/`.
+  Các container gán nhãn cũ đã dừng. Cờ vận hành mới: `--beeknoee-workers 8
+  --beeknoee-rpm 45 --beeknoee-quality-pass`; watcher truyền lại khi recovery.
+  Pool chỉ song song HTTP, SQLite và chuẩn bị media trên thread chính. Pacing
+  giãn thời điểm gửi và tính cả reservation phút gần nhất sau restart.
+- Cap toàn dataset vẫn **1785 Beeknoee attempts**, mỗi content/revision tối đa
+  một reservation, thấp hơn 2000/ngày; không retry bài đã gửi Bee. Ưu tiên phần
+  chưa có proposal, sau đó xét bài cũ chưa classified và chưa từng thử Bee.
+  Quality pass chỉ thay canonical khi candidate classified và qua guard; lưu
+  cả trước/sau trong SQLite `proposal_revisions`, không cộng hai bản vào labels.
+  Không thay bài đã classified, không tuyên bố nhãn AI là human ground truth.
+- Đã backup `state.before-promotion-20261219.sqlite3`, audit
+  `before-promotion.json`: 776 proposal, 567 classified, 60 Bee reservations.
+  Snapshot rollout 17:15:51: 792/1785 proposal, 583 classified, 185 needs_review,
+  24 insufficient_information, 32 lỗi chờ fallback; Bee 77 attempts, chưa disabled.
+  Đối chiếu 567 proposal classified trước nâng cấp giữ nguyên từng byte. Usage mới
+  vẫn costVND=0, ví 22.000đ. Nhịp quan sát khoảng 12 requests/phút do chuẩn bị
+  media; 45 RPM là trần admission, không phải tốc độ thực tế được bảo đảm.
+  Các mốc container/kết quả bên dưới là lịch sử trước tăng tốc.
+- Kiểm chứng: **306 pytest passed, 54 skipped**, Ruff liên quan đạt, hai script
+  PowerShell parse hợp lệ, hai mock disk guard đạt. Không thay cấu hình STT/OCR,
+  không tải full video, không bật bình luận. Chất lượng nhãn chưa benchmark.
+
+### Beeknoee đã chạy thật với DeepSeek do người dùng chọn — 19/12/2026
+
+- Người dùng yêu cầu thêm nền tảng Beeknoee, sau đó chọn tường minh model
+  **bee-tok/deepseek-v4.1-flash-1214**. Đã tạo `.env.beeknoee.example` / file local
+  `.env.beeknoee` (gitignore); người dùng tự điền và lưu key, không gửi qua chat.
+  Đã kiểm model list có auth: HTTP 200, ID đúng và supports_vision=true. Không
+  sửa key hoặc cấu hình hệ thống/IDE. `.env.beeknoee` chỉ mount read-only vào worker.
+- Dùng **Chat Completions JSON/vision** `/v1/chat/completions`, không dùng endpoint
+  multipart trích hóa đơn trong ví dụ người dùng. Adapter mới
+  `kol/beeknoee_annotation.py`, helper guard chung `annotation_provider.checked_annotation`;
+  Claude giữ nguyên version/fingerprint. Chỉ topic bài/video; không mở tác vụ invoice,
+  bình luận, audio/video native hoặc keyframe. No-STT/no-OCR hiện hành giữ nguyên.
+- Một API call/bài, stream SSE hoặc JSON hoàn chỉnh. Đòi finish_reason=stop, SSE
+  cần [DONE], bỏ thinking/reasoning text, không parse JSON bị cắt. Lưu requested
+  model và reported model (gateway trả deepseek-v4.1-flash-1214), kiểm phiên bản
+  basename, identity/cây/nguồn/quote/modalities. Ảnh nguồn kiểm hash trước chuẩn hóa.
+- Chuỗi hiện hành **Beeknoee → Claude → Groq → local**; các circuit Claude/Groq
+  429 cũ giữ nguyên. Cap Beeknoee **1785 HTTP attempts**, riêng với Claude 1785 và
+  Groq 3570; chỉ gọi cho bài chưa có proposal, không retry request đã reserve.
+  `beeknoee_extension` public config/cap/activation và stage `label` trong
+  secondary_attempts audit riêng, base fingerprint cũ không đổi. Lỗi/quota/cooldown
+  Beeknoee chuyển provider như các adapter khác, không auto-topup.
+- Đã dừng watcher và container Groq cũ bằng SIGINT, backup SQLite đầy đủ tại
+  `state.before-beeknoee-20261219.sqlite3`, audit `before-beeknoee.json` trong output.
+  Đối chiếu **717 proposal cũ hoàn toàn giữ nguyên**. Chỉ resume phần chưa xong.
+- **Container hiện hành `kol-annotation-drive-beeknoee-20261219`**, output vẫn
+  `data/annotations/drive-all-fast-auto-20261219/`. Watcher đã restart với tên này,
+  `-BeeknoeeEnvFile` và cap 1785; Groq env/cap, raw-input snapshots, recovery 2 lượt,
+  guard disk 2 GiB/2,5 GiB giữ nguyên. Những container gán nhãn cũ đều đã dừng;
+  không khởi động lại song song hoặc resume mà thiếu cấu hình extension đã ghim.
+- Đã quan sát **10 kết quả Beeknoee thật**: 5 classified, 4 insufficient_information,
+  1 needs_review, counter 10, không disabled; đã có classified dùng image. Snapshot
+  16:58:53 UTC+7: **727/1785 kết quả**, 541 classified, 180 needs_review, 6 thiếu
+  thông tin; 32 lỗi cũ chờ retry. Không lấy valid schema hoặc API success để khẳng
+  định chất lượng nhãn; model vẫn được từ chối khi thiếu căn cứ.
+- Kiểm chứng: **297 pytest passed, 54 skipped**, gồm test Beeknoee SSE/JSON,
+  cutoff/no retry/no redirect, key/model/host guard, evidence, quota fallback,
+  extension/giữ nhãn cũ. Hướng dẫn cập nhật ở [docs 31](31-dataset-annotation.md).
+
+### Đã thêm Groq giữa Claude và local cho gán nhãn dataset — 19/12/2026
+
+- Người dùng yêu cầu dùng API Groq có sẵn, hết quota thì dùng local tiếp. Đã đọc
+  whitelist Groq từ `.env.comments`, kiểm tra model list HTTP 200; chọn model có
+  ảnh **qwen/qwen3.8-27b**, không dùng model comment gpt-oss-20b để nhận ảnh giả.
+  Không sửa/in key và không bật lại bình luận. Các service/lịch khác giữ nguyên.
+- Code `kol/groq_annotation.py`: route/refine tối đa 2 calls/bài, JSON/instruct,
+  kiểm nguồn/quote/subtree/modalities như V2; giữ snapshot cây. Giới hạn 3 ảnh,
+  8192 byte text, vượt thì local chứ không cắt hoặc bỏ nguồn. Không STT/OCR mới.
+  Từng stage reserve vào bảng mới `secondary_attempts` của journal SQLite trước
+  HTTP, không retry request đã gửi và không dùng JSON bị cắt để lấy nhãn.
+- `--groq-env-file`, `--max-groq-requests` bổ sung như extension riêng được audit:
+  base fingerprint/job cũ giữ nguyên; `groq_extension` ghim model/prompt/config/cap.
+  Cap Groq hiện hành **3570 HTTP attempts** toàn đợt, tối đa 2/bài hợp lệ; chỉ thử
+  các bài chưa có proposal. Counter Claude vẫn 479 và reason api_http_429 giữ nguyên.
+  Đã backup `state.before-groq-20261219.sqlite3`, `before-groq.json` trong output,
+  đối chiếu **602 proposal trước rollout hoàn toàn giữ nguyên**.
+- Runtime **hiện hành** là `kol-annotation-drive-groq-20261219` (container fast cũ
+  đã dừng SIGINT an toàn), output vẫn `data/annotations/drive-all-fast-auto-20261219/`.
+  Watcher host đã restart với container mới, Groq env read-only và cap 3570; guard
+  disk 2 GiB/2,5 GiB, snapshot input, automatic/no-STT/no-OCR và recovery vẫn giữ.
+  Bài lỗi cũ xếp sau bài chưa xử lý trong automatic, không chặn tiến độ đầu queue.
+- Groq ban đầu 429; một probe xác thực rất nhỏ thành công (31 tokens do provider
+  báo), không kết luận key hết quota. Đã lưu audit recheck trong journal; không
+  lặp stage của bài đã thử. Client dùng remaining/reset token để giãn nhịp call mới,
+  429 ngắn <=120s cooldown + local cho bài hiện tại; quota dài/không reset, auth/
+  kết nối lỗi thì ngừng Groq cho phần còn lại. Request-too-large chỉ fallback
+  riêng bài đó, không giả thành hết quota cho mọi bài. Error diagnostic chỉ giữ
+  mã và số giới hạn, không body/provider secrets. Quota thực là của tài khoản dùng
+  chung key, không lấy cap comment làm budget dataset và không tự mua quota.
+- Đã quan sát **2 bài Groq classified thật, dùng image+text, đủ 2 stages**; snapshot
+  14:30:16 UTC+7: **604/1785 proposal, 501 classified, 101 needs_review, 2 thiếu
+  thông tin**, 14 lỗi cũ còn chờ. Groq reserved 5 stage attempts (gồm một 429 ban
+  đầu), không disabled; tiến trình tiếp tục. Không coi output qua guard là nhãn
+  chuẩn. Mốc cũ về chỉ Claude/local và container fast bên dưới là lịch sử.
+- Hướng dẫn/tests: [docs 31](31-dataset-annotation.md), tests/test_groq_annotation.py.
+  Full suite cuối **283 passed, 54 skipped**; Ruff/format Python liên quan, parse
+  hai PowerShell scripts, Compose tools, hai mock disk guard và diff check đạt.
+  Snapshot 14:33:41 UTC+7: **607/1785 kết quả**, 503 classified, 102 needs_review,
+  2 insufficient_information; 14 lỗi cũ chờ retry. Groq reserved 9 stage attempts,
+  không disabled/cooldown; container mới và watcher đều processing/running.
+
+### Đang gán nhãn tự động toàn bộ dữ liệu Drive — 19/12/2026
+
+- Người dùng yêu cầu tự chọn cách chạy và gán nhãn toàn bộ, **không chờ họ duyệt**.
+  Thêm `--automatic` / launcher `-Automatic`: kết quả giữ nguồn AI (`llm_proposal`),
+  `label_acceptance=automatic`, `review_status=not_requested`; không human-approved
+  hoặc ground truth. Model vẫn được abstain/needs_review, không ép nhãn thiếu căn cứ.
+  Có `--all-drive-runs`, launcher `-AllDriveRuns`, `-Detached`; limit có thể 10000.
+- Đã mở Docker theo ủy quyền và khởi động **chỉ postgres, ollama-v2, annotation-ai**,
+  rồi container gán nhãn nền. `annotation-ai` thuộc profile tools, dùng source mount
+  read-only và factory `kol.ollama_service:create_app --factory`, không public port,
+  taxonomy evolution tắt. AI V2 chính, Kafka/Spark/collector/Airflow, retention và
+  bình luận trước đó đang dừng vẫn giữ dừng. Không tải model mới hoặc xóa dữ liệu.
+- Drive ban đầu invalid_grant; người dùng đăng nhập lại tool và xác nhận đã xong.
+  Đã dùng prepare_docker cập nhật bản token Docker, kiểm đọc Drive thành công.
+  7 snapshot metadata live có **1.834 records / 1.819 bài nguồn duy nhất**;
+  **1.785 TikTok hợp lệ, 34 Facebook không hợp lệ metadata**. Không sửa raw để ép qua
+  validator. Số 35 quarantine ở cache cũ bên dưới không phải số live mới nhất.
+- Ba bài local-ready chạy thử thực tế đã **3 classified, 0 lỗi**, đều qua Claude;
+  artifact `data/annotations/auto-local-ready-20261219/`. Có OCR lỗi được ghi thật,
+  không sinh transcript; chưa đánh giá chất lượng nhãn. Đợt thử toàn bộ với OCR local
+  `kol-annotation-drive-all-20261219` đã dừng bằng SIGINT sau khi xác định OCR chậm/
+  output lỗi; giữ journal/nhãn/trạng thái cũ và toàn bộ snapshot trong
+  `data/annotations/drive-all-auto-20261219/`, không dùng nó làm tiến độ hiện hành.
+- **Đợt hiện hành:** container `kol-annotation-drive-fast-20261219`, output
+  `data/annotations/drive-all-fast-auto-20261219/`; nhận nguyên 7 raw snapshot ở
+  `drive-all-auto-20261219/imports/*/source-content.jsonl`. Ưu tiên Claude đọc trực
+  tiếp caption + ảnh/thumbnail, fallback Qwen/Llama khi quota/cấu hình/kết nối lỗi;
+  không retry API. API cap **1.785 attempts toàn đợt**, tối đa một lần/bài, theo yêu
+  cầu xử lý toàn bộ thay mức thử mặc định 10. Output sai/bị cắt chỉ fallback cho
+  bài đó, không tắt API cho các bài kế tiếp; quota/auth/kết nối tắt bền vững. Parser
+  nhận wrapper JSON markdown nhưng vẫn validate toàn bộ nội dung/nguồn/cây.
+- Chọn `--no-ocr --no-stt` cho đợt hiện hành để tránh chi phí thời gian OCR local
+  lặp, vì Claude/Qwen đã đọc ảnh trực tiếp; STT key hiện chưa cấu hình. Prepare-only
+  bỏ tải video khi STT tắt, giữ nguyên URI/trạng thái/provenance; vẫn tải thumbnail
+  và kiểm checksum. Không suy đã đọc lời nói/video đầy đủ. Không tăng concurrency
+  Ollama hoặc tạo nhánh taxonomy. Mỗi kết quả ghi đúng modality/model/fallback.
+- Tiến độ quan sát **10:36:56 UTC+7: 20/1.785 kết quả, 19 classified, 1 needs_review,
+  0 lỗi xử lý**, review_status=not_requested; container đang running. Đây là
+  snapshot tiến độ, **không phải toàn bộ đã gán xong** hoặc nghiệm thu nhãn. Tiến độ
+  mới đọc manifest.json; labels.jsonl/proposals.jsonl cập nhật sau từng bài. Journal
+  SQLite bảo vệ checkpoint và reservation API; closing chat không dừng container,
+  nhưng máy/Docker phải tiếp tục hoạt động.
+- Đã chạy host watcher ẩn `scripts/watch-annotation-run.ps1`, chờ container chính
+  kết thúc rồi tự resume tối đa 2 lượt khi còn lỗi, giữ nguyên fingerprint/cap và
+  không gọi lại HTTP đã reserve. Không xóa lock nếu còn tồn tại. Status ở
+  `.local/annotation-recovery-20261219.json`; log cùng prefix .out.log/.err.log.
+  Đây không phải service Windows startup. Full suite sau thay đổi **267 passed,
+  54 skipped**; Ruff Python sửa/thêm, PowerShell parse (launcher/watcher), Compose
+  tools và diff check đạt. Các test mock không đo chất lượng nhãn.
+- **11:00 UTC+7, bảo vệ dung lượng theo câu hỏi người dùng:** đợt hiện hành chỉ
+  tải metadata và ảnh/thumbnail, không tải video do STT tắt. Quan sát lúc đầu kiểm
+  tra: data/raw/drive khoảng 95,4 MB (gồm cache có sẵn), output khoảng 2,3 MB,
+  D: còn 6,85 GB. Watcher mới kiểm tra ổ chứa repo mỗi 15 giây, tự pause container
+  gán nhãn dưới 2 GiB và chỉ unpause lại khi đạt 2,5 GiB nếu chính nó đã pause.
+  Các recovery containers cũng được bảo vệ; không xóa dữ liệu. Đây không phải
+  filesystem hard quota cho tiến trình khác. Đã restart riêng watcher, không ngắt
+  job gán nhãn. Hai tình huống mock low-space/hysteresis và user-paused đạt tại
+  `.local/check-annotation-disk-guard.ps1`, không thao tác Docker trong test.
+  Runtime status xác nhận guard processing/free_bytes và job running; tại 11:00:49
+  có 170 kết quả, 165 classified, 4 needs_review, 1 insufficient_information, 0 lỗi.
+- Cần tiếp tục: theo dõi quota/progress và lỗi local, xử lý retry có giới hạn khi cần;
+  34 metadata quarantine vẫn riêng, không bịa creator/timestamp. Khi resume phải dùng
+  đúng raw-input paths, provider/policy/cap và output hiện hành; không dùng launcher
+  all-drive-runs mặc định để resume run đã tạo bằng raw-input, vì fingerprint khác.
+  Kiểm chứng code mới nhất và hướng dẫn: [docs 31](31-dataset-annotation.md).
+
+### Thiết lập gán nhãn dataset Drive — 19/12/2026
+
+- Theo yêu cầu người dùng, thêm `kol.dataset_annotation`, `kol.annotation_provider`,
+  launcher `scripts/annotate-drive.ps1` và service một lần `dataset-annotator` thuộc
+  profile tools. Dùng `Pipeline.run(..., prepare_only=True)` để tái sử dụng tải/checksum,
+  audio/STT/OCR trước gán nhãn; API Claude ưu tiên, Qwen/Llama qua AI service V2 dự phòng.
+  Hướng dẫn chi tiết: [docs 31](31-dataset-annotation.md).
+- Default launcher chọn `tiktok-3-12-5-18`, 10 bài mới/invocation, cap Claude 10 attempts
+  toàn output kể cả resume. HTTP 402/429 chuyển local bền vững; 429 chưa chứng minh
+  hết tiền. Không retry API tự động. Lỗi auth/mạng/output sai dừng lô, giữ lỗi an toàn.
+  Reservation SQLite commit trước HTTP; sau gián đoạn không gọi lại API đã thử mà
+  chưa lưu proposal. Checkpoint preparation và proposal giữ để chạy tiếp/chống trùng.
+- Cây dataset cố định `draft-0.2`, kiểm checksum với service. Thêm capability cách ly
+  và query `observe_taxonomy=false` ở `/v2/analyze-content`; mặc định endpoint cũ
+  giữ hành vi observe hiện có. Dataset không gửi evidence vào registry tự mở rộng,
+  không ghi job/nhãn vào Kafka/PostgreSQL/profile. Container giữ shared media lock
+  trong batch. Bình luận tiếp tục tạm ngưng; không sửa credential hoặc tool ngoài.
+- Nhãn có `label_origin=llm_proposal`, `review_status=pending`, model thực dùng,
+  evidence, request sau chuẩn bị, nguồn thiếu và fallback. Chưa có màn hình duyệt,
+  split train/dev/test hoặc ground truth. Không coi Claude/local có chất lượng ngang
+  nhau; taxonomy vẫn chưa được duyệt. STT vẫn cần key/provider riêng, không suy có
+  transcript từ việc job hoặc proposal hoàn tất.
+- Kiểm chứng: full **262 pytest passed, 54 skipped**; nhóm annotation/V2/Ollama/trained
+  **90 passed** trước chỉnh dedupe revision và shared lock; full suite sau các chỉnh
+  đó đạt như trên. Ruff các Python sửa/thêm đạt, PowerShell parse và Compose tools
+  config đạt; diff check đạt. Test model/API là mock, không nghiệm thu chất lượng.
+- Dry-run offline trên cache của **7 run**: **1.785 bài hợp lệ sau loại trùng,
+  35 bản ghi quarantine**, next batch 10, API attempts=0; chỉ xác nhận có cấu hình
+  Claude bằng boolean, không kiểm key/quota thật. Plan/quarantine local tại
+  `data/annotations/setup-20261219/`; không gọi Drive/OCR/STT/model, tải media hoặc
+  tạo proposal trong lượt này. Raw/source timestamp/checksum không bị sửa.
+- **Chưa triển khai/chạy gán nhãn thật**: Docker engine pipe không tồn tại khi kiểm
+  tra, config CLI có cảnh báo không đọc được file Docker user trong sandbox. Cần
+  Docker hoạt động, build/recreate `ai-v2` với capability mới, kiểm tra Drive/STT,
+  rồi chạy launcher `-Execute` cho lô nhỏ trước khi mở rộng. CLI từ chối service cũ
+  chưa có capability cách ly. Không tự khởi động lại stack hoặc tiêu quota trong
+  lượt thiết lập này. Snapshot Drive live và khả năng đọc media chưa được kiểm lại.
+
 ### Chọn model hiện tại hoặc model train — 19/12/2026
 
 - Người dùng yêu cầu giữ kiến trúc/model hiện tại làm mặc định, thêm lựa chọn model train để thử và quay lại linh hoạt. Người dùng xác nhận **chưa có checkpoint đã train**. Chưa huấn luyện hoặc tải model mới, chưa có predictor thật.
