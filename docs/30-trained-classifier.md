@@ -1,6 +1,6 @@
 # Chọn model hiện tại hoặc model đã train
 
-Cập nhật 19/12/2026 theo yêu cầu giữ kiến trúc hiện tại và bổ sung lựa chọn thử model train. Đây là cơ chế kết nối và chuyển đổi model; hiện chưa có checkpoint đã train hoặc dịch vụ suy luận thật cho checkpoint đó.
+Cập nhật 19/12/2026 theo yêu cầu giữ kiến trúc hiện tại và bổ sung lựa chọn thử model train. Đã train baseline PhoBERT frozen + head cho 16 nhóm lớn; chưa có dịch vụ suy luận HTTP thật cho checkpoint đó.
 
 ## Hành vi
 
@@ -93,6 +93,11 @@ Response:
 - Timeout/HTTP lỗi không retry vòng vô hạn. Fallback chỉ thử luồng Ollama hiện có một lần; lỗi của luồng đó vẫn được báo.
 
 ## Vị trí code và kiểm chứng
+
+Thiết lập training CPU/PhoBERT và train tiếp nằm ở [docs 32](32-phobert-training.md).
+Ngày 19/12 đã train checkpoint thật với model local do người dùng tải, kiểm checksum
+và nạp lại thành công. Test micro-F1 khoảng 0.450 theo nhãn AI; chưa predictor thật
+và chưa đổi backend mặc định.
 
 - Adapter và hợp đồng: `kol/trained_classifier.py`.
 - Định tuyến AI: `kol/ollama_service.py`.

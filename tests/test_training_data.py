@@ -1,0 +1,113 @@
+import json
+
+import pytest
+
+from kol.multimodal import digest
+from kol.phobert_train import chunks, validate_base_dir
+from kol.taxonomy import load_taxonomy
+from kol.training_data import normalize_text, split_rows, training_rows
+
+
+def row(i, text=None, labels=None):
+    text = text or f"content {i}"
+    return {
+        "content_key": str(i),
+        "text": text,
+        "labels": labels or ["beauty"],
+        "text_digest": digest(text.casefold()),
+        "published_at": f"2026-12-{i + 1:02d}",
+    }
+
+
+def test_time_split_groups_duplicates_and_keeps_existing_evaluation():
+    rows = [row(i) for i in range(10)]
+    first, _ = split_rows(rows)
+    mapping = {k: r["split"] for r in first for k in r["group_members"]}
+    assert [r["split"] for r in first] == ["train"] * 8 + ["dev", "test"]
+    extra = row(10, rows[9]["text"])
+    second, excluded = split_rows(rows + [extra, row(11)], mapping)
+    assert excluded["duplicate_copies"] == 1
+    assert next(r for r in second if "10" in r["group_members"])["content_key"] == "9"
+    assert next(r for r in second if r["content_key"] == "11")["split"] == "train"
+    assert {r["content_key"]: r["split"] for r in second if r["split"] != "train"} == {
+        "8": "dev",
+        "9": "test",
+    }
+
+
+def test_conflicting_duplicate_labels_are_excluded_and_split_bridges_rejected():
+    rows = [row(0, "same", ["beauty"]), row(1, "same", ["food"])]
+    result, excluded = split_rows(rows)
+    assert not result and excluded["duplicate_label_conflict"] == 2
+    with pytest.raises(ValueError, match="locked splits"):
+        split_rows(rows, {"0": "train", "1": "test"})
+
+
+def test_normalization_removes_urls_mentions_without_erasing_topics():
+    assert normalize_text("Review @someone https://example.com #skincare") == "Review #skincare"
+
+
+def test_long_input_chunks_preserve_every_token():
+    ids = list(range(1000))
+    parts = chunks(ids)
+    assert all(len(p) <= 254 for p in parts)
+    assert [x for p in parts for x in p] == ids
+
+
+def test_local_model_rejects_incomplete_or_different_revision(tmp_path, monkeypatch):
+    import hashlib
+
+    from kol import phobert_train
+
+    monkeypatch.setattr(
+        phobert_train,
+        "BASE_FILES",
+        {"weights.bin": (3, "sha256", hashlib.sha256(b"abc").hexdigest())},
+    )
+    with pytest.raises(ValueError, match="incomplete"):
+        validate_base_dir(tmp_path)
+    (tmp_path / "weights.bin").write_bytes(b"def")
+    with pytest.raises(ValueError, match="checksum"):
+        validate_base_dir(tmp_path)
+    (tmp_path / "weights.bin").write_bytes(b"abc")
+    validate_base_dir(tmp_path)
+
+
+def test_dataset_excludes_image_only_and_retains_ai_provenance(tmp_path):
+    request = {
+        "content": {
+            "source": "synthetic",
+            "source_id": "1",
+            "creator_id": "creator",
+            "source_revision": "r1",
+            "data_origin": "synthetic",
+            "content_type": "post",
+            "published_at": "2026-12-19T00:00:00Z",
+            "title": "Review kem",
+            "description": "Review kem duong da",
+        }
+    }
+    proposal = {
+        "request": request,
+        "source_revision": "r1",
+        "label_origin": "llm_proposal",
+        "result": {
+            "analysis": {
+                "content_key": "test",
+                "taxonomy_id": "kol-content-topics",
+                "taxonomy_version": "draft-0.2",
+                "status": "classified",
+                "used_modalities": ["text"],
+                "topic_paths": [["beauty", "beauty.skincare"]],
+                "model_version": "mock",
+            }
+        },
+    }
+    image_only = json.loads(json.dumps(proposal))
+    image_only["result"]["analysis"]["used_modalities"] = ["image"]
+    path = tmp_path / "labels.jsonl"
+    path.write_text(json.dumps(proposal) + "\n" + json.dumps(image_only))
+    rows, excluded = training_rows(path, load_taxonomy())
+    assert len(rows) == 1 and excluded["image_only_label"] == 1
+    assert rows[0]["text"] == "Review kem duong da"
+    assert rows[0]["labels"] == ["beauty"] and rows[0]["label_origin"] == "llm_proposal"

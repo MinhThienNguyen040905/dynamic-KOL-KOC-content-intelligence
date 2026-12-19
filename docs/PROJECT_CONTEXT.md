@@ -2,6 +2,66 @@
 
 **Cập nhật: 19/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
 
+### Thiết lập train PhoBERT và tiếp tục khi có dữ liệu mới — 19/12/2026
+
+- **Hoàn tất 20:36, cập nhật hiện hành:** người dùng tải đủ 4 file chính chủ vào
+  `C:/Users/nguye/AppData/Local/kol-phobert/base-model/`, đã kiểm size/hash đúng
+  revision. Đã train thật **frozen PhoBERT + linear multilabel head, 16 nhóm lớn**,
+  150 epoch; không fine-tune encoder/nhánh con. Checkpoint thành công:
+  `C:/Users/nguye/AppData/Local/kol-phobert/checkpoints/phobert-broad-v1-local-20261219-r2/`.
+  status finished; nạp lại safetensors + normalization và tái tính test metrics khớp.
+  Head SHA256 `20362176890563fed50ac3dc0aff2f7c3913d18c73087001baf2e543d44a1ddc`.
+- Kết quả: dev micro-F1 **0.58687**, test micro-F1 **0.45018**, macro-F1 đủ 16 nhãn
+  **0.31899**, exact match **0.37589**, abstain **0.31915**; threshold 0.775 chọn
+  trên dev. Đây là đồng thuận với nhãn AI, test chỉ 141 bài và thiếu health/pets,
+  chất lượng còn hạn chế, **chưa thay model chính/chưa predictor HTTP**.
+  Bản metrics và pointer checkpoint tại dataset `training-metrics.json` và
+  `checkpoint-reference.json`. Các mốc blocked/encoding bên dưới là lịch sử.
+- **Cập nhật sau khi người dùng tải model:** đủ 4 file local, size/checksum khớp
+  revision chính chủ. Đã nạp PhoBERT thật bằng local_files_only. Lượt đầu phát hiện
+  tokenizer trả tensor 1D; đã thêm batch dimension trước encoder. Lượt hiện hành
+  chạy `scripts/train-phobert.ps1 -BaseDirectory .../base-model -Output
+  .../checkpoints/phobert-broad-v1-local-20261219-r2`, đang encoding 1420 mẫu;
+  không diễn giải checkpoint đã xong trước status finished. Cache feature giữ ở C.
+  Kiểm chứng mới: 316 pytest passed, 54 skipped; Ruff/format module liên quan đạt.
+- **Cập nhật:** người dùng chạy `hf.exe auth login` bị Windows Application Control
+  chặn launcher. Không đổi chính sách hoặc thử chạy launcher bị chặn qua cách khác.
+  Đã thêm luồng model local `--base-dir` / launcher `-BaseDirectory`, kiểm size/hash
+  4 file chính chủ đúng revision, local_files_only. Tạo thư mục
+  `C:/Users/nguye/AppData/Local/kol-phobert/base-model/` rỗng chờ người dùng tải
+  config.json, vocab.txt, bpe.codes, pytorch_model.bin bằng trình duyệt đã được cấp
+  quyền HF. Không yêu cầu token chat. 6 tests training data đạt, Ruff/PS parse đạt.
+- Người dùng yêu cầu giúp train và hỏi train tiếp sau khi cào mới. Đã tạo code
+  `kol/training_data.py`, `kol/phobert_train.py`, launcher `scripts/train-phobert.ps1`,
+  requirements riêng, hướng dẫn [docs 32](32-phobert-training.md). Không bật trained
+  trong ứng dụng, không đổi mặc định Ollama hoặc bật bình luận.
+- Máy Intel Iris Xe, 16GB RAM, chưa thấy NVIDIA. Chọn baseline CPU: encoder PhoBERT
+  frozen + linear multilabel head, **16 nhóm lớn**, chưa học nhánh con/chưa fine-tune
+  toàn encoder. Phần training tùy chọn không thêm dependency vào runtime mặc định.
+- Dataset `data/training/phobert-broad-v1-20261219/`: 1420 mẫu (1137/142/141
+  train/dev/test), từ 1647 classified, bỏ 218 nhãn chỉ dùng ảnh, 7 bản sao và 2
+  caption xung đột. Chia thời gian trên nhóm caption trùng/gần trùng; không phải
+  creator holdout. Nhãn AI weak supervision, chưa human ground truth; mixed images
+  vẫn có khả năng thông tin không suy được chỉ từ chữ. Health chỉ 4 train; test
+  thiếu health/nature_pets. Không coi metrics sau này là độ chính xác thật.
+- Venv/encoder cache/checkpoint tại `C:/Users/nguye/AppData/Local/kol-phobert/`,
+  giữ ổ D. Đã cài PyTorch CPU 2.10.0, Transformers 4.57.6 và dependencies riêng.
+  PyVi bị Windows Application Control chặn DLL; không thay chính sách. Chuyển
+  VnCoreNLP Java wseg chính chủ có checksum, đã tách từ 1420 mẫu thật.
+- **Chưa train được checkpoint:** HF `vinai/phobert-base` và base-v2 hiện gated=auto;
+  tải config model chính chủ HTTP 401. Đã hỏi người dùng hoàn tất yêu cầu truy cập
+  model và chạy `& "$env:LOCALAPPDATA\kol-phobert\venv\Scripts\hf.exe" auth login`,
+  không gửi token qua chat. Chờ báo đã đăng nhập để chạy `scripts/train-phobert.ps1`.
+  Hai output trước trong checkpoints `phobert-broad-v1-20261219{,-r2}` chỉ status
+  blocked, không weights; không diễn giải là train xong. Không dùng mirror vượt gate.
+- Train tiếp dùng dataset version mới `--previous` + checkpoint `-ContinueFrom`,
+  replay dữ liệu cũ, khóa evaluation, check tree/label/policy tương thích, không ghi
+  đè checkpoint cũ. Tự đánh giá chỉ theo nhãn AI; không tự triển khai model.
+- Kiểm chứng **315 pytest passed, 54 skipped**, Ruff lint/format liên quan,
+  PowerShell launcher parse và diff check đạt. Smoke trong venv training thật với
+  encoder/features giả đã train/lưu safetensors rồi nạp train tiếp thành công;
+  artifact `synthetic-training-smoke-wdf80zk4` chỉ synthetic, không phải PhoBERT.
+
 ### Phân tích lại 106 bài needs_review theo yêu cầu — 19/12/2026
 
 - **Hoàn tất 19:26:** 106/106 lượt đánh giá, 0 lỗi, nâng **44** bài thành
