@@ -1,5 +1,9 @@
 # Thử kết nối Colab bằng REST API
 
+Đã thêm controller training riêng từ bundle đến checkpoint local:
+[training tự động](35-automated-training.md). Trạng thái thực của lượt đầu nằm
+trong context/run.json, không suy hoàn tất từ smoke test bên dưới.
+
 Thiết lập 20/12/2026. Phục vụ **phát triển model độc lập** với runtime ứng dụng
 và Airflow. Có OAuth, probe REST và thử chạy code nhỏ trên CPU qua Hosted MCP.
 Chưa cấp phát GPU, thực thi notebook training hoặc tự động hóa toàn vòng train.

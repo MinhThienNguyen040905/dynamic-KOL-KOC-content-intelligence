@@ -7,6 +7,12 @@
 **Bình luận tạm ngưng từ 17/12 theo yêu cầu người dùng.** Hệ thống mặc định tập trung phân tích bài/video.
 Thiết lập dataset, train PhoBERT thử nghiệm và train tiếp: [hướng dẫn training](docs/32-phobert-training.md).
 Notebook GPU Colab và cách chạy/resume: [training trên Colab](docs/33-colab-training.md).
+Điều phối training tự động qua API, chạy nền riêng với hệ thống:
+[hướng dẫn](docs/35-automated-training.md).
+Tự chọn creator, cào, gán nhãn và train theo vòng có giới hạn:
+[quy trình phát triển model tự động](docs/36-autonomous-learning.md).
+Thí nghiệm cải thiện sau vòng train không tăng điểm:
+[giữ encoder và refit head](docs/37-phobert-head-refit.md).
 Đã train PhoBERT cho 16 nhóm lớn và fine-tune tiếp hai block cuối; chưa tích hợp predictor vào hệ thống.
 Code, dữ liệu, lịch sử và credential bình luận được giữ để nâng cấp sau. Hai service bình luận thuộc
 profile Compose `comments`; giao diện chỉ hiện bình luận khi `COMMENTS_ENABLED=1`.

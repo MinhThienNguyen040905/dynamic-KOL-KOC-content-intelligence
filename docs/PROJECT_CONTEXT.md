@@ -2,6 +2,127 @@
 
 **Cập nhật: 20/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
 
+### Tự chọn creator → cào → gán nhãn → dataset → train theo vòng — 20/12/2026
+
+- **Đang chạy tiếp theo yêu cầu mới nhất:** đã sửa policy dừng sớm và khởi chạy
+  `scripts/autotrain.ps1 -Action run -Detached -ResumeNoGain`, campaign cũ
+  `kol-autolearn-20261220`. Đã sửa thêm lỗi Windows đọc JSON tiếng Việt không chỉ
+  rõ UTF-8, test hồi quy với locale cp1252 đạt. PID24532 đã kết thúc ở lỗi đó;
+  process chạy lại PID12884 (luôn kiểm process thật, không kill theo PID lịch sử),
+  state=running/stage=crawling/round2. Đã chọn6 creator, không trùng vòng1,
+  có raw content.jsonl mới trên C; không gọi lại discovery đã lưu.
+  Giữ vòng1/ledger/split/budget200 API, tối đa60 metadata mới ở vòng2, GPU tối đa
+  3 giờ khi đủ nhãn. Không tải video hoặc đổi model phục vụ. Policy mới cho phép
+  2 vòng liên tiếp không tăng dev; resume cũ có policy_history audit, không tăng
+  số vòng hoặc reset ngân sách12 giờ. Launcher đã tránh nhầm PID tái sử dụng.
+  362 full-suite tests passed/55 skipped,17 targeted passed; Ruff/format và
+  PS parse đạt. Chưa có kết quả training vòng2;
+  các đoạn finished bên dưới mô tả trạng thái trước lần tiếp tục này.
+
+- **Đã thử cải thiện sau no-gain:** người dùng yêu cầu tiếp tục. Thêm
+  `kol.phobert_refit`, giữ encoder V2, so sánh6 head regularized bằng dev,
+  ngưỡng từng nhãn học train-OOF; test chỉ đánh giá sau lựa chọn. Dataset mở rộng
+  1190/142/141 giữ nguyên. Lượt riêng `phobert-refit-v1-20261220` đã finished,
+  giữ baseline V2; artifact local dưới `%LOCALAPPDATA%/kol-phobert/automated-runs/`,
+  cleanup_confirmed=true. Không còn GPU của lượt này.
+  Thử thêm `kol.phobert_blend` trên CPU,24 tổ hợp head/blend, một ngưỡng scalar
+  chọn bằng dev. Ứng viên `logistic-C0.001-fraction0.5`: dev micro0.608108,
+  macro0.378449; test micro0.498403/macro0.352658, thấp hơn V2 test0.513889.
+  Artifact riêng `%LOCALAPPDATA%/kol-phobert/improvements/blend-v1-20261220/`.
+  **Chưa có bằng chứng model tốt hơn trên test; chưa thay V2 hoặc triển khai.**
+  Không gọi thêm teacher/crawl trong hai thí nghiệm này. Main suite356 pass/55 skip,
+  numeric/E2E riêng5 pass. Xem [docs37](37-phobert-head-refit.md); chưa ghép vào campaign.
+
+- **Đã hoàn tất campaign** `kol-autolearn-20261220`, `state=finished`,
+  `stop_reason=no_dev_improvement`. Vòng1: thu58 bài từ6 creator, 57 proposal
+  (56 classified/1 needs_review), 1 lỗi `beeknoee_incomplete_output`; thêm53 mẫu
+  sau lọc/dedup, dataset **1190/142/141**. Train3 epoch, không epoch nào vượt
+  epoch0; best dev micro-F1 **0.604982**, test **0.513889**, không cải thiện V2.
+  Không chạy vòng2 theo chính sách dừng, không triển khai model mới. Checkpoint,
+  metrics/history đã nhận về `round-01/training/artifacts/best-epoch-00`,
+  controller state=finished/cleanup_confirmed=true. Runtime GPU đã giải phóng.
+  Process campaign đã kết thúc; PID21916 sau đó bị Windows tái sử dụng cho
+  RuntimeBroker, **không kill hoặc coi process đó là campaign**. Các mốc running
+  bên dưới là lịch sử thiết lập; đọc campaign.json cho kết quả cuối.
+
+- Người dùng đã xác nhận muốn tự động hóa **toàn bộ** vòng phát triển model, gồm
+  tự chọn creator và cào mới, độc lập Airflow. Thêm `kol.autotrain`, entry/launcher
+  `scripts/autotrain.py`/`scripts/autotrain.ps1`, adapter process ngoài
+  `scripts/autotrain-source.py`, query pool `config/autotrain-topics.json` và
+  [docs 36](36-autonomous-learning.md). Không đổi model phục vụ hoặc bật comments.
+- **Lịch sử khởi chạy campaign**, `kol-autolearn-20261220`, PID lúc đó **21916**
+  (29076/18496 cũng là lịch sử; campaign hiện đã kết thúc). Root
+  `C:/Users/nguye/AppData/Local/kol-phobert/autolearn/kol-autolearn-20261220/`.
+  Tự phân tích support train, tìm nguồn bằng public YouTube search, chọn 6 creator
+  có channel/video evidence, thu **58 bài mới** từ 6 nguồn. Stage lúc đó `labeling`;
+  journal đã có proposal thật của DeepSeek, text-only, có classified/needs_review.
+  Đọc `scripts/autotrain.ps1 -Action status` để xem số mới, không suy toàn vòng xong.
+- Giới hạn mặc định: 2 vòng × tối đa 6 creator × 10 bài (tối đa120 thực tế, trần200),
+  200 Bee reservations toàn campaign, một lần HTTP/content/revision/input;
+  Colab8 epoch/3 giờ/vòng, dừng khi dev không tăng, giữ ứng viên riêng chưa deploy.
+  Crawl tuần tự metadata-only, không tải video/STT/OCR hoặc dùng profile name để
+  gán nhãn. Pool chưa xác minh độc lập từng kênh là KOL/KOC/chất lượng cao.
+- Catalog Bee đã kiểm authenticated: model chính xác, discount.percent=100,
+  50RPM/2000RPD. Code kiểm ưu đãi trước từng call, usage sau call; hết ưu đãi/quota/
+  phát hiện phí thì dừng, không chuyển trả phí. Không auto-topup hoặc gửi key lên
+  Colab. Campaign dùng env Beeknoee local hiện có theo ủy quyền.
+- Đã phát hiện/sửa lỗi view video: xóa media bằng model_copy làm request persisted
+  không hợp lệ. Nay giữ video reference nguồn, bỏ ảnh/extractions, revalidate trước
+  HTTP. **19 proposal campaign** đã sửa contract offline chỉ sau khi chứng minh
+  payload thực gửi teacher giống hệt; lưu bản trước ở teacher.sqlite3.contract_repairs,
+  không đổi nhãn/quote, không HTTP lặp. Alias legacy reservation giữ để resume không
+  gọi lại bài cũ. Raw và original_request nguyên vẹn; input_version repair có audit.
+- Preflight trên nhãn mới thật: 18 classified proposals trước dedup nhóm, dataset
+  mới thử có **1153/142/141 train/dev/test**; giữ nguyên toàn bộ mẫu/split/nhãn cũ,
+  `validate_continuation` với checkpoint V2 đạt. Preflight riêng, không là model mới.
+- Builder hỗ trợ dataset/archive riêng, không ghi đè ZIP/notebook cũ; trainer ghi
+  đúng training/evaluation keys của dataset mở rộng. Source tool ngoài chỉ đọc/
+  gọi CLI bằng venv của nó, không sửa source/config/credential tool.
+- **355 pytest passed,54 skipped**, Ruff/format liên quan đạt. Có test E2E giả lập
+  đầy đủ chọn/cào/teacher/build/train/dev-selection và test sửa contract video không
+  gọi API. Metrics campaign và thí nghiệm cải thiện đã có ở đầu mục.
+  Không coi AI labels là GT.
+
+### Controller training tự động trên Colab — 20/12/2026
+
+- Theo yêu cầu người dùng, thêm `kol.colab_training`, worker credential-free
+  `kol.colab_remote_job`, entry `scripts/colab-training.py`, launcher
+  `scripts/train-colab.ps1`; hướng dẫn [docs 35](35-automated-training.md).
+  Tách hoàn toàn khỏi Airflow/runtime sản phẩm; không tự triển khai model mới.
+- **Lượt baseline GPU đã hoàn tất**, RunName `phobert-auto-v1-20261220`, root
+  `C:/Users/nguye/AppData/Local/kol-phobert/automated-runs/phobert-auto-v1-20261220/`.
+  PID 27088/9988/21284 là lịch sử đã dừng; `run.json` state=finished,
+  cleanup_confirmed=true. Runtime riêng `runtimes/kol-train-4795f61aed784939`
+  đã giải phóng; hardware trước đó xác nhận
+  **Tesla T4, torch 2.14.1+cu130**. Bundle 396.174.925 byte đã gửi đủ, kiểm SHA đúng.
+  Chạy 3 epoch rồi early stop, best epoch0: dev micro-F1 **0.604982**, test
+  **0.513889**, bằng V2 đầu vào; full encoder lượt này **không cải thiện** theo dev.
+  Checkpoint best-epoch-00/artifacts đã tải/kiểm hash, không đổi model mặc định.
+- Lượt đầu dùng bundle 19/12 (1.420 mẫu, split/16 nhãn/cây cố định), warm-start V2;
+  full encoder, tối đa 8 epoch/6 giờ, early stop3 theo dev như trainer có sẵn.
+  Có giới hạn hai runtime/lượt, thay thế tối đa một lần khi runtime mất; epoch
+  đang dở chạy lại từ snapshot hoàn chỉnh đã nhận về máy.
+- File upload chia phần độc lập có SHA, retry mạng và resume phần đã đúng.
+  Đã xử lý thực tế proxy `.r.colab.dev` và SSLError giữa upload (~63MB); tải tiếp
+  trên cùng runtime, không tắt kiểm tra TLS hoặc tạo runtime vòng lặp.
+  Download hỗ trợ Range, SHA/size và commit pointer sau snapshot/weights. Kho local
+  content-addressed giữ inventory trước, hard link tránh nhân đôi file lớn.
+- Test truyền artifact thật `colab-transfer-20261220` đã finished/cleanup_confirmed
+  (CPU synthetic, không phải PhoBERT). Bundle thật đã kiểm từng file và allowlist.
+  Full suite gần nhất **345 passed,54 skipped**; targeted automation/control/smoke/
+  checkpoint **28 passed**, Ruff/format liên quan, PS parse và diff check đạt.
+  Test PostgreSQL vẫn skip; không khởi động/thay đổi stack để chạy training.
+- Token chỉ nằm local DPAPI; không gửi credential Drive/Colab/Beeknoee lên GPU,
+  không mount Drive, bật billing, gọi Bee mới hoặc sửa notebook/checkpoint cũ.
+  Controller chạy độc lập chat, cần máy bật/mạng để sync và cleanup; worker có
+  timeout nhưng nếu host mất hẳn thì không bảo đảm VM tự giải phóng. Khi lỗi
+  quá retry ghi needs_attention và giữ runtime/artifact, xem docs 35 trước resume.
+- Lệnh status/stop/run ở docs 35. Chỉ xóa runtime do lượt này sở hữu sau tải đủ
+  artifact hoặc stop/timeout có xác nhận; không đụng notebook/runtime khác.
+  Chưa tự cào/gán nhãn mới, lên lịch train định kỳ hoặc tự sửa code. Đó là bước
+  tiếp theo sau xác định nguồn/budget và dataset mới; không mặc định được phép
+  chạy crawl/API hàng loạt từ yêu cầu thiết lập training này.
+
 ### Thử kết nối Colab qua REST API — 20/12/2026
 
 - **Thử chạy code thật đã đạt:** `kol.colab_smoke` tạo CPU/standard runtime riêng

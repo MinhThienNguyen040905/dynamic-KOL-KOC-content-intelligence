@@ -115,22 +115,22 @@ print('Checkpoint được lưu tại:', json.loads((PERSIST / 'status.json').re
     }
 
 
-def build(project, training_root):
-    dataset = project / "data/training/phobert-broad-v1-20261219"
+def build(
+    project, training_root, *, dataset=None, archive=None, write_notebook=True, experiment=None
+):
+    from kol.phobert_train import segment_texts
+
+    dataset = dataset or project / "data/training/phobert-broad-v1-20261219"
     checkpoint = training_root / "checkpoints/phobert-broad-v2-tail2-20261219"
     export = training_root / "colab"
     export.mkdir(exist_ok=True)
-    archive = export / "kol-phobert-colab-20261219.zip"
+    archive = archive or export / "kol-phobert-colab-20261219.zip"
+    archive.parent.mkdir(parents=True, exist_ok=True)
     rows = [
         json.loads(x) for x in (dataset / "dataset.jsonl").read_text(encoding="utf8").splitlines()
     ]
-    corpus_key = hashlib.sha256(json.dumps([r["text"] for r in rows]).encode()).hexdigest()
-    segmented = (
-        (training_root / "cache" / (corpus_key + ".seg.txt"))
-        .read_text(encoding="utf8")
-        .splitlines()
-    )
-    assert len(segmented) == len(rows) == 1420
+    segmented = segment_texts([r["text"] for r in rows], training_root / "cache")
+    assert len(segmented) == len(rows)
     enriched = [{**r, "segmented_text": s} for r, s in zip(rows, segmented)]
     config = json.loads((checkpoint / "config.json").read_text(encoding="utf8"))
     for key in (
@@ -165,6 +165,13 @@ def build(project, training_root):
             for n in ("__init__.py", "phobert_train.py", "phobert_finetune.py", "phobert_colab.py")
         }
     )
+    if experiment:
+        if experiment != {"method": "frozen-v2-regularized-oof-head-v1"}:
+            raise ValueError("Unsupported bounded training experiment")
+        payload["experiment.json"] = json.dumps(experiment).encode()
+        paths["source/kol/phobert_refit.py"] = (
+            project / "projects/kol_content_intelligence/src/kol/phobert_refit.py"
+        )
     hashes = {n: sha256(p) for n, p in paths.items()}
     hashes.update({n: hashlib.sha256(b).hexdigest() for n, b in payload.items()})
     bundle_digest = hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()
@@ -177,19 +184,20 @@ def build(project, training_root):
         for name, content in payload.items():
             z.writestr(name, content)
     notebook_path = project / "notebooks/phobert_colab.ipynb"
-    notebook_path.parent.mkdir(exist_ok=True)
-    notebook_path.write_text(
-        json.dumps(notebook(sha256(archive)), ensure_ascii=False, indent=2), encoding="utf8"
-    )
+    if write_notebook:
+        notebook_path.parent.mkdir(exist_ok=True)
+        notebook_path.write_text(
+            json.dumps(notebook(sha256(archive)), ensure_ascii=False, indent=2), encoding="utf8"
+        )
     report = {
         "archive": str(archive),
         "size_bytes": archive.stat().st_size,
         "sha256": sha256(archive),
         "bundle_digest": bundle_digest,
-        "notebook": str(notebook_path),
+        "notebook": str(notebook_path) if write_notebook else None,
         "rows": len(rows),
     }
-    (export / "export.json").write_text(json.dumps(report, indent=2), encoding="utf8")
+    (archive.parent / "export.json").write_text(json.dumps(report, indent=2), encoding="utf8")
     return report
 
 

@@ -347,6 +347,11 @@ def train(root, output, persist, *, epochs=8, batch_size=2):
         "threshold": threshold,
         "base_directory": "base-model",
         "dataset_digest": manifest["dataset_digest"],
+        "training_keys": sorted(rows[i]["content_key"] for i in indices["train"]),
+        "evaluation_keys": {
+            split: sorted(rows[i]["content_key"] for i in indices[split])
+            for split in ("dev", "test")
+        },
         "best_epoch": best_epoch,
         "epochs_completed": len(history) - 1,
         "encoder_sha256": sha256(best_dir / "encoder.safetensors"),
