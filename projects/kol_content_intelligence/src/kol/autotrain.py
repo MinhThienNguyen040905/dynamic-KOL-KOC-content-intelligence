@@ -17,7 +17,9 @@ from urllib.parse import urlparse
 
 import httpx
 
+from kol.annotation_budget import http_reservations
 from kol.beeknoee_annotation import BeeknoeeAnnotator, BeeknoeeSettings
+from kol.beeknoee_batch import BeeknoeeBatchAnnotator
 from kol.colab_training import digest as file_digest
 from kol.colab_training import run_lock, write
 from kol.dataset_annotation import read_inputs
@@ -64,6 +66,40 @@ def rank_topics(dataset, topics, target=100):
         }
         for topic, query in sorted(topics.items(), key=lambda pair: (support[pair[0]], pair[0]))
     ]
+
+
+def target_child_queries(ranking, registry, variant=0):
+    """Use train support only to focus discovery; query hints never become labels."""
+    if not registry.exists():
+        return ranking
+    pointer = json.loads(registry.read_text(encoding="utf-8"))
+    metrics = json.loads(Path(pointer["metrics"]).read_text(encoding="utf-8"))
+    tree = load_taxonomy("draft-0.2")
+    if metrics.get("taxonomy_checksum") != digest(tree.document):
+        raise ValueError("Source targeting taxonomy differs from hierarchy model")
+    result = []
+    for item in ranking:
+        candidates = [
+            (n, c)
+            for n, c in metrics.get("train_counts", {}).items()
+            if n in tree.nodes and n.startswith(item["topic"] + ".") and c["positive"] < 10
+        ]
+        candidates.sort(
+            key=lambda pair: (pair[1]["positive"], tree.nodes[pair[0]]["depth"], pair[0])
+        )
+        if candidates:
+            node, counts = candidates[variant % min(3, len(candidates))]
+            result.append(
+                {
+                    **item,
+                    "target_child": node,
+                    "target_child_train_support": counts["positive"],
+                    "query": item["query"] + " " + tree.nodes[node]["name"],
+                }
+            )
+        else:
+            result.append(item)
+    return result
 
 
 def valid_creator(candidate):
@@ -253,6 +289,12 @@ class LabelLedger:
             "CREATE TABLE IF NOT EXISTS calls (key TEXT PRIMARY KEY, round INTEGER, "
             "reserved_at REAL, proposal TEXT, error TEXT)"
         )
+        self.connection.execute(
+            "CREATE TABLE IF NOT EXISTS batches (id TEXT PRIMARY KEY, round INTEGER, reserved_at REAL, item_count INTEGER, usage TEXT, error TEXT)"
+        )
+        self.connection.execute(
+            "CREATE TABLE IF NOT EXISTS batch_items (key TEXT PRIMARY KEY, batch_id TEXT)"
+        )
         self.connection.commit()
         self.cap = cap
 
@@ -264,12 +306,44 @@ class LabelLedger:
             ).fetchone()
             if old:
                 return False
-            if self.connection.execute("SELECT count(*) FROM calls").fetchone()[0] >= self.cap:
+            if http_reservations(self.connection) >= self.cap:
                 raise RuntimeError("Campaign API cap reached")
             self.connection.execute(
                 "INSERT INTO calls VALUES (?,?,?,NULL,NULL)", (key, round_number, time.time())
             )
         return True
+
+    def reserve_batch(self, keys, round_number):
+        if not 1 <= len(keys) <= 10 or len(set(keys)) != len(keys):
+            raise ValueError("Invalid batch membership")
+        identifier = digest({"keys": keys, "round": round_number, "batch_policy": "v1"})
+        with self.connection:
+            self.connection.execute("BEGIN IMMEDIATE")
+            if any(
+                self.connection.execute("SELECT 1 FROM calls WHERE key=?", (key,)).fetchone()
+                for key in keys
+            ):
+                return None
+            if http_reservations(self.connection) >= self.cap:
+                raise RuntimeError("Campaign API cap reached")
+            now = time.time()
+            self.connection.execute(
+                "INSERT INTO batches (id,round,reserved_at,item_count) VALUES (?,?,?,?)",
+                (identifier, round_number, now, len(keys)),
+            )
+            for key in keys:
+                self.connection.execute(
+                    "INSERT INTO calls VALUES (?,?,?,NULL,NULL)", (key, round_number, now)
+                )
+                self.connection.execute("INSERT INTO batch_items VALUES (?,?)", (key, identifier))
+        return identifier
+
+    def save_batch(self, identifier, usage=None, error=None):
+        with self.connection:
+            self.connection.execute(
+                "UPDATE batches SET usage=?,error=? WHERE id=?",
+                (json.dumps(usage or {}), error, identifier),
+            )
 
     def save(self, key, proposal=None, error=None):
         with self.connection:
@@ -419,7 +493,33 @@ def command(args, log, timeout, stop_file, training_output=None):
         return child.returncode
 
 
-def annotations(requests, directory, ledger, settings, round_number, stop_file, deadline=None):
+def verify_teacher_usage(settings):
+    with httpx.Client(timeout=30, trust_env=False, follow_redirects=False) as client:
+        usage = client.get(
+            settings.base_url + "/management/usage?limit=5",
+            headers={
+                "Authorization": "Bearer " + settings.credential,
+                "User-Agent": "kol-autotrain/1.0",
+            },
+        )
+    if usage.status_code != 200:
+        raise RuntimeError("Teacher usage verification failed")
+    recent = [
+        u
+        for u in usage.json().get("data", [])
+        if u.get("model", "").rsplit("/", 1)[-1] == MODEL.rsplit("/", 1)[-1]
+    ]
+    if any(u.get("costVND", 0) > 0 for u in recent):
+        raise RuntimeError("Teacher reports a charge; campaign halted")
+
+
+def annotations(
+    requests, directory, ledger, settings, round_number, stop_file, deadline=None, batch_size=1
+):
+    if batch_size > 1:
+        return annotations_batched(
+            requests, directory, ledger, settings, round_number, stop_file, deadline, batch_size
+        )
     tree = load_taxonomy("draft-0.2")
     teacher = BeeknoeeAnnotator(settings, directory)
     for request in requests:
@@ -462,24 +562,122 @@ def annotations(requests, directory, ledger, settings, round_number, stop_file, 
             }:
                 raise RuntimeError("Teacher stopped; see safe annotation journal") from None
         write_rows(directory / "labels.jsonl", ledger.proposals(round_number))
-        # Verify provider's newly recorded usage; never continue if it reports any charge.
-        with httpx.Client(timeout=30, trust_env=False, follow_redirects=False) as client:
-            usage = client.get(
-                settings.base_url + "/management/usage?limit=5",
-                headers={
-                    "Authorization": "Bearer " + settings.credential,
-                    "User-Agent": "kol-autotrain/1.0",
+        verify_teacher_usage(settings)
+        time.sleep(2)
+    return ledger.proposals(round_number)
+
+
+def annotations_batched(
+    requests, directory, ledger, settings, round_number, stop_file, deadline, batch_size
+):
+    if not 1 <= batch_size <= 10:
+        raise ValueError("Batch size must be 1..10")
+    tree = load_taxonomy("draft-0.2")
+    teacher = BeeknoeeBatchAnnotator(settings, directory)
+    pending, seen = [], set()
+    for request in requests:
+        clean, original = text_teacher_request(request)
+        key, legacy = labeling_keys(clean)
+        if key in seen or not prepare(clean).text_blocks:
+            continue
+        seen.add(key)
+        if ledger.connection.execute(
+            "SELECT 1 FROM calls WHERE key IN (?,?)", (key, legacy)
+        ).fetchone():
+            continue
+        pending.append((clean, original, key))
+    size, completed, started = batch_size, 0, time.time()
+    while pending:
+        if stop_file.exists() or (deadline and time.time() >= deadline):
+            raise RuntimeError("Campaign stopped")
+        if http_reservations(ledger.connection) >= ledger.cap:
+            retain_pending(directory, [x[1] for x in pending])
+            write(
+                directory / "batch-progress.json",
+                {
+                    "http_requests": http_reservations(ledger.connection),
+                    "batch_size": size,
+                    "pending_this_process": len(pending),
+                    "budget_exhausted": True,
                 },
             )
-        if usage.status_code != 200:
-            raise RuntimeError("Teacher usage verification failed")
-        recent = [
-            u
-            for u in usage.json().get("data", [])
-            if u.get("model", "").rsplit("/", 1)[-1] == MODEL.rsplit("/", 1)[-1]
-        ]
-        if any(u.get("costVND", 0) > 0 for u in recent):
-            raise RuntimeError("Teacher reports a charge; campaign halted")
+            break
+        group = pending[:size]
+        while True:
+            try:
+                body = teacher.batch_payload([x[0] for x in group], tree)
+                break
+            except ValueError:
+                if len(group) == 1:
+                    # No content truncation or HTTP reservation for an oversized local input.
+                    with (directory / "batch-skipped.jsonl").open("a", encoding="utf-8") as stream:
+                        stream.write(
+                            json.dumps({"key": group[0][2], "reason": "batch_input_limit"}) + "\n"
+                        )
+                    pending.pop(0)
+                    group = []
+                    break
+                group = group[: max(1, len(group) // 2)]
+        if not group:
+            continue
+        write(directory / "teacher-offer.json", check_free_offer(settings))
+        identifier = ledger.reserve_batch([x[2] for x in group], round_number)
+        pending = pending[len(group) :]
+        if not identifier:
+            continue
+        fatal = None
+        try:
+            results, usage = teacher.infer_batch([x[0] for x in group], tree, body)
+            ledger.save_batch(identifier, usage=usage)
+        except Exception as exc:
+            code = getattr(exc, "code", type(exc).__name__)
+            ledger.save_batch(identifier, error=code)
+            results = [(None, code)] * len(group)
+            if getattr(exc, "quota", False) or code not in {
+                "beeknoee_incomplete_output",
+                "beeknoee_invalid_batch",
+                "beeknoee_stream_limit",
+            }:
+                fatal = RuntimeError("Batch teacher stopped; inspect safe journal")
+            size = max(1, len(group) // 2)
+        for index, ((clean, original, key), (result, error)) in enumerate(zip(group, results)):
+            proposal = (
+                None
+                if error
+                else {
+                    "label_origin": "llm_proposal",
+                    "label_acceptance": "automatic",
+                    "review_status": "not_requested",
+                    "source_revision": clean.content.source_revision,
+                    "data_origin": clean.content.data_origin,
+                    "request": clean.model_dump(mode="json"),
+                    "original_request": original,
+                    "teacher_input_policy": "normalized-source-text-only-v1",
+                    "annotation_batch": {
+                        "id": identifier,
+                        "item_id": f"p{index}",
+                        "size": len(group),
+                    },
+                    "result": result,
+                }
+            )
+            ledger.save(key, proposal=proposal, error=error)
+        completed += len(group)
+        write_rows(directory / "labels.jsonl", ledger.proposals(round_number))
+        write(
+            directory / "batch-progress.json",
+            {
+                "http_requests": http_reservations(ledger.connection),
+                "batch_size": size,
+                "last_batch_items": len(group),
+                "items_completed_this_process": completed,
+                "pending_this_process": len(pending),
+                "elapsed_seconds": time.time() - started,
+            },
+        )
+        verify_teacher_usage(settings)
+        if fatal:
+            raise fatal
         time.sleep(2)
     return ledger.proposals(round_number)
 
@@ -510,6 +708,74 @@ def used_creator_urls(root):
         for path in root.glob("round-*/selected-creators.json")
         for row in json.loads(path.read_text(encoding="utf-8"))
     }
+
+
+def retain_pending(directory, requests):
+    path = directory / "pending-annotation.jsonl"
+    pending = rows(path) if path.exists() else []
+    unique = {digest(item): item for item in pending + requests}
+    write_rows(path, list(unique.values()))
+
+
+def creator_history(root):
+    """Count unique original posts per profile in our existing raw runs."""
+    observations, profiles, attempts = {}, {}, {}
+    for selection in sorted(root.glob("*/round-*/selected-creators.json")):
+        for index, creator in enumerate(json.loads(selection.read_text(encoding="utf-8"))):
+            key = creator_key(creator["url"])
+            profiles.setdefault(key, creator)
+            records = selection.parent / "raw" / f"creator-{index:02}" / "content.jsonl"
+            if not records.exists():
+                continue
+            collected = rows(records)
+            manifest = records.parent / "manifest.json"
+            stamp = (manifest if manifest.exists() else records).stat().st_mtime
+            if stamp > attempts.get(key, {}).get("at", 0):
+                attempts[key] = {
+                    "at": stamp,
+                    "added": len(collected),
+                    "limit": creator.get("crawl_limit", 0),
+                    "target": creator.get("history_records", 0) + creator.get("crawl_limit", 0),
+                }
+            for row in collected:
+                if row.get("source") and row.get("source_id"):
+                    observations.setdefault(key, set()).add((row["source"], str(row["source_id"])))
+    return {
+        key: {"creator": profiles[key], "count": len(values), "last_attempt": attempts.get(key, {})}
+        for key, values in observations.items()
+    }
+
+
+def backfill_ready(info, target, now=None, *, continuous=False):
+    if info.get("count", 0) <= 0 or (not continuous and info["count"] >= target):
+        return False
+    attempt = info.get("last_attempt", {})
+    exhausted = (continuous or attempt.get("target", 0) >= target) and attempt.get(
+        "added", 0
+    ) < attempt.get("limit", 0)
+    return not (exhausted and (time.time() if now is None else now) - attempt.get("at", 0) < 86400)
+
+
+def annotation_backlog(root, current):
+    reserved = set()
+    for journal in root.glob("*/teacher.sqlite3"):
+        with sqlite3.connect(journal.resolve().as_uri() + "?mode=ro", uri=True) as connection:
+            reserved.update(row[0] for row in connection.execute("SELECT key FROM calls"))
+    selected, seen = [], set()
+    for path in sorted(root.glob("*/round-*/pending-annotation.jsonl")):
+        if path.parent == current:
+            continue
+        for row in rows(path):
+            request = PreparationRequest.model_validate(row)
+            key, legacy = labeling_keys(text_teacher_request(request)[0])
+            if key not in reserved and legacy not in reserved and key not in seen:
+                selected.append(request)
+                seen.add(key)
+    return selected
+
+
+def crawl_seconds(limit):
+    return max(480, min(3600, 120 + 12 * limit))
 
 
 def resume_no_gain(state, rounds, now):
@@ -572,6 +838,36 @@ def train_lexical(directory, dataset, baseline_metrics, training_root, stop_file
     }
 
 
+def train_hierarchy(directory, router, training_root, stop_file):
+    output = directory / "hierarchy"
+    if not (output / "metrics.json").exists():
+        code = command(
+            [
+                training_root / "venv/Scripts/python.exe",
+                ROOT / "scripts/hierarchical-training.py",
+                "--round",
+                directory,
+                "--router",
+                router,
+                "--output",
+                output,
+                "--registry",
+                training_root / "hierarchy/best.json",
+            ],
+            directory / "hierarchy.log",
+            1800,
+            stop_file,
+            directory,
+        )
+        if code:
+            raise RuntimeError("Hierarchical training needs attention")
+    state = json.loads((output / "status.json").read_text(encoding="utf-8"))
+    report = json.loads((output / "metrics.json").read_text(encoding="utf-8"))
+    if state.get("state") != "finished" or report.get("test") is not None:
+        raise ValueError("Hierarchy result is incomplete or evaluated test unexpectedly")
+    return str(output / "metrics.json")
+
+
 def campaign(args, root):
     training_root = Path(os.environ["LOCALAPPDATA"]) / "kol-phobert"
     initial_dataset = ROOT / "data/training/phobert-broad-v1-20261219"
@@ -588,6 +884,16 @@ def campaign(args, root):
         if state_path.exists()
         else None
     )
+    hierarchy_enabled = getattr(args, "hierarchy", None)
+    if hierarchy_enabled is None:
+        hierarchy_enabled = (
+            method == "lexical"
+            and bool(seed_round)
+            and (
+                prior_identity is None
+                or prior_identity.get("hierarchy_training") == "conditional-v1"
+            )
+        )
     platforms = getattr(args, "platforms", None) or (
         prior_identity.get("platforms", ["youtube"])
         if prior_identity is not None
@@ -607,6 +913,15 @@ def campaign(args, root):
         "labels": file_digest(initial_labels),
         "topics": digest(topics),
     }
+    if getattr(args, "batch_size", 1) > 1:
+        identity["batch_size"] = args.batch_size
+    if getattr(args, "backfill_known", False):
+        identity["creator_depth_target"] = args.posts
+    if getattr(args, "continue_known", False):
+        identity["creator_crawl_mode"] = "incremental-v1"
+        identity.pop("creator_depth_target", None)
+    if hierarchy_enabled:
+        identity["hierarchy_training"] = "conditional-v1"
     if seed_round or method != "colab":
         identity.update(
             training_method=method,
@@ -695,8 +1010,18 @@ def campaign(args, root):
             if stop_file.exists():
                 raise RuntimeError("Campaign stopped")
             status("selecting_creators", round=number)
-            ranking = rank_topics(previous, topics)
-            write(directory / "coverage.json", ranking)
+            coverage_path = directory / "coverage.json"
+            if coverage_path.exists():
+                ranking = json.loads(coverage_path.read_text(encoding="utf-8"))
+            else:
+                ranking = rank_topics(previous, topics)
+                if hierarchy_enabled:
+                    ranking = target_child_queries(
+                        ranking,
+                        training_root / "hierarchy/best.json",
+                        getattr(args, "query_variant", 0),
+                    )
+                write(coverage_path, ranking)
             selection_path = directory / "selected-creators.json"
             if not selection_path.exists():
                 candidates = []
@@ -749,15 +1074,49 @@ def campaign(args, root):
                             for r in json.loads(output.read_text(encoding="utf-8"))
                         ]
                 used = used_creator_urls(root)
+                history = (
+                    creator_history(root.parent) if getattr(args, "backfill_known", False) else {}
+                )
+                continuous = getattr(args, "continue_known", False)
+
+                def ready(info):
+                    return backfill_ready(info, args.posts, continuous=continuous)
+
                 if getattr(args, "exclude_history", False):
                     used.update(
                         row["url"]
                         for path in root.parent.glob("*/round-*/selected-creators.json")
                         for row in json.loads(path.read_text(encoding="utf-8"))
+                        if not ready(history.get(creator_key(row["url"]), {}))
                     )
+                if history:
+                    candidates = [
+                        info["creator"]
+                        for info in sorted(
+                            history.values(), key=lambda h: h.get("last_attempt", {}).get("at", 0)
+                        )
+                        if ready(info)
+                    ] + candidates
                 selected = select_creators(
                     candidates, ranking, used, args.creators, platform_diversity=len(platforms) > 1
                 )
+                if getattr(args, "backfill_known", False):
+                    selected = [
+                        {
+                            **c,
+                            "history_records": history.get(creator_key(c["url"]), {}).get(
+                                "count", 0
+                            ),
+                            "crawl_limit": max(
+                                1,
+                                args.posts
+                                if continuous
+                                else args.posts
+                                - history.get(creator_key(c["url"]), {}).get("count", 0),
+                            ),
+                        }
+                        for c in selected
+                    ]
                 write(selection_path, selected)
             selected = json.loads(selection_path.read_text(encoding="utf-8"))
             if not selected:
@@ -781,7 +1140,7 @@ def campaign(args, root):
                     "--run-id",
                     crawl_id,
                     "--limit-per-source",
-                    str(args.posts),
+                    str(creator.get("crawl_limit", args.posts)),
                     "--youtube-tabs",
                     "videos",
                     "shorts",
@@ -800,7 +1159,35 @@ def campaign(args, root):
                     "50",
                 ]
                 if source_platform(creator["url"]) == "facebook":
-                    params += ["--max-scrolls", "5", "--stale-scrolls", "2", "--scroll-delay", "2"]
+                    params += [
+                        "--max-scrolls",
+                        str(max(5, creator.get("crawl_limit", args.posts))),
+                        "--stale-scrolls",
+                        "3",
+                        "--scroll-delay",
+                        "2",
+                    ]
+                if getattr(args, "backfill_known", False):
+                    history_file = directory / "crawl-history-roots.json"
+                    if history_file.exists():
+                        roots = json.loads(history_file.read_text(encoding="utf-8"))
+                    else:
+                        tool_root = Path(args.crawler_python).parent.parent.parent
+                        roots = sorted(
+                            {
+                                str(p)
+                                for p in root.parent.glob("*/round-*/raw")
+                                if p != directory / "raw"
+                            }
+                        )
+                        roots += [
+                            str(p)
+                            for p in (tool_root / "data/raw", tool_root / ".cache/drive")
+                            if p.exists()
+                        ]
+                        write(history_file, roots)
+                    for previous_raw in roots:
+                        params += ["--history-root", previous_raw]
                 process_file = directory / f"crawl-{index:02}.process.json"
                 active_child = process_file.exists() and child_alive(
                     json.loads(process_file.read_text(encoding="utf-8"))
@@ -818,7 +1205,12 @@ def campaign(args, root):
                     )
                     write(directory / "source-results.json", crawl_results)
                     continue
-                code = command(params, directory / f"crawl-{index:02}.log", 480, stop_file)
+                code = command(
+                    params,
+                    directory / f"crawl-{index:02}.log",
+                    crawl_seconds(creator.get("crawl_limit", args.posts)),
+                    stop_file,
+                )
                 crawl_results.append(
                     {
                         "url": creator["url"],
@@ -833,6 +1225,8 @@ def campaign(args, root):
                 if (raw / "content.jsonl").exists():
                     raw_inputs.append((raw / "content.jsonl", True))
             requests, quarantine = read_inputs(raw_inputs)
+            if getattr(args, "backfill_known", False):
+                requests = annotation_backlog(root.parent, directory) + requests
             write(directory / "quarantine.json", quarantine)
             seen = initial_seen | {
                 r["result"]["analysis"]["content_key"] for r in ledger.proposals()
@@ -840,7 +1234,16 @@ def campaign(args, root):
             remaining = args.max_posts - sum(
                 r.get("new_contents", 0) for r in state["rounds"][: number - 1]
             )
-            requests = [r for r in requests if r.content.content_key not in seen][:remaining]
+            unique = {}
+            for request in requests:
+                if request.content.content_key not in seen:
+                    unique.setdefault(request.content.content_key, request)
+            available = list(unique.values())
+            requests = available[:remaining]
+            if getattr(args, "backfill_known", False) and len(available) > remaining:
+                retain_pending(
+                    directory, [r.model_dump(mode="json") for r in available[remaining:]]
+                )
             # Immutable request selection allows annotation reservations to survive restarts.
             request_file = directory / "requests.jsonl"
             if request_file.exists():
@@ -859,6 +1262,7 @@ def campaign(args, root):
                 number,
                 stop_file,
                 state["created_at"] + 12 * 3600,
+                *([args.batch_size] if getattr(args, "batch_size", 1) > 1 else []),
             )
             kept = filter_duplicate_proposals(proposals, previous)
             write_rows(directory / "accepted-ai-proposals.jsonl", kept)
@@ -880,6 +1284,14 @@ def campaign(args, root):
                     directory, dataset, args.baseline_metrics, training_root, stop_file
                 )
                 round_state["metrics"] = result["metrics"]
+                if hierarchy_enabled:
+                    status("training_hierarchy", round=number)
+                    router = result["best_checkpoint_dir"] or str(
+                        args.baseline_metrics.parent / "best-model"
+                    )
+                    round_state["hierarchy_metrics"] = train_hierarchy(
+                        directory, router, training_root, stop_file
+                    )
             else:
                 archive = directory / "bundle" / "training.zip"
                 if not archive.exists() or not (archive.parent / "export.json").exists():
@@ -983,6 +1395,10 @@ def main():
     parser.add_argument("--max-posts", type=int, default=200)
     parser.add_argument("--api-cap", type=int, default=200)
     parser.add_argument("--epochs", type=int, default=8)
+    parser.add_argument("--batch-size", type=int, default=1)
+    parser.add_argument("--backfill-known", action="store_true")
+    parser.add_argument("--continue-known", action="store_true")
+    parser.add_argument("--hierarchy", action=argparse.BooleanOptionalAction, default=None)
     parser.add_argument("--resume-no-gain", action="store_true")
     parser.add_argument("--training-method", choices=["colab", "lexical"], default="colab")
     parser.add_argument("--seed-round", type=Path)
@@ -993,10 +1409,14 @@ def main():
         "--platforms", nargs="+", choices=["youtube", "tiktok", "instagram", "facebook"]
     )
     args = parser.parse_args()
+    if args.continue_known and not args.backfill_known:
+        parser.error("--continue-known requires --backfill-known")
     if args.resume_no_gain and args.action != "run":
         parser.error("--resume-no-gain requires run")
     if (args.training_method == "lexical" or args.seed_round) and not args.baseline_metrics:
         parser.error("A seeded/lexical campaign needs --baseline-metrics")
+    if args.hierarchy and args.training_method != "lexical":
+        parser.error("Hierarchical sidecar currently requires lexical training")
     if args.action == "status":
         state = json.loads((args.output / "campaign.json").read_text(encoding="utf-8"))
         journal = args.output / "teacher.sqlite3"
@@ -1006,6 +1426,7 @@ def main():
                     "SELECT count(*),sum(proposal IS NOT NULL),sum(error IS NOT NULL) FROM calls"
                 ).fetchone()
                 state["annotation_progress"] = dict(zip(("reserved", "proposals", "errors"), count))
+                state["annotation_progress"]["http_requests"] = http_reservations(connection)
         state["raw_records"] = sum(
             len(rows(path)) for path in args.output.glob("round-*/raw/*/content.jsonl")
         )
@@ -1016,10 +1437,11 @@ def main():
         return 0
     if not (
         1 <= args.rounds <= 2
-        and 1 <= args.creators <= 6
-        and 1 <= args.posts <= 10
-        and 1 <= args.max_posts <= 200
-        and 1 <= args.api_cap <= 200
+        and 1 <= args.creators <= 12
+        and 1 <= args.posts <= 150
+        and 1 <= args.max_posts <= 1800
+        and 1 <= args.api_cap <= 1800
+        and 1 <= args.batch_size <= 10
         and 1 <= args.epochs <= 8
     ):
         parser.error("Campaign exceeds bounded defaults")

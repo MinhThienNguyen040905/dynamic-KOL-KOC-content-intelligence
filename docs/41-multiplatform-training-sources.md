@@ -56,7 +56,8 @@ nguồn/request đang chạy. Colab campaign mặc định cũ vẫn YouTube.
 Supervisor đang chạy `kol-continuous-20261220-001` là campaign YouTube đã đóng
 identity trước thay đổi, hiện tiếp tục gán nhãn. Campaign mới do supervisor tạo
 sau đó tự nhận policy đa nền tảng; không cần restart supervisor hoặc reset quota.
-API budget200/ngày và thời gian chờ60 phút giữ nguyên.
+API budget200/ngày giữ nguyên. Khoảng nghỉ cố định đã được bỏ hoàn toàn trong
+cập nhật sau đó; xem [docs40](40-continuous-learning.md).
 
 Crawler dùng adapter chung cho profile tương ứng; Facebook có giới hạn cuộn5,
 stale2,delay2 giây. `source-results.json` ghi nền tảng, số record và trạng thái

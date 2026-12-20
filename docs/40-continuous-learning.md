@@ -1,5 +1,30 @@
 # Bộ điều phối học liên tục
 
+Theo yêu cầu học nhãn con, campaign lexical có seed mới sẽ thêm
+[hierarchical sidecar](43-hierarchical-topic-training.md) sau broad train, giữ
+registry model phân cấp riêng. Cycle cũ đang dở không bị đổi identity. Source query
+ưu tiên child thiếu mẫu bằng train support; không dùng dev/test làm nhãn nguồn.
+
+**Throughput mới:** [batch annotation](42-batched-annotation.md) dùng tối đa10
+bài/request,1800 bài/lượt,12 creator với tối đa150 bài mới/creator mỗi lần chọn,
+1800 HTTP/ngày và24 lượt/ngày. [Backfill creator cũ](44-deeper-creator-crawl.md)
+thu nối tiếp, không dừng ở tổng150 bài/creator, và giữ bài chưa reserve khi hết quota. Cycle cũ
+tiếp tục profile đã chốt; cycle mới nhận profile mới. Các con số200/60/4 bên dưới
+là mốc thiết lập trước nâng cấp, không phải policy hiện hành.
+
+**Policy mới nhất:** đã bỏ hẳn khoảng nghỉ giữa lượt theo yêu cầu người dùng.
+`interval_seconds=0`; lượt kết thúc sẽ bắt đầu lượt mới ngay nếu còn ngân sách.
+Migration600/3600→0 có audit, không tăng200 API/ngày hoặc4 lượt/ngày. Giới hạn
+giữa từng request và guard ưu đãi vẫn giữ; hết budget vẫn phải chờ ngày mới.
+
+**Cập nhật hiệu năng:** lượt001 đã hoàn tất, thêm39 mẫu train (1272/142/141),
+dev micro0.635220/macro0.426172, tăng nhẹ so với baseline lexical0.633803/0.418436.
+Test không đánh giá lại. Thời gian thực tế: tìm nguồn24s,cào386s,gán nhãn944s,
+tạo dataset2s,train4s; cả lượt khoảng23 phút.178/200 reservations hôm nay.
+Theo yêu cầu xử lý chậm, interval giảm60→10 phút, audit vào policy_history,
+giữ mọi budget/cycle/model pointer. Supervisor restart hợp tác sau khi hết lượt;
+không kill hoặc làm lại API. Dashboard có stage_seconds/ước tính gán nhãn từ log.
+
 Đã mở rộng [nguồn đa nền tảng](41-multiplatform-training-sources.md) cho campaign
 lexical mới; campaign cũ đang dở giữ nguồn đã chốt. TikTok/Facebook probe thật
 thành công, Instagram đang cooldown sau lỗi metadata. Không tăng API/GPU budget.
@@ -19,7 +44,7 @@ Supervisor sống độc lập với chat
   → gộp nhãn đủ điều kiện vào dataset tích lũy; khóa mọi split cũ
   → train6 cấu hình từ/ký tự trên CPU, chỉ xét dev
   → giữ pointer model tốt hơn nếu micro tăng và macro không giảm
-  → chờ ít nhất60 phút rồi tự lặp, kể cả lượt trước không tăng điểm
+  → tự lặp ngay nếu còn ngân sách, kể cả lượt trước không tăng điểm
 ```
 
 Seed lần đầu: `autolearn/kol-autolearn-20261220/round-02` với1233/142/141 mẫu.
@@ -41,7 +66,7 @@ cũ và không cần lặp lại full fine-tuning thất bại.
   campaign cũ trên máy; mỗi lượt tối đa60 bài/request, tối đa4 lượt/ngày.
 - Chỉ một supervisor/campaign tại một thời điểm, có OS lock. Không chạy thêm các
   campaign thủ công song song để dùng chung quota ngoài bộ điều phối.
-- Chờ ít nhất60 phút sau khi lượt kết thúc. Hết ngân sách chờ00:00 ngày tiếp theo,
+- Không có khoảng nghỉ cố định giữa lượt. Hết ngân sách chờ00:00 ngày tiếp theo,
   không tạo campaign mới để reset hạn mức. Một campaign vẫn có timeout12 giờ.
 - Kiểm ưu đãi trước từng HTTP teacher, usage sau call; không có paid fallback.
   Mốc ưu đãi hiện có là hết25/12/2026 giờ Việt Nam. Hết ưu đãi chuyển

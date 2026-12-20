@@ -14,6 +14,10 @@ Tự chọn creator, cào, gán nhãn và train theo vòng có giới hạn:
 [Bộ điều phối chạy liên tục](docs/40-continuous-learning.md):
 `scripts/continual-training.ps1 -Action run -Detached`, tự tích lũy dataset và
 train theo lịch/ngân sách, không kết thúc sau một lượt chưa tăng điểm.
+[Gán nhãn batch](docs/42-batched-annotation.md): tối đa10 bài/request,1800 bài/lượt,
+1800 HTTP/ngày; giữ guard evidence riêng từng bài và chặn paid fallback.
+[Cào nối tiếp](docs/44-deeper-creator-crawl.md): tối đa150 bài mới/creator mỗi lần
+chọn; quay lại nguồn cũ, bỏ trùng và không dừng ở tổng150 bài.
 [Nguồn đa nền tảng](docs/41-multiplatform-training-sources.md): lượt mới tự chọn
 YouTube/TikTok/Facebook; Instagram đang chờ sau lỗi truy cập metadata.
 Theo dõi tiến trình local: chạy `scripts/training-dashboard.ps1 -Open`, mở
@@ -23,6 +27,8 @@ Thí nghiệm cải thiện sau vòng train không tăng điểm:
 [Ứng viên từ/ký tự](docs/39-lexical-topic-model.md) đã tăng dev/test F1 trên bộ
 nhãn AI hiện có; giữ riêng để đánh giá, chưa triển khai.
 Đã train PhoBERT cho 16 nhóm lớn và fine-tune tiếp hai block cuối; chưa tích hợp predictor vào hệ thống.
+Đã có [model phân cấp thử nghiệm](docs/43-hierarchical-topic-training.md) cho16 nhóm
+lớn và122 nhãn con đủ dữ liệu; giữ riêng để đánh giá, chưa triển khai.
 Code, dữ liệu, lịch sử và credential bình luận được giữ để nâng cấp sau. Hai service bình luận thuộc
 profile Compose `comments`; giao diện chỉ hiện bình luận khi `COMMENTS_ENABLED=1`.
 

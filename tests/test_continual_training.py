@@ -24,13 +24,34 @@ def test_no_gain_does_not_stop_but_budget_and_free_offer_do():
     day, _, tomorrow = learning.day_bounds(now)
     state = {"cycles": [{"day": day, "state": "finished", "improved": False}]}
     assert learning.next_action(state, 118, now)[0] == "ready"
-    assert learning.next_action(state, 200, now) == ("waiting_daily_budget", tomorrow)
+    assert learning.next_action(state, 1800, now) == ("waiting_daily_budget", tomorrow)
     state["next_cycle_at"] = now + 3600
     assert learning.next_action(state, 118, now)[0] == "waiting_interval"
     assert (
         learning.next_action(state, 0, learning.PROMO_END.timestamp())[0]
         == "blocked_free_offer_expired"
     )
+
+
+@pytest.mark.parametrize("previous_interval", [600, 3600])
+def test_shorter_interval_preserves_budget_cycles_and_model_with_audit(previous_interval):
+    state = {
+        "policy": {**learning.POLICY, "interval_seconds": previous_interval},
+        "next_cycle_at": 1000 + previous_interval,
+        "cycles": [{"state": "finished"}],
+        "best_checkpoint": "keep",
+    }
+    learning.migrate_policy(state, 1100)
+    assert state["next_cycle_at"] == 1100
+    assert state["policy"]["interval_seconds"] == 0
+    assert state["policy"]["daily_api_cap"] == 1800
+    assert state["best_checkpoint"] == "keep" and len(state["cycles"]) == 1
+    assert len(state["policy_history"]) == 1
+    learning.migrate_policy(state, 1200)
+    assert len(state["policy_history"]) == 1
+    state["policy"] = {**learning.POLICY, "daily_api_cap": 9999}
+    with pytest.raises(ValueError):
+        learning.migrate_policy(state, 1200)
 
 
 @pytest.mark.parametrize("improved", [False, True])
@@ -67,6 +88,87 @@ def test_cycle_uses_seed_budget_and_source_exclusion(tmp_path):
     assert "--exclude-history" in params
     assert params[params.index("--training-method") + 1] == "lexical"
     assert params[params.index("--seed-round") + 1] == "seed"
+    assert "--batch-size" not in params
+
+
+def test_new_profile_increases_crawl_and_batches_without_changing_old_cycle(tmp_path):
+    state = {"seed_round": "seed", "best_metrics": "best"}
+    cycle = {
+        "name": "new",
+        "api_cap": 300,
+        "variant": 1,
+        "profile": {"creators": 12, "posts": 25, "max_posts": 300, "batch_size": 10},
+    }
+    params = [str(p) for p in learning.cycle_args(tmp_path, state, cycle)]
+    for flag, value in [
+        ("--creators", "12"),
+        ("--posts", "25"),
+        ("--max-posts", "300"),
+        ("--batch-size", "10"),
+    ]:
+        assert params[params.index(flag) + 1] == value
+
+
+def test_explicit_legacy_policy_upgrade_keeps_existing_cycle_profile_and_best():
+    state = {
+        "policy": {
+            "daily_api_cap": 200,
+            "daily_cycles": 4,
+            "interval_seconds": 0,
+            "posts_per_cycle": 60,
+            "training_method": "lexical-dev-only",
+            "gpu_enabled": False,
+        },
+        "cycles": [{"name": "old", "api_cap": 22}],
+        "best_checkpoint": "keep",
+        "next_cycle_at": 100,
+    }
+    learning.migrate_policy(state, 200)
+    assert state["policy"]["daily_api_cap"] == 1800
+    assert state["cycles"] == [{"name": "old", "api_cap": 22}]
+    assert state["best_checkpoint"] == "keep" and len(state["policy_history"]) == 1
+
+
+def test_150_post_upgrade_keeps_old_cycle_and_raises_only_crawl_volume():
+    old = {**learning.POLICY, "posts_per_creator": 25, "posts_per_cycle": 300}
+    state = {
+        "policy": old,
+        "cycles": [{"profile": {"posts": 25, "max_posts": 300}}],
+        "next_cycle_at": 100,
+    }
+    learning.migrate_policy(state, 200)
+    assert state["policy"]["posts_per_creator"] == 150
+    assert state["policy"]["posts_per_cycle"] == 1800
+    assert state["policy"]["daily_api_cap"] == 1800
+    assert state["cycles"][0]["profile"]["posts"] == 25
+    cycle = {
+        "name": "new",
+        "api_cap": 1800,
+        "variant": 1,
+        "profile": {
+            "creators": 12,
+            "posts": 150,
+            "max_posts": 1800,
+            "batch_size": 10,
+            "backfill_known": True,
+        },
+    }
+    args = [
+        str(x)
+        for x in learning.cycle_args(
+            __import__("pathlib").Path("root"),
+            {"seed_round": "seed", "best_metrics": "best"},
+            cycle,
+        )
+    ]
+    assert args[args.index("--posts") + 1] == "150" and "--backfill-known" in args
+    assert "--continue-known" not in args
+    cycle["profile"]["continue_known"] = True
+    assert "--continue-known" in learning.cycle_args(
+        __import__("pathlib").Path("root"),
+        {"seed_round": "seed", "best_metrics": "best"},
+        cycle,
+    )
 
 
 def test_lexical_stage_dev_only_and_resume(tmp_path, monkeypatch):

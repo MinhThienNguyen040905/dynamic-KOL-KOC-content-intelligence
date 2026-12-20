@@ -11,7 +11,10 @@ from kol.autotrain import (
     PROMO_END,
     LabelLedger,
     assert_locked,
+    backfill_ready,
     child_alive,
+    crawl_seconds,
+    creator_history,
     execute_campaign,
     labeling_keys,
     no_gain_streak,
@@ -20,6 +23,7 @@ from kol.autotrain import (
     repair_text_views,
     resume_no_gain,
     select_creators,
+    target_child_queries,
     text_teacher_request,
     used_creator_urls,
     valid_creator,
@@ -90,6 +94,63 @@ def test_creator_selection_prioritizes_deficits_and_topic_diversity():
     assert select_creators(pool, ranked, {pool[0]["url"]}, 1)[0]["url"] == pool[1]["url"]
     assert not valid_creator({**pool[0], "url": "https://example.com/channel/UC1"})
     assert not valid_creator({**pool[0], "evidence_title": None})
+
+
+def test_creator_backfill_counts_unique_posts_and_cools_down_exhausted_feed(tmp_path):
+    from kol.source_pool import creator_key
+
+    old = creator(1, "health")
+    for run, ids in [("old", [1, 2]), ("new", [2, 3])]:
+        folder = tmp_path / run / "round-01"
+        (folder / "raw/creator-00").mkdir(parents=True)
+        (folder / "selected-creators.json").write_text(
+            json.dumps([{**old, "history_records": 2, "crawl_limit": 148}])
+        )
+        (folder / "raw/creator-00/content.jsonl").write_text(
+            "".join(json.dumps({"source": "youtube", "source_id": str(i)}) + "\n" for i in ids)
+        )
+    info = creator_history(tmp_path)[creator_key(old["url"])]
+    assert info["count"] == 3
+    assert not backfill_ready(info, 150, now=info["last_attempt"]["at"] + 10)
+    assert backfill_ready(info, 150, now=info["last_attempt"]["at"] + 86401)
+    assert not backfill_ready({"count": 150}, 150)
+    assert backfill_ready({"count": 25}, 150)
+    assert crawl_seconds(25) == 480 and crawl_seconds(150) == 1920
+
+
+def test_incremental_crawl_continues_beyond_150_and_waits_for_exhausted_feeds():
+    for count in (25, 150, 300, 1200):
+        assert backfill_ready({"count": count}, 150, now=1000, continuous=True)
+    exhausted = {
+        "count": 300,
+        "last_attempt": {"at": 1000, "added": 20, "limit": 150, "target": 450},
+    }
+    assert not backfill_ready(exhausted, 150, now=1001, continuous=True)
+    assert backfill_ready(exhausted, 150, now=87401, continuous=True)
+    full = {"count": 300, "last_attempt": {"at": 1000, "added": 150, "limit": 150}}
+    assert backfill_ready(full, 150, now=1001, continuous=True)
+    assert not backfill_ready({"count": 0}, 150, continuous=True)
+
+
+def test_child_source_queries_use_only_train_support_not_dev_scores(tmp_path):
+    from kol.multimodal import digest
+    from kol.taxonomy import load_taxonomy
+
+    metrics = tmp_path / "metrics.json"
+    metrics.write_text(
+        json.dumps(
+            {
+                "taxonomy_checksum": digest(load_taxonomy("draft-0.2").document),
+                "train_counts": {"beauty.skincare": {"positive": 2}},
+                "dev": {"ignored": 999},
+            }
+        )
+    )
+    registry = tmp_path / "best.json"
+    registry.write_text(json.dumps({"metrics": str(metrics)}))
+    result = target_child_queries([{"topic": "beauty", "query": "public query"}], registry)
+    assert result[0]["target_child"] == "beauty.skincare"
+    assert result[0]["target_child_train_support"] == 2
 
 
 def test_previous_creators_with_vietnamese_names_ignore_windows_default_encoding(
@@ -251,7 +312,7 @@ def test_native_child_tracking_is_read_only_and_checks_our_executable():
     assert not child_alive({"pid": os.getpid(), "executable": "C:/wrong-executable.exe"})
 
 
-@pytest.mark.parametrize("method", ["colab", "lexical"])
+@pytest.mark.parametrize("method", ["colab", "lexical", "lexical_hierarchy"])
 def test_complete_campaign_selects_crawls_labels_builds_trains_and_keeps_test_locked(
     tmp_path, monkeypatch, method
 ):
@@ -325,6 +386,11 @@ def test_complete_campaign_selects_crawls_labels_builds_trains_and_keeps_test_lo
             )
             path.mkdir(parents=True)
             (path / "content.jsonl").write_text("{}")
+        elif any(v.endswith("hierarchical-training.py") for v in values):
+            output = __import__("pathlib").Path(values[values.index("--output") + 1])
+            output.mkdir(parents=True)
+            (output / "metrics.json").write_text('{"test":null,"trained_child_nodes":2}')
+            (output / "status.json").write_text('{"state":"finished"}')
         elif any(v.endswith("lexical-training.py") for v in values):
             output = __import__("pathlib").Path(values[values.index("--output") + 1])
             output.mkdir(parents=True)
@@ -386,22 +452,23 @@ def test_complete_campaign_selects_crawls_labels_builds_trains_and_keeps_test_lo
         api_cap=200,
         epochs=1,
         crawler_python=sys.executable,
-        training_method=method,
+        training_method="colab" if method == "colab" else "lexical",
+        hierarchy=method == "lexical_hierarchy",
         baseline_metrics=tmp_path / "baseline.json",
     )
     args.baseline_metrics.write_text('{"dev":{"micro_f1":0.6}}')
     assert execute_campaign(args) == 0
     state = json.loads((args.output / "campaign.json").read_text())
     assert state["state"] == "finished" and state["rounds"][0]["improved"]
-    assert len(calls) == 3
+    assert len(calls) == (4 if method == "lexical_hierarchy" else 3)
     assert_locked(initial, args.output / "round-01/dataset")
     candidate = json.loads((args.output / "best-candidate.json").read_text())
     assert candidate["deployed"] is False and candidate["selection_split"] == "dev"
-    if method == "lexical":
+    if method != "colab":
         assert set(state["identity"]["platforms"]) == {"youtube", "tiktok", "instagram", "facebook"}
         # Existing YouTube-only identities keep their frozen source policy on resume.
         state["identity"].pop("platforms")
         state["identity"].pop("social_config")
         (args.output / "campaign.json").write_text(json.dumps(state))
         assert execute_campaign(args) == 0
-        assert len(calls) == 3
+        assert len(calls) == (4 if method == "lexical_hierarchy" else 3)

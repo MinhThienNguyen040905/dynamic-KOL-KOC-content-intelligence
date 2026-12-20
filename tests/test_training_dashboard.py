@@ -3,7 +3,7 @@ import sqlite3
 
 from fastapi.testclient import TestClient
 
-from kol.training_dashboard import create_app, snapshot
+from kol.training_dashboard import create_app, snapshot, stage_timings
 
 
 def save(path, value):
@@ -47,7 +47,13 @@ def test_snapshot_separates_round_counts_and_exposes_only_monitor_fields(tmp_pat
             "INSERT INTO calls VALUES (?,?,?)", [(1, "{}", None), (2, None, "error")]
         )
     result = snapshot(root)
-    assert result["totals"] == {"raw": 5, "reserved": 2, "proposals": 1, "errors": 1}
+    assert result["totals"] == {
+        "raw": 5,
+        "reserved": 2,
+        "proposals": 1,
+        "errors": 1,
+        "http_requests": 2,
+    }
     assert result["rounds"][1]["annotation"]["errors"] == 1
     assert result["rounds"][0]["creators"][0]["url"] is None
     assert result["rounds"][0]["creators"][0]["name"] == "Ánh Dương <script>"
@@ -142,3 +148,38 @@ def test_platform_counts_keep_probe_records_separate_from_campaign(tmp_path):
     assert result["rounds"][0]["platform_counts"] == {"tiktok": 1, "facebook": 1}
     assert result["rounds"][0]["creators"][0]["platform"] == "tiktok"
     assert result["platform_probes"][0]["records"] == 1
+
+
+def test_hierarchy_panel_uses_separate_candidate_registry(tmp_path):
+    root = tmp_path / "autolearn/campaign"
+    save(root / "campaign.json", {"state": "running", "stage": "training_hierarchy", "rounds": []})
+    folder = tmp_path / "improvements/hierarchy"
+    save(
+        folder / "metrics.json",
+        {
+            "trained_broad_nodes": 16,
+            "trained_child_nodes": 122,
+            "untrained_child_nodes": 141,
+            "dev": {"children": {"micro_f1": 0.45}},
+            "deployed": False,
+        },
+    )
+    save(folder / "best-model/config.json", {"taxonomy": {"version": "draft-0.2"}})
+    save(
+        tmp_path / "hierarchy/best.json",
+        {"metrics": str(folder / "metrics.json"), "checkpoint": "private-path"},
+    )
+    result = snapshot(root)
+    assert result["hierarchy"]["trained_child_nodes"] == 122
+    assert result["hierarchy"]["currently_training"]
+    assert "private-path" not in json.dumps(result)
+
+
+def test_timing_separates_active_work_from_finished_wait():
+    events = [
+        {"stage": "crawling", "at": 100},
+        {"stage": "labeling", "at": 160},
+        {"stage": "training_lexical", "at": 400},
+        {"stage": "finished", "at": 404},
+    ]
+    assert stage_timings(events, 1000) == {"crawling": 60, "labeling": 240, "training_lexical": 4}

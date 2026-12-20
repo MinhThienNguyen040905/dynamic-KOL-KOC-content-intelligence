@@ -4,6 +4,104 @@
 
 ### Tự chọn creator → cào → gán nhãn → dataset → train theo vòng — 20/12/2026
 
+- **Yêu cầu mới hơn: tiếp tục vượt150 bài/creator.** Profile mới thêm
+  `continue_known=true`: mỗi lần chọn lấy tối đa150 bài **mới**, không giới hạn
+  tổng tích lũy theo creator. Creator cũ25 bài và creator đã150/300 vẫn eligible;
+  history bỏ trùng, feed hết bài chờ24h. Cùng độ ưu tiên thì xét lần thử cũ trước.
+  Giữ12 creator/1800 bài mỗi lượt,1800 HTTP/ngày và không đổi lượt đã chốt.
+  Identity incremental-v1 riêng để không thay ngữ nghĩa campaign đang dở.
+  Mục tiêu tổng150 ở đoạn bên dưới là phiên bản trước, không phải policy profile mới.
+  Kiểm chứng406 main passed/57 skipped, Ruff đạt; plan incremental-v1 có150
+  bài/lần, không còn creator_depth_target,0 API. Restart hợp tác và resume009;
+  lượt mới nhận continue_known, không đổi profile/reservation của009.
+
+- **Cập nhật độ sâu theo yêu cầu >100 bài/creator:** policy hiện hành là mục tiêu
+  **150 bài riêng biệt/creator**, tối đa12 creator và1800 bài/lượt, batch tối đa10;
+  giữ1800 HTTP/ngày,24 lượt/ngày và interval0. Backfill creator cũ chưa đủ150,
+  trừ số bài raw đã có, truyền history để bỏ trùng. Creator đã hết bài ở mức này
+  chờ24 giờ trước khi thử lại; không bảo đảm nguồn nào cũng đủ150 bài công khai.
+  Chỉ thu metadata/text, không tải video dài. Xem [độ sâu crawler](44-deeper-creator-crawl.md).
+  Đã restart supervisor:009 đang labeling với profile cũ25 bài/creator;
+  lượt mới nhận150 và backfill_known. Không đổi identity/reservation của lượt cũ.
+  Bài chưa reserve khi hết quota được giữ pending để lượt sau tiếp tục; không gọi
+  lại bài đã reserve. Dashboard thêm raw lượt này/giới hạn và số bài đã có trước.
+  Kiểm chứng:405 main passed/57 skipped; Ruff và JS syntax đạt. Đây là thay đổi
+  cấu hình/code đã chạy, chưa phải bằng chứng đã cào đủ150 hoặc tăng chất lượng AI.
+
+- **Trạng thái kiểm tra mới nhất:** supervisor đang chạy008/crawling, heartbeat
+  mới,614 HTTP hôm nay,không error_type.006 và007 đã tự chạy hierarchy sidecar
+  thành công, không còn chỉ là model train tay. Registry best hiện trỏ
+  autolearn/kol-continuous-20261220-007/round-01/hierarchy/best-model:
+  **154 child đã học/109 chưa đủ**, broad dev micro0.685714/macro0.438100,
+  child micro0.466368/precision0.536082/recall0.412698/macroall2630.078639.
+  Dataset mới2236/142/141, test không đánh giá lại. Điểm vẫn nhãn AI/không có
+  benchmark người/creator holdout; dev142 được dùng qua nhiều lượt.
+  Vấn đề hiệu năng quan sát: backoff batch giảm10→5→2→1 nhưng chưa ramp-up;
+  lượt005 dùng186 batch cho214 bài (1,15 bài/HTTP),006 83/237(2,86),
+  007 58/244(4,21). Có incomplete_output/invalid_batch; chưa sửa trong lượt review.
+  Cần ưu tiên benchmark độc lập, rà nhãn và batch diagnostics/recovery trước khi
+  khẳng định chất lượng. Các checkpoint122/H2 bên dưới là lịch sử.
+
+- **Đã train nhãn con theo yêu cầu mới nhất:** thêm `kol.hierarchy_data`,
+  `kol.hierarchical_training`, entry `scripts/hierarchical-training.py`. Draft0.2
+  vẫn280node (root1/broad16/child263), chưa duyệt, không sửa mirrors. Projection
+  giữ canonicaltext/nhãn/split; mask descendants của nhãn cha chưa chi tiết và
+  bằng chứng chỉ từ ảnh, không tạo false negatives/human GT. Conditional child
+  heads cần5pos/5neg và ancestor reachable, fallback cha khi không đủ điểm.
+  Train thật H1=105child; H2 dùng seed004 có1683/142/141 và **122child**
+  (52cấp2/64cấp3/6cấp4),còn141chưa đủ điều kiện. Dev child micro0.453515,
+  precision0.529101,recall0.396825,macroall263=0.068224. Broad micro0.661972/
+  macro0.436652 giữ router. Nhãn AI/quality còn thấp, test KHÔNG đánh giá.
+  Best registry riêng `%LOCALAPPDATA%/kol-phobert/hierarchy/best.json` →
+  improvements/hierarchical-v2-20261220/best-model (~12,2MB), không deploy.
+  Reload khớp devmetrics, path/schema và keys split đạt. Dashboard8767 có panel.
+  Campaign seeded lexical mới mặc định hierarchy_training=conditional-v1,
+  sau broad train chạy sidecar; source query ưu tiên child ít mẫu từ train_counts.
+  Identity cũ giữ nguyên;005 đang crawling không có flag (đã chạy trước tích hợp),
+  cycle mới sau đó tự nhận. Plan mới/E2E đã kiểm; không tăng quota/API/GPU.
+  Xem [docs43](43-hierarchical-topic-training.md).402 main passed/57 skipped,
+  4 numeric E2E riêng đạt; Ruff/JS và live API/UI coverage/timing đạt.
+
+- **Tăng throughput theo yêu cầu mới nhất:** thêm `kol.beeknoee_batch` và
+  `kol.annotation_budget`; policy mới12creator×25bài=300/lượt, batch tối đa10,
+  1800 HTTP/ngày,24 lượt/ngày,không nghỉ cố định. Catalog authenticated50RPM/
+  2000RPD/discount100%; vẫn guard miễn phí/cost và không paid fallback.
+  Cycle mới lưu profile, cycle cũ002 giữ6×10/batch1/api_cap22 để resume không
+  đổi identity. Supervisor đã khởi chạy lại PID33056 (chỉ lịch sử);002 đã
+  finished và003 đang selecting_creators, profile12×25/max_posts300/batch10,
+  api_cap300(là cap HTTP worst-case khi phải giảm batch),global1800/ngày.
+  Tổng203 HTTP hôm nay gồm3 HTTP pilot. Dashboard đã phân biệt
+  số bài với HTTP requests, policy/batch mới hiện trên8767.
+  Journal thêm batches/batch_items, giữ calls làm item ledger, reservation trước
+  HTTP, không retry item đã reserve. Daily count đếm legacy singles+batches,
+  không đếm10 item thành10 calls. Pilot10:1HTTP/10proposal/27,8s; pilot5×2:
+  2HTTP/5proposal/5incomplete/106,5s. Pilot là đánh giá-only,không nhập train.
+  7/10 broad label sets của pilot10 khớp teacher cũ; chưa có GT để kết luận
+  chất lượng. Max output hiện16384 mọi batch; payload user64KiB,không truncate.
+  395 main passed/56 skipped,40 targeted passed; xem [docs42](42-batched-annotation.md).
+
+- **Policy mới nhất theo yêu cầu: chạy liền lượt**, `interval_seconds=0`,
+  migration600/3600→0 có policy_history audit. Giữ200 API/ngày,4 lượt/ngày và
+  mọi seed/best/cycle/reservation. Không bỏ delay giữa request hoặc guard miễn phí.
+  Lượt001 đã finished,178 calls hôm nay; khởi động lại supervisor hợp tác khi
+  đang chờ để tiếp tục ngay lượt002 đa nền tảng với22 request còn lại.
+  Đã khởi chạy lại PID8264 (chỉ lịch sử), kiểm live: running/campaign_running,
+  active `kol-continuous-20261220-002`, selecting_creators, platforms4,cap22.
+  Dashboard hiển thị “Liền lượt / Không nghỉ cố định”.15 targeted tests cho
+  migration/timing/dashboard đạt. Các interval10/60 bên dưới là lịch sử.
+
+- **Lượt continuous001 đã train xong, cải thiện nhẹ:** dataset1272/142/141,
+  dev micro0.635220/macro0.426172 (trước0.633803/0.418436), test không đánh giá
+  lại.39 mẫu train mới,60 calls/50 proposal/10 lỗi của lượt; tổng178/200 hôm nay.
+  Tổng khoảng23 phút: cào6,4phút,gán nhãn15,7phút,train4giây. Interval giảm60→10
+  phút với policy_history audit, giữ budget/seed/best/cycles. Stop hợp tác khi
+  đang chờ rồi khởi chạy lại supervisor PID27768 (chỉ lịch sử, kiểm process thật).
+  State running/waiting_interval, next15:15:37 ngày20/12; lượt002 sẽ đa nền tảng
+  và cap22 request còn lại. Dashboard thêm thời gian stage và ETA gán nhãn.
+  385 main passed/56 skipped,14 targeted passed cho migration/timing/dashboard;
+  chưa biết chất lượng
+  độc lập của model mới. Các mốc labeling/interval60 bên dưới là lịch sử.
+
 - **Mở rộng nguồn theo yêu cầu mới nhất:** thêm `kol.source_pool` và registry
   `config/autotrain-social-creators.json`; campaign lexical mới tự chọn nguồn
   YouTube/TikTok/Facebook/Instagram, ưu tiên phủ nền tảng. Pool từ TikTok sources

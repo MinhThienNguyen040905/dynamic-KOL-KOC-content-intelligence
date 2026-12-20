@@ -12,6 +12,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 
+from kol.annotation_budget import http_reservations
 from kol.source_pool import source_platform
 
 STATIC = Path(__file__).parent / "static"
@@ -60,6 +61,25 @@ def platform_counts(folder):
     return dict(counts)
 
 
+def stage_timings(events, now):
+    stages = {
+        "selecting_creators",
+        "crawling",
+        "labeling",
+        "building_dataset",
+        "training_colab",
+        "training_lexical",
+        "training_hierarchy",
+    }
+    totals = {}
+    for index, event in enumerate(events):
+        if event.get("stage") not in stages or not isinstance(event.get("at"), (int, float)):
+            continue
+        end = events[index + 1].get("at", now) if index + 1 < len(events) else now
+        totals[event["stage"]] = totals.get(event["stage"], 0) + max(0, end - event["at"])
+    return {k: round(v) for k, v in totals.items()}
+
+
 def snapshot(root):
     now = time.time()
     watched_campaign = root.name
@@ -97,6 +117,10 @@ def snapshot(root):
                 "interval_seconds",
                 "training_method",
                 "gpu_enabled",
+                "batch_size",
+                "posts_per_cycle",
+                "creators_per_cycle",
+                "posts_per_creator",
             )
         }
         safe_supervisor["best_dev_micro_f1"] = (best_report.get("dev") or {}).get("micro_f1")
@@ -118,6 +142,9 @@ def snapshot(root):
                 ):
                     annotation[number] = dict(
                         reserved=reserved, proposals=proposals or 0, errors=errors or 0
+                    )
+                    annotation[number]["http_requests"] = http_reservations(
+                        connection, round_number=number
                     )
         except sqlite3.Error:
             warnings.append("Journal gán nhãn đang bận; số liệu sẽ cập nhật lại.")
@@ -174,6 +201,18 @@ def snapshot(root):
                 "new_contents": item.get("new_contents"),
                 "usable_proposals": item.get("usable_new_labels"),
                 "annotation": annotation.get(number, {"reserved": 0, "proposals": 0, "errors": 0}),
+                "batch": {
+                    k: v
+                    for k, v in read_json(folder / "batch-progress.json", {}).items()
+                    if k
+                    in {
+                        "http_requests",
+                        "batch_size",
+                        "last_batch_items",
+                        "pending_this_process",
+                        "elapsed_seconds",
+                    }
+                },
                 "dataset": {s: v.get("count", 0) for s, v in manifest.get("splits", {}).items()},
                 "training": safe_training,
                 "history": [
@@ -189,13 +228,20 @@ def snapshot(root):
                         "name": str(c.get("display_name") or c.get("creator_id") or "Creator"),
                         "topic": c.get("topic"),
                         "platform": source_platform(c.get("url", "")),
+                        "crawl_limit": c.get(
+                            "crawl_limit", state.get("identity", {}).get("posts_per_creator")
+                        ),
+                        "history_records": c.get("history_records", 0),
+                        "raw_records": count_rows(
+                            folder / "raw" / f"creator-{index:02}" / "content.jsonl"
+                        ),
                         "url": c.get("url")
                         if source_platform(c.get("url", ""))
                         and "?" not in c.get("url", "")
                         and "#" not in c.get("url", "")
                         else None,
                     }
-                    for c in creators
+                    for index, c in enumerate(creators)
                 ],
             }
         )
@@ -228,6 +274,16 @@ def snapshot(root):
                 pass
     except OSError:
         pass
+    timings = stage_timings(events, now)
+    label_eta = None
+    current_round = next((r for r in rounds if r["number"] == state.get("round")), {})
+    completed_labels = sum(
+        current_round.get("annotation", {}).get(k, 0) for k in ("proposals", "errors")
+    )
+    if state.get("stage") == "labeling" and completed_labels > 0:
+        remaining = max(0, (current_round.get("new_contents") or 0) - completed_labels)
+        started = max((e["at"] for e in events if e.get("stage") == "labeling"), default=now)
+        label_eta = round(max(0, now - started) / completed_labels * remaining)
     age = max(0, now - active_heartbeat) if active_heartbeat else None
     if state.get("state") == "running" and age is not None and age > 180:
         warnings.append(
@@ -288,6 +344,32 @@ def snapshot(root):
                     "observed_at": manifests[0].stat().st_mtime,
                 }
             )
+    hierarchy = {}
+    hierarchy_registry = read_json(workspace / "hierarchy/best.json", {})
+    hierarchy_metrics = Path(hierarchy_registry.get("metrics", ""))
+    if hierarchy_metrics.name == "metrics.json" and hierarchy_metrics.resolve().is_relative_to(
+        workspace.resolve()
+    ):
+        report = read_json(hierarchy_metrics, {})
+        config = read_json(hierarchy_metrics.parent / "best-model/config.json", {})
+        hierarchy = {
+            k: report.get(k)
+            for k in (
+                "trained_broad_nodes",
+                "trained_child_nodes",
+                "untrained_child_nodes",
+                "total_taxonomy_nodes",
+                "depth_coverage",
+                "min_samples",
+                "deployed",
+            )
+        }
+        hierarchy["taxonomy_version"] = config.get("taxonomy", {}).get("version")
+        hierarchy["dev_children"] = {
+            k: report.get("dev", {}).get("children", {}).get(k)
+            for k in ("micro_f1", "precision", "recall", "macro_f1_all_labels")
+        }
+        hierarchy["currently_training"] = state.get("stage") == "training_hierarchy"
     return {
         "campaign": root.name,
         "watched_campaign": watched_campaign,
@@ -303,19 +385,30 @@ def snapshot(root):
         "baseline_dev_micro_f1": 0.604982206405694,
         "limits": {
             k: state.get("identity", {}).get(k)
-            for k in ("rounds", "creators", "posts_per_creator", "max_posts", "api_cap", "epochs")
+            for k in (
+                "rounds",
+                "creators",
+                "posts_per_creator",
+                "max_posts",
+                "api_cap",
+                "epochs",
+                "batch_size",
+            )
         },
         "totals": {
             "raw": sum(r["raw"] for r in rounds),
             **{
                 k: sum(v[k] for v in annotation.values())
-                for k in ("reserved", "proposals", "errors")
+                for k in ("reserved", "proposals", "errors", "http_requests")
             },
         },
         "rounds": rounds,
         "events": events,
+        "stage_seconds": timings,
+        "label_eta_seconds": label_eta,
         "experiments": experiments,
         "platform_probes": probes,
+        "hierarchy": hierarchy,
         "warnings": warnings,
         "evaluation_note": "Điểm so với nhãn AI, chưa phải ground truth. Ứng viên chưa tự triển khai.",
     }

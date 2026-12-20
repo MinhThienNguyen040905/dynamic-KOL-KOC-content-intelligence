@@ -1,5 +1,21 @@
 # Dashboard theo dõi training local
 
+Bảng creator hiển thị số bài raw trong lượt/giới hạn cào và số bài đã có trước.
+Policy mới lấy tối đa150 bài mới/creator mỗi lần chọn, không giới hạn tổng; lượt đang dở vẫn hiển thị
+giới hạn thực tế của profile cũ. Xem [backfill](44-deeper-creator-crawl.md).
+
+Thêm panel [model nhãn con](43-hierarchical-topic-training.md), số head theo cấp,
+nhánh chưa đủ mẫu và child dev F1/precision; đọc registry riêng, không trộn với
+broad score trên header. Checkpoint vẫn là ứng viên chưa triển khai.
+
+Đã phân biệt số bài reserve và số HTTP request khi [gán nhãn batch](42-batched-annotation.md):
+10 bài trong một batch tính1 HTTP. Header lỗi đếm bài lỗi, không gọi đó là request
+lỗi. Panel policy hiển thị batch/1800 HTTP mỗi ngày; vòng cũ vẫn báo batch1.
+
+Thêm thời gian từng stage từ events local và ETA gán nhãn dựa trên tốc độ của
+lượt hiện tại. ETA là ước tính, không phải deadline hoặc dự đoán model sẽ tốt hơn.
+Thời gian nghỉ giữa lượt đọc trực tiếp từ policy supervisor (hiện0: liền lượt).
+
 Đã có bảng [nguồn đa nền tảng](41-multiplatform-training-sources.md): số bài của
 vòng hiện tại và kết quả probe TikTok/Facebook/Instagram được hiển thị riêng,
 kèm platform của creator. Không cộng raw probe vào dataset/campaign.

@@ -9,15 +9,19 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from kol.annotation_budget import http_reservations
 from kol.autotrain import PROMO_END, ROOT, command
 from kol.colab_training import run_lock, write
 
 VN = timezone(timedelta(hours=7))
 POLICY = {
-    "daily_api_cap": 200,
-    "daily_cycles": 4,
-    "interval_seconds": 3600,
-    "posts_per_cycle": 60,
+    "daily_api_cap": 1800,
+    "daily_cycles": 24,
+    "interval_seconds": 0,
+    "posts_per_cycle": 1800,
+    "creators_per_cycle": 12,
+    "posts_per_creator": 150,
+    "batch_size": 10,
     "training_method": "lexical-dev-only",
     "gpu_enabled": False,
 }
@@ -28,6 +32,38 @@ def read(path, default=None):
         return json.loads(path.read_text(encoding="utf-8-sig"))
     except FileNotFoundError:
         return default
+
+
+def migrate_policy(state, now):
+    previous = state["policy"]
+    if previous == POLICY:
+        return
+    old_other = {k: v for k, v in previous.items() if k != "interval_seconds"}
+    new_other = {k: v for k, v in POLICY.items() if k != "interval_seconds"}
+    legacy = {
+        "daily_api_cap": 200,
+        "daily_cycles": 4,
+        "interval_seconds": previous.get("interval_seconds"),
+        "posts_per_cycle": 60,
+        "training_method": "lexical-dev-only",
+        "gpu_enabled": False,
+    }
+    interval_only = old_other == new_other and previous.get("interval_seconds") in (600, 3600)
+    prior_profile = {**POLICY, "posts_per_cycle": 300, "posts_per_creator": 25}
+    if (
+        not interval_only
+        and previous != prior_profile
+        and not (previous == legacy and previous.get("interval_seconds") in (0, 600, 3600))
+    ):
+        raise ValueError("Unexpected supervisor policy change")
+    state.setdefault("policy_history", []).append(
+        {"at": now, "previous": previous, "current": POLICY.copy()}
+    )
+    state["policy"] = POLICY.copy()
+    if state.get("next_cycle_at") is not None:
+        state["next_cycle_at"] = max(
+            now, state["next_cycle_at"] - previous["interval_seconds"] + POLICY["interval_seconds"]
+        )
 
 
 def day_bounds(now):
@@ -47,9 +83,7 @@ def daily_reservations(training_root, now):
         with sqlite3.connect(
             path.resolve().as_uri() + "?mode=ro", uri=True, timeout=2
         ) as connection:
-            count += connection.execute(
-                "SELECT count(*) FROM calls WHERE reserved_at>=? AND reserved_at<?", (start, end)
-            ).fetchone()[0]
+            count += http_reservations(connection, start, end)
     return count
 
 
@@ -68,7 +102,10 @@ def next_action(state, used, now):
 
 
 def cycle_args(training_root, state, cycle):
-    return [
+    profile = cycle.get(
+        "profile", {"creators": 6, "posts": 10, "batch_size": 1, "max_posts": cycle["api_cap"]}
+    )
+    params = [
         ROOT / ".venv/Scripts/python.exe",
         ROOT / "scripts/autotrain.py",
         "run",
@@ -77,11 +114,11 @@ def cycle_args(training_root, state, cycle):
         "--rounds",
         "1",
         "--creators",
-        "6",
+        str(profile["creators"]),
         "--posts",
-        "10",
+        str(profile["posts"]),
         "--max-posts",
-        str(cycle["api_cap"]),
+        str(profile["max_posts"]),
         "--api-cap",
         str(cycle["api_cap"]),
         "--training-method",
@@ -94,6 +131,13 @@ def cycle_args(training_root, state, cycle):
         "--query-variant",
         str(cycle["variant"]),
     ]
+    if profile["batch_size"] > 1:
+        params += ["--batch-size", str(profile["batch_size"])]
+    if profile.get("backfill_known"):
+        params += ["--backfill-known"]
+    if profile.get("continue_known"):
+        params += ["--continue-known"]
+    return params
 
 
 def finish_cycle(training_root, state, cycle, returncode):
@@ -144,8 +188,7 @@ def supervise(training_root, output):
                 "best_metrics": str(best / "metrics.json"),
                 "best_checkpoint": str(best / "best-model"),
             }
-        if state["policy"] != POLICY:
-            raise ValueError("Supervisor policy changed; review stored policy first")
+        migrate_policy(state, time.time())
         stop = output / "stop.request"
         stop.unlink(missing_ok=True)
         if state["cycles"] and state["cycles"][-1]["state"] == "stopped":
@@ -181,6 +224,17 @@ def supervise(training_root, output):
                     "day": day,
                     "created_at": now,
                     "api_cap": min(POLICY["posts_per_cycle"], POLICY["daily_api_cap"] - used),
+                    "profile": {
+                        "creators": POLICY["creators_per_cycle"],
+                        "posts": POLICY["posts_per_creator"],
+                        "batch_size": POLICY["batch_size"],
+                        "backfill_known": True,
+                        "continue_known": True,
+                        "max_posts": min(
+                            POLICY["posts_per_cycle"],
+                            (POLICY["daily_api_cap"] - used) * POLICY["batch_size"],
+                        ),
+                    },
                     "variant": len(state["cycles"]) + 1,
                 }
                 state["cycles"].append(active)
