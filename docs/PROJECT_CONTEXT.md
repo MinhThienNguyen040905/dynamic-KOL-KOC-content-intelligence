@@ -1,6 +1,55 @@
 # Ngữ cảnh và tiến độ dự án cho phiên làm việc mới
 
-**Cập nhật: 19/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+**Cập nhật: 20/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+
+### Thử kết nối Colab qua REST API — 20/12/2026
+
+- **Thử chạy code thật đã đạt:** `kol.colab_smoke` tạo CPU/standard runtime riêng
+  qua REST, mở session/chạy phép tính qua Hosted MCP. Kết quả tổng bình phương
+  0–9 = **285**, Python **3.13.18/Linux**. Runtime đã xóa, GET xác nhận 404.
+  Evidence `.local/colab-control/cpu-smoke-c4bc6177bf3248eb.json`, state passed.
+  Lượt đầu lỗi parser do execute_code trả SSE; đã thêm parser/regression và chạy
+  lại đạt; cả hai runtime thử đều đã giải phóng. **16 tests liên quan passed**,
+  Ruff/format đạt. Launcher thêm `-Command smoke` (có tạo/xóa CPU runtime thật).
+  Không GPU, Drive mount, dữ liệu training, billing hoặc notebook cũ bị tác động.
+  Chưa kiểm chứng GPU training/nhận checkpoint hoặc điều phối train chạy nền.
+
+- **Mới nhất:** người dùng cung cấp project `crawl-data-se363`; probe với
+  `-QuotaProject crawl-data-se363` trả HTTP 200 cả ba endpoint, `state=connected`.
+  Không runtime đang chạy qua API; T4/standard eligible=true, không bảo đảm cấp GPU.
+  Lưu quota project ở `.local/colab-control/config.json`, launcher tự nạp khi bỏ
+  tham số. Chưa cấp phát runtime/GPU, chạy code hoặc training; không bật billing.
+- Lịch sử trước có project: người dùng đăng nhập lại thành công, `login-status.json=authorized`,
+  token DPAPI đã lưu/nạp được. Probe thật subscription/runtimes/runtimespecs đều
+  HTTP 403 `SERVICE_DISABLED`; metadata chỉ đọc xác định
+  `colaboratory.googleapis.com`, consumer project SDK mặc định `764086051850`.
+  Chưa có quota project người dùng. Cần project có quyền và Colab API được bật,
+  sau đó probe `-QuotaProject PROJECT_ID`; không yêu cầu OAuth lại hoặc tự bật API
+  trên project SDK dùng chung. Chưa cấp phát GPU hoặc chạy training.
+
+- Theo yêu cầu người dùng, thêm `kol/colab_control.py`, launcher
+  `scripts/colab-control.ps1`, requirements và [docs 34](34-colab-control.md).
+  Công cụ training riêng, không ghép vào Airflow/runtime hệ thống.
+- Môi trường `%LOCALAPPDATA%/kol-colab-control/venv`; OAuth client công khai từ
+  googlecolab/google-colab-cli revision `8ba63ff1702dc15a7ac47bf68d187ca826f1d9b7`.
+  Nguồn/hash ở `.local/colab-control/client-source.json`. Token Colab riêng, mã hóa
+  Windows DPAPI, không đọc/đổi token Drive hoặc sửa cấu hình IDE/MCP.
+- Bốn test local đạt; chỉ hỗ trợ OAuth và GET subscription/runtimes/runtimespecs,
+  báo cáo bỏ connection tokens/body lỗi. **Chờ người dùng xác thực OAuth**, chưa
+  có bằng chứng authenticated probe thành công. Form local port 8766 hết hạn 15 phút.
+- Tổng kiểm tra liên quan **7 passed**, Ruff/format và PowerShell parse đạt.
+  Khởi chạy helper OAuth nền bị automatic approval chặn (`blocked by policy`);
+  helper chưa chạy. Người dùng cần tự chạy `scripts/colab-control.ps1 -Command login`
+  rồi mở form local. Không thử cơ chế khác để vượt quyết định chặn.
+- Chưa tạo runtime/GPU, chạy code/training, tự giám sát nền hoặc chuyển model vào
+  ứng dụng. Cần probe thật rồi mới kiểm chứng bước thực thi riêng. Không tác động
+  notebook/Colab runtime hiện có, Docker, bình luận hoặc checkpoint cũ.
+- Người dùng sau đó đã lấy mã Google nhưng POST form local lỗi chung; chưa có
+  token lưu. Bản đầu nuốt chi tiết lỗi nên chưa xác định nguyên nhân thật. Đã thêm
+  chẩn đoán stage/reason an toàn ở `login-status.json` và form, chuẩn hóa granted
+  scopes dạng chuỗi/list; **12 tests liên quan passed**, Ruff/format đạt. Cần user
+  chạy login lại, lấy mã mới; không tái sử dụng mã trong ảnh/chat. Chưa xác nhận
+  sửa được kết nối tài khoản thực tế.
 
 ### Chuẩn bị training GPU trên Colab — 19/12/2026
 

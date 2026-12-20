@@ -1,5 +1,8 @@
 # Train PhoBERT trên Google Colab
 
+Thử kết nối Colab bằng REST API độc lập với Airflow: [docs 34](34-colab-control.md).
+Hiện chờ OAuth; chưa thay thế luồng chạy notebook bên dưới.
+
 Thiết lập 19/12/2026 theo yêu cầu chuyển training lên Colab. **Chưa có kết quả
 GPU hoàn tất**: notebook và gói model đã upload, checksum Drive/size khớp local.
 Output notebook mới nhất đã xác nhận **Tesla T4**, **PyTorch 2.14.1+cu130** và
