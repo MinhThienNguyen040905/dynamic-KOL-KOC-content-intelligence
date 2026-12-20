@@ -1,6 +1,29 @@
 # Ngữ cảnh và tiến độ dự án cho phiên làm việc mới
 
-**Cập nhật: 20/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+**Cập nhật: 21/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+
+### Tạm dừng theo yêu cầu để tắt máy — 21/12/2026, 00:16–00:17
+
+- **Không tự khởi động lại.** Người dùng yêu cầu dừng và tiếp tục ở phiên sau.
+  Đã gọi launcher stop, xác nhận supervisor và cycle010 đều `stopped`, không còn
+  process supervisor/campaign/crawler/hierarchical-training/lexical-training.
+  Campaign010 ghi `needs_attention/RuntimeError` do lệnh dừng ở stage crawling;
+  supervisor giữ cycle stopped để resume, không xóa hoặc reset journal.
+- Lượt001–009 đã kết thúc.010 dùng incremental-v1/continue_known,12 creator,
+  tối đa150 bài mới/creator/lần,1800 bài/lượt; tổng creator không bị chặn ở150.
+  010 đã lưu555 raw: creator00=149,01=2,02=122,03=149,04=23,05=110;
+  chưa xử lý creator06–11. Một số nguồn có trạng thái partial_or_blocked;
+  không suy đủ150 hay thành công hoàn toàn. Chưa có lời gọi gán nhãn của010.
+- Dataset tích lũy mới nhất ở autolearn/kol-continuous-20261220-009/round-01/dataset:
+  **2634 train/142 dev/141 test**.009 có249 bài reserve,229 proposal,20 lỗi.
+  Tổng2688 dòng raw trong các campaign autolearn (không phải unique toàn cục,
+  không bao gồm toàn bộ seed ngoài; không đồng nhất với mẫu train).
+  Journal009/010 `PRAGMA quick_check=ok` khi đọc chỉ kiểm tra.
+- Best broad và best hierarchy vẫn ở007; hierarchy154 child đã học/109 chưa đủ.
+  Chưa triển khai, chưa benchmark nhãn người. Các snapshot “đang chạy” bên dưới
+  là lịch sử. Trạng thái hiện tại và lệnh resume: [bàn giao tạm dừng](45-training-pause-handoff.md).
+  Chỉ cập nhật tài liệu và kiểm tra runtime/artifact, không chạy lại suite;
+  lần kiểm code gần nhất406 passed/57 skipped.
 
 ### Tự chọn creator → cào → gán nhãn → dataset → train theo vòng — 20/12/2026
 

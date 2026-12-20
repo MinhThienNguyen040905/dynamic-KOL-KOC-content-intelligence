@@ -2,6 +2,14 @@
 
 **Biên soạn: 16/12/2026, múi giờ Việt Nam (UTC+7).**
 
+**Bổ sung trạng thái21/12/2026:** người dùng yêu cầu tạm dừng training để tắt máy.
+Đã xác nhận supervisor/cycle010 stopped và không còn process công việc.010 đã
+lưu555 raw, chưa gán nhãn; dataset mới nhất2634 train/142 dev/141 test ở009.
+Best broad/hierarchy vẫn007,154 child đã học; chưa deploy. Policy mới lấy tối đa
+150 bài mới/creator/lần, không chặn tổng150. Không tự restart khi đọc bàn giao.
+Xem [trạng thái hiện hành](docs/PROJECT_CONTEXT.md) và [lệnh tiếp tục](docs/45-training-pause-handoff.md).
+Các mô tả trạng thái ở phần còn lại được biên soạn trước mốc này.
+
 Tài liệu này có thể được sao chép nguyên văn sang một chat AI khác để hiểu dự án mà không cần đọc lịch sử hội thoại. Nó tổng hợp phạm vi, kiến trúc, trạng thái triển khai, bằng chứng, giới hạn và hướng đang thảo luận. Các số liệu kiểm chứng là snapshot theo ngày ghi nhận, không phải trạng thái live được bảo đảm mãi về sau.
 
 Nếu có quyền truy cập repository, AI cần đọc thêm `AGENTS.md`, `docs/PROJECT_CONTEXT.md`, `README.md` và code liên quan trước khi sửa. Không suy rằng mọi thiết kế trong tài liệu đã được triển khai, mọi test đã chạy lại, hoặc mọi đề xuất đã được người dùng/giảng viên chấp thuận. Khi có mâu thuẫn, ưu tiên hướng dẫn mới của người dùng và bằng chứng code/runtime mới hơn.

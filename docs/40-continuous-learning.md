@@ -1,5 +1,9 @@
 # Bộ điều phối học liên tục
 
+**Snapshot21/12: đã tạm dừng theo yêu cầu người dùng để tắt máy.** Supervisor và
+cycle010 stopped, không còn process công việc. [Bàn giao và resume](45-training-pause-handoff.md)
+ghi raw555 bài đang dở, dataset2634/142/141 và lệnh chạy tiếp; không tự restart.
+
 Theo yêu cầu học nhãn con, campaign lexical có seed mới sẽ thêm
 [hierarchical sidecar](43-hierarchical-topic-training.md) sau broad train, giữ
 registry model phân cấp riêng. Cycle cũ đang dở không bị đổi identity. Source query

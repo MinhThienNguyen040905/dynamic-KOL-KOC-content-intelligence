@@ -5,6 +5,8 @@
 Để chuyển ngữ cảnh sang chat AI khác, sao chép toàn bộ [bản tổng quan độc lập cho AI](PROJECT_OVERVIEW_FOR_AI.md), gồm kiến trúc, trạng thái, giới hạn và các hướng đang thảo luận.
 
 **Bình luận tạm ngưng từ 17/12 theo yêu cầu người dùng.** Hệ thống mặc định tập trung phân tích bài/video.
+**Training đã tạm dừng theo yêu cầu21/12 để tắt máy:** lượt010 đã lưu555 bài,
+dataset mới nhất2634/142/141. [Tiến độ và cách chạy tiếp](docs/45-training-pause-handoff.md).
 Thiết lập dataset, train PhoBERT thử nghiệm và train tiếp: [hướng dẫn training](docs/32-phobert-training.md).
 Notebook GPU Colab và cách chạy/resume: [training trên Colab](docs/33-colab-training.md).
 Điều phối training tự động qua API, chạy nền riêng với hệ thống:
