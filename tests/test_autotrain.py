@@ -251,8 +251,9 @@ def test_native_child_tracking_is_read_only_and_checks_our_executable():
     assert not child_alive({"pid": os.getpid(), "executable": "C:/wrong-executable.exe"})
 
 
+@pytest.mark.parametrize("method", ["colab", "lexical"])
 def test_complete_campaign_selects_crawls_labels_builds_trains_and_keeps_test_locked(
-    tmp_path, monkeypatch
+    tmp_path, monkeypatch, method
 ):
     from kol import autotrain
     from kol.multimodal import prepare
@@ -266,6 +267,7 @@ def test_complete_campaign_selects_crawls_labels_builds_trains_and_keeps_test_lo
     labels.parent.mkdir(parents=True)
     (project / "config").mkdir()
     (project / "config/autotrain-topics.json").write_text(json.dumps({"health": "public query"}))
+    (project / "config/autotrain-social-creators.json").write_text('{"creators":[]}')
 
     def make_proposal(index, old=False):
         request = PreparationRequest.model_validate(
@@ -323,6 +325,21 @@ def test_complete_campaign_selects_crawls_labels_builds_trains_and_keeps_test_lo
             )
             path.mkdir(parents=True)
             (path / "content.jsonl").write_text("{}")
+        elif any(v.endswith("lexical-training.py") for v in values):
+            output = __import__("pathlib").Path(values[values.index("--output") + 1])
+            output.mkdir(parents=True)
+            (output / "metrics.json").write_text(
+                json.dumps(
+                    {
+                        "dev": {"micro_f1": 0.7},
+                        "baseline_dev": {"micro_f1": 0.6},
+                        "test": None,
+                        "selected": "synthetic",
+                    }
+                )
+            )
+            (output / "status.json").write_text('{"state":"finished"}')
+            assert "--dev-only" in values
         else:
             checkpoint = training_output / "artifacts/best-epoch-01"
             checkpoint.mkdir(parents=True)
@@ -340,6 +357,7 @@ def test_complete_campaign_selects_crawls_labels_builds_trains_and_keeps_test_lo
 
     class Builder:
         def build(self, project, training_root, *, dataset, archive, write_notebook):
+            assert method == "colab"
             assert write_notebook is False
             archive.parent.mkdir(parents=True)
             archive.write_bytes(b"synthetic-bundle")
@@ -368,7 +386,10 @@ def test_complete_campaign_selects_crawls_labels_builds_trains_and_keeps_test_lo
         api_cap=200,
         epochs=1,
         crawler_python=sys.executable,
+        training_method=method,
+        baseline_metrics=tmp_path / "baseline.json",
     )
+    args.baseline_metrics.write_text('{"dev":{"micro_f1":0.6}}')
     assert execute_campaign(args) == 0
     state = json.loads((args.output / "campaign.json").read_text())
     assert state["state"] == "finished" and state["rounds"][0]["improved"]
@@ -376,3 +397,11 @@ def test_complete_campaign_selects_crawls_labels_builds_trains_and_keeps_test_lo
     assert_locked(initial, args.output / "round-01/dataset")
     candidate = json.loads((args.output / "best-candidate.json").read_text())
     assert candidate["deployed"] is False and candidate["selection_split"] == "dev"
+    if method == "lexical":
+        assert set(state["identity"]["platforms"]) == {"youtube", "tiktok", "instagram", "facebook"}
+        # Existing YouTube-only identities keep their frozen source policy on resume.
+        state["identity"].pop("platforms")
+        state["identity"].pop("social_config")
+        (args.output / "campaign.json").write_text(json.dumps(state))
+        assert execute_campaign(args) == 0
+        assert len(calls) == 3

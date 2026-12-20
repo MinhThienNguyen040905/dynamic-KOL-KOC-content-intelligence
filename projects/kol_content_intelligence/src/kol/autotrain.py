@@ -22,6 +22,7 @@ from kol.colab_training import digest as file_digest
 from kol.colab_training import run_lock, write
 from kol.dataset_annotation import read_inputs
 from kol.multimodal import AnalysisValidationRequest, PreparationRequest, digest, prepare
+from kol.source_pool import creator_key, social_candidates, source_platform, valid_social
 from kol.taxonomy import load_taxonomy
 from kol.training_data import build as build_dataset
 from kol.training_data import normalize_text
@@ -66,6 +67,11 @@ def rank_topics(dataset, topics, target=100):
 
 
 def valid_creator(candidate):
+    platform = source_platform(candidate.get("url", ""))
+    if platform in {"tiktok", "instagram", "facebook"}:
+        return valid_social(candidate)
+    if platform != "youtube":
+        return False
     url = urlparse(candidate.get("url", ""))
     video = urlparse(candidate.get("evidence_url", ""))
     name = candidate.get("display_name") or ""
@@ -90,23 +96,39 @@ def valid_creator(candidate):
     )
 
 
-def select_creators(candidates, ranking, used, limit):
+def select_creators(candidates, ranking, used, limit, *, platform_diversity=False):
     priority = {item["topic"]: i for i, item in enumerate(ranking)}
-    chosen, seen = [], set(used)
+    chosen, seen = [], {creator_key(url) for url in used}
     ordered = sorted(
         enumerate(candidates), key=lambda pair: (priority.get(pair[1].get("topic"), 999), pair[0])
     )
     # First cover different underrepresented topics; then fill remaining slots.
     covered = set()
+    if platform_diversity:
+        for platform in ("tiktok", "facebook", "instagram", "youtube"):
+            for _, candidate in ordered:
+                url = candidate.get("url")
+                if (
+                    source_platform(url or "") != platform
+                    or creator_key(url or "") in seen
+                    or not valid_creator(candidate)
+                ):
+                    continue
+                chosen.append(candidate)
+                seen.add(creator_key(url))
+                covered.add(candidate["topic"])
+                break
+            if len(chosen) >= limit:
+                return chosen
     for diverse in (True, False):
         for _, candidate in ordered:
             url = candidate.get("url")
-            if url in seen or not valid_creator(candidate):
+            if creator_key(url or "") in seen or not valid_creator(candidate):
                 continue
             if diverse and candidate["topic"] in covered:
                 continue
             chosen.append(candidate)
-            seen.add(url)
+            seen.add(creator_key(url))
             covered.add(candidate["topic"])
             if len(chosen) >= limit:
                 return chosen
@@ -518,11 +540,61 @@ def execute_campaign(args):
         return campaign(args, root)
 
 
+def train_lexical(directory, dataset, baseline_metrics, training_root, stop_file):
+    output = directory / "lexical"
+    if not (output / "metrics.json").exists():
+        code = command(
+            [
+                training_root / "venv/Scripts/python.exe",
+                ROOT / "scripts/lexical-training.py",
+                "--dataset",
+                dataset,
+                "--baseline-metrics",
+                baseline_metrics,
+                "--output",
+                output,
+                "--dev-only",
+            ],
+            directory / "lexical.log",
+            1800,
+            stop_file,
+        )
+        if code:
+            raise RuntimeError("Lexical training needs attention")
+    report = json.loads((output / "metrics.json").read_text(encoding="utf-8"))
+    progress = json.loads((output / "status.json").read_text(encoding="utf-8"))
+    if progress.get("state") != "finished" or report.get("test") is not None:
+        raise ValueError("Incomplete or unexpected lexical evaluation")
+    return {
+        "dev_micro_f1": (report.get("dev") or report["baseline_dev"])["micro_f1"],
+        "best_checkpoint_dir": str(output / "best-model") if report.get("selected") else None,
+        "metrics": str(output / "metrics.json"),
+    }
+
+
 def campaign(args, root):
     training_root = Path(os.environ["LOCALAPPDATA"]) / "kol-phobert"
     initial_dataset = ROOT / "data/training/phobert-broad-v1-20261219"
     initial_labels = ROOT / "data/annotations/drive-all-fast-auto-20261219/labels.jsonl"
+    seed_round = getattr(args, "seed_round", None)
+    method = getattr(args, "training_method", "colab")
+    if seed_round:
+        initial_dataset = seed_round / "dataset"
+        initial_labels = seed_round / "combined-labels.jsonl"
     topics = json.loads((ROOT / "config/autotrain-topics.json").read_text(encoding="utf-8"))
+    state_path = root / "campaign.json"
+    prior_identity = (
+        json.loads(state_path.read_text(encoding="utf-8"))["identity"]
+        if state_path.exists()
+        else None
+    )
+    platforms = getattr(args, "platforms", None) or (
+        prior_identity.get("platforms", ["youtube"])
+        if prior_identity is not None
+        else ["youtube", "tiktok", "facebook", "instagram"]
+        if method == "lexical"
+        else ["youtube"]
+    )
     identity = {
         "rounds": args.rounds,
         "creators": args.creators,
@@ -535,7 +607,17 @@ def campaign(args, root):
         "labels": file_digest(initial_labels),
         "topics": digest(topics),
     }
-    state_path = root / "campaign.json"
+    if seed_round or method != "colab":
+        identity.update(
+            training_method=method,
+            seed_round=str(seed_round),
+            baseline_metrics=file_digest(args.baseline_metrics),
+            query_variant=getattr(args, "query_variant", 0),
+            exclude_history=bool(getattr(args, "exclude_history", False)),
+        )
+    if platforms != ["youtube"]:
+        identity["platforms"] = platforms
+        identity["social_config"] = file_digest(ROOT / "config/autotrain-social-creators.json")
     if state_path.exists():
         state = json.loads(state_path.read_text(encoding="utf-8"))
         if state["identity"] != identity:
@@ -546,7 +628,11 @@ def campaign(args, root):
             "created_at": time.time(),
             "state": "prepared",
             "rounds": [],
-            "best_dev_micro_f1": 0.604982206405694,
+            "best_dev_micro_f1": (
+                json.loads(args.baseline_metrics.read_text(encoding="utf-8"))["dev"]["micro_f1"]
+                if method == "lexical"
+                else 0.604982206405694
+            ),
             "no_gain_patience": 2,
         }
         write(state_path, state)
@@ -556,7 +642,8 @@ def campaign(args, root):
             {
                 "identity": identity,
                 "ranking": rank_topics(initial_dataset, topics),
-                "source_mode": "youtube-public-channel-metadata",
+                "source_mode": "public-profile-metadata",
+                "platforms": platforms,
                 "new_media_download": False,
                 "calls_made": 0,
                 "training_jobs_max": args.rounds,
@@ -613,7 +700,18 @@ def campaign(args, root):
             selection_path = directory / "selected-creators.json"
             if not selection_path.exists():
                 candidates = []
+                if any(p != "youtube" for p in platforms):
+                    candidates, diagnostics = social_candidates(
+                        Path(args.crawler_python).parent.parent.parent,
+                        ROOT / "config/autotrain-social-creators.json",
+                        platforms,
+                        training_root / "platform-probes",
+                        project_history=training_root / "autolearn",
+                    )
+                    write(directory / "platform-discovery.json", diagnostics)
                 for item in ranking[: args.creators]:
+                    if "youtube" not in platforms:
+                        break
                     output = directory / ("search-" + item["topic"] + ".json")
                     if not output.exists():
                         command(
@@ -622,9 +720,24 @@ def campaign(args, root):
                                 ROOT / "scripts/autotrain-source.py",
                                 "discover",
                                 "--query",
-                                item["query"],
+                                item["query"]
+                                + (
+                                    [
+                                        "",
+                                        " Việt Nam",
+                                        " hướng dẫn",
+                                        " chia sẻ kinh nghiệm",
+                                        " kiến thức",
+                                        " thực tế",
+                                    ][getattr(args, "query_variant", 0) % 6]
+                                ),
                                 "--output",
                                 output,
+                                *(
+                                    ["--search-limit", "8"]
+                                    if getattr(args, "exclude_history", False)
+                                    else []
+                                ),
                             ],
                             directory / ("search-" + item["topic"] + ".log"),
                             120,
@@ -636,7 +749,15 @@ def campaign(args, root):
                             for r in json.loads(output.read_text(encoding="utf-8"))
                         ]
                 used = used_creator_urls(root)
-                selected = select_creators(candidates, ranking, used, args.creators)
+                if getattr(args, "exclude_history", False):
+                    used.update(
+                        row["url"]
+                        for path in root.parent.glob("*/round-*/selected-creators.json")
+                        for row in json.loads(path.read_text(encoding="utf-8"))
+                    )
+                selected = select_creators(
+                    candidates, ranking, used, args.creators, platform_diversity=len(platforms) > 1
+                )
                 write(selection_path, selected)
             selected = json.loads(selection_path.read_text(encoding="utf-8"))
             if not selected:
@@ -644,6 +765,7 @@ def campaign(args, root):
                 return 0
             status("crawling", selected_creators=len(selected))
             raw_inputs = []
+            crawl_results = []
             for index, creator in enumerate(selected):
                 crawl_id = f"creator-{index:02}"
                 raw = directory / "raw" / crawl_id
@@ -677,6 +799,8 @@ def campaign(args, root):
                     "--transfer-buffer-mb",
                     "50",
                 ]
+                if source_platform(creator["url"]) == "facebook":
+                    params += ["--max-scrolls", "5", "--stale-scrolls", "2", "--scroll-delay", "2"]
                 process_file = directory / f"crawl-{index:02}.process.json"
                 active_child = process_file.exists() and child_alive(
                     json.loads(process_file.read_text(encoding="utf-8"))
@@ -684,8 +808,28 @@ def campaign(args, root):
                 if (raw / "content.jsonl").exists() and not active_child:
                     # Frozen completed metadata is reused; do not extend scope after a restart.
                     raw_inputs.append((raw / "content.jsonl", True))
+                    crawl_results.append(
+                        {
+                            "url": creator["url"],
+                            "platform": source_platform(creator["url"]),
+                            "records": len(rows(raw / "content.jsonl")),
+                            "state": "reused",
+                        }
+                    )
+                    write(directory / "source-results.json", crawl_results)
                     continue
-                command(params, directory / f"crawl-{index:02}.log", 480, stop_file)
+                code = command(params, directory / f"crawl-{index:02}.log", 480, stop_file)
+                crawl_results.append(
+                    {
+                        "url": creator["url"],
+                        "platform": source_platform(creator["url"]),
+                        "records": len(rows(raw / "content.jsonl"))
+                        if (raw / "content.jsonl").exists()
+                        else 0,
+                        "state": "completed" if code == 0 else "partial_or_blocked",
+                    }
+                )
+                write(directory / "source-results.json", crawl_results)
                 if (raw / "content.jsonl").exists():
                     raw_inputs.append((raw / "content.jsonl", True))
             requests, quarantine = read_inputs(raw_inputs)
@@ -730,56 +874,66 @@ def campaign(args, root):
             if not dataset.exists():
                 build_dataset(combined, dataset, previous)
             assert_locked(previous, dataset)
-            archive = directory / "bundle" / "training.zip"
-            if not archive.exists() or not (archive.parent / "export.json").exists():
-                load_builder().build(
-                    ROOT, training_root, dataset=dataset, archive=archive, write_notebook=False
+            if method == "lexical":
+                status("training_lexical", round=number)
+                result = train_lexical(
+                    directory, dataset, args.baseline_metrics, training_root, stop_file
                 )
-            exported = json.loads((archive.parent / "export.json").read_text(encoding="utf-8"))
-            status("waiting_for_training_slot", round=number)
-            existing = training_root / "automated-runs/phobert-auto-v1-20261220/run.json"
-            wait_until = time.monotonic() + 3600
-            while existing.exists() and json.loads(existing.read_text(encoding="utf-8")).get(
-                "state"
-            ) not in {
-                "finished",
-                "stopped",
-                "failed",
-            }:
-                if time.monotonic() > wait_until or stop_file.exists():
-                    raise RuntimeError(
-                        "Earlier training run needs attention; not allocating another GPU"
+                round_state["metrics"] = result["metrics"]
+            else:
+                archive = directory / "bundle" / "training.zip"
+                if not archive.exists() or not (archive.parent / "export.json").exists():
+                    load_builder().build(
+                        ROOT, training_root, dataset=dataset, archive=archive, write_notebook=False
                     )
-                time.sleep(20)
-            status("training_colab", round=number)
-            training_output = directory / "training"
-            training_output.mkdir(exist_ok=True)
-            code = command(
-                [
-                    Path(os.environ["LOCALAPPDATA"]) / "kol-colab-control/venv/Scripts/python.exe",
-                    ROOT / "scripts/colab-training.py",
-                    "run",
-                    "--bundle",
-                    archive,
-                    "--bundle-sha256",
-                    exported["sha256"],
-                    "--output",
+                exported = json.loads((archive.parent / "export.json").read_text(encoding="utf-8"))
+                status("waiting_for_training_slot", round=number)
+                existing = training_root / "automated-runs/phobert-auto-v1-20261220/run.json"
+                wait_until = time.monotonic() + 3600
+                while existing.exists() and json.loads(existing.read_text(encoding="utf-8")).get(
+                    "state"
+                ) not in {
+                    "finished",
+                    "stopped",
+                    "failed",
+                }:
+                    if time.monotonic() > wait_until or stop_file.exists():
+                        raise RuntimeError(
+                            "Earlier training run needs attention; not allocating another GPU"
+                        )
+                    time.sleep(20)
+                status("training_colab", round=number)
+                training_output = directory / "training"
+                training_output.mkdir(exist_ok=True)
+                code = command(
+                    [
+                        Path(os.environ["LOCALAPPDATA"])
+                        / "kol-colab-control/venv/Scripts/python.exe",
+                        ROOT / "scripts/colab-training.py",
+                        "run",
+                        "--bundle",
+                        archive,
+                        "--bundle-sha256",
+                        exported["sha256"],
+                        "--output",
+                        training_output,
+                        "--epochs",
+                        str(args.epochs),
+                        "--max-hours",
+                        "3",
+                    ],
+                    directory / "training.log",
+                    3 * 3600 + 300,
+                    stop_file,
                     training_output,
-                    "--epochs",
-                    str(args.epochs),
-                    "--max-hours",
-                    "3",
-                ],
-                directory / "training.log",
-                3 * 3600 + 300,
-                stop_file,
-                training_output,
-            )
-            if code:
-                raise RuntimeError("Training controller needs attention; preserve its artifacts")
-            result = json.loads((training_output / "run.json").read_text(encoding="utf-8"))
-            if result.get("state") != "finished" or not result.get("cleanup_confirmed"):
-                raise RuntimeError("Training result or runtime cleanup is incomplete")
+                )
+                if code:
+                    raise RuntimeError(
+                        "Training controller needs attention; preserve its artifacts"
+                    )
+                result = json.loads((training_output / "run.json").read_text(encoding="utf-8"))
+                if result.get("state") != "finished" or not result.get("cleanup_confirmed"):
+                    raise RuntimeError("Training result or runtime cleanup is incomplete")
             score = result["dev_micro_f1"]
             improved = score > state["best_dev_micro_f1"]
             round_state.update(
@@ -830,9 +984,19 @@ def main():
     parser.add_argument("--api-cap", type=int, default=200)
     parser.add_argument("--epochs", type=int, default=8)
     parser.add_argument("--resume-no-gain", action="store_true")
+    parser.add_argument("--training-method", choices=["colab", "lexical"], default="colab")
+    parser.add_argument("--seed-round", type=Path)
+    parser.add_argument("--baseline-metrics", type=Path)
+    parser.add_argument("--query-variant", type=int, default=0)
+    parser.add_argument("--exclude-history", action="store_true")
+    parser.add_argument(
+        "--platforms", nargs="+", choices=["youtube", "tiktok", "instagram", "facebook"]
+    )
     args = parser.parse_args()
     if args.resume_no_gain and args.action != "run":
         parser.error("--resume-no-gain requires run")
+    if (args.training_method == "lexical" or args.seed_round) and not args.baseline_metrics:
+        parser.error("A seeded/lexical campaign needs --baseline-metrics")
     if args.action == "status":
         state = json.loads((args.output / "campaign.json").read_text(encoding="utf-8"))
         journal = args.output / "teacher.sqlite3"

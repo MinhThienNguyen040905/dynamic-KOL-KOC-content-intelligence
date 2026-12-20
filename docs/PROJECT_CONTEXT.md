@@ -4,6 +4,62 @@
 
 ### Tự chọn creator → cào → gán nhãn → dataset → train theo vòng — 20/12/2026
 
+- **Mở rộng nguồn theo yêu cầu mới nhất:** thêm `kol.source_pool` và registry
+  `config/autotrain-social-creators.json`; campaign lexical mới tự chọn nguồn
+  YouTube/TikTok/Facebook/Instagram, ưu tiên phủ nền tảng. Pool từ TikTok sources
+  đã cấu hình+có bài thật, link xã hội trong mô tả raw YouTube và registry có
+  evidence. Preflight14 TikTok/6 Facebook, IG cooldown; chọn1TT+1FB+4YT.
+  Probe thật trên máy: TikTok1 bài completed, Facebook1 bài completed,
+  Instagram0/BadResponseException. Root `%LOCALAPPDATA%/kol-phobert/platform-probes/20261220/`.
+  Metadata-only, không API teacher, không sửa tool/credential. Bài probe chưa vào
+  train. IG tạm cooldown24h; không tự đăng nhập. Dashboard8767 có bảng platform/
+  source result/probe riêng.383 main tests passed/56 skipped, Ruff/JS đạt.
+  Lượt `kol-continuous-20261220-001` giữ identity YouTube và đang labeling;
+  lượt mới kế tiếp của supervisor nhận đa nền tảng, không reset quota. Xem
+  [docs41](41-multiplatform-training-sources.md).
+
+- **Mới nhất: bộ điều phối liên tục đang chạy theo yêu cầu người dùng.** Thêm
+  `kol.continual_training`, `scripts/continual-training.ps1/.py`; launcher run
+  -Detached khởi chạy PID15016 (luôn kiểm process thật). State tại
+  `%LOCALAPPDATA%/kol-phobert/continual/main/state.json`. Active campaign
+  `kol-continuous-20261220-001`, đang cào từ6 creator mới, có raw thật; chưa có
+  model mới từ lượt này. Seed dataset vòng2 và best lexical0.633803/0.418436 dev.
+  User giao agent chọn tiêu chí: tăng micro và macro không giảm, cần đánh giá
+  độc lập trước khi chốt; không hứa tối ưu toàn cục.200 API reservations/ngày VN
+  (tính journal cũ),60 bài/lượt, tối đa4 lượt/ngày, cách60 phút sau hoàn tất.
+  Hết budget chờ ngày mới; không dừng supervisor khi một lượt không tăng điểm.
+  Dataset tích lũy, giữ split/nhãn cũ; train lexical CPU --dev-only, GPU tắt,
+  không tự deploy hoặc đọc test mỗi lượt. Ưu đãi hết25/12 thì chặn API; không
+  paid fallback. Lỗi cần kiểm tra giữ needs_attention, không reset campaign/quota.
+  Dashboard8767 đã theo active campaign và hiển thị panel supervisor/budget/best.
+  374 main passed/56 skipped,27 targeted/2 numeric E2E đạt; xem
+  [docs40](40-continuous-learning.md).
+  Chưa cấu hình tự khởi động sau reboot; máy phải bật và có mạng.
+
+- **Ứng viên cải thiện mới đã train xong:** theo yêu cầu tiếp tục, thêm
+  `kol.lexical_training`, TF-IDF word/char+LinearSVC trên dataset vòng2,6 cấu hình
+  chọn bằng dev. Best word_char-C0.25: dev micro0.633803/macro0.418436,
+  test micro0.549451/macro0.416625, tăng so với V2(0.604982/0.513889 micro).
+  Đây là bộ phân loại riêng, không phải PhoBERT fine-tune tốt hơn. Nhãn AI/test
+  đã xem nhiều lần, chưa có đánh giá người/creator holdout; chưa triển khai.
+  Artifact `%LOCALAPPDATA%/kol-phobert/improvements/lexical-v1-20261220/`, model
+  khoảng2,48MB; nạp lại khớp metrics, dev-review72 bài. Không gọi API/GPU mới.
+  Dashboard8767 đã cập nhật bảng thí nghiệm bổ sung và đang chạy; lượt train CPU
+  này hoàn tất, chưa ghép vào campaign.366 main passed/56 skipped,1 numeric E2E
+  riêng đạt. Xem [docs39](39-lexical-topic-model.md).
+
+- **Mới nhất: vòng2 đã hoàn tất, dashboard đang phục vụ.** Campaign
+  `kol-autolearn-20261220` finished/no_dev_improvement. Tổng118 raw,
+  118 reservations/113 proposals/5 errors; vòng2 có60 raw,51 proposal đủ điều kiện
+  trước gộp, dataset cuối1233/142/141. Train3 epoch, best0, dev0.604982/test0.513889;
+  chưa tăng V2. Artifact tải đủ, cleanup_confirmed=true cả hai vòng; lỗi sync_retry
+  trước đó đã phục hồi. Không còn job training của campaign.
+  Thêm dashboard chỉ đọc độc lập ở http://127.0.0.1:8767, server đang chạy nền,
+  tự làm mới5 giây. Launcher `scripts/training-dashboard.ps1 -Open`; xem
+  [docs38](38-training-dashboard.md).3 test dashboard/18 targeted với autotrain đạt,
+  Ruff/JS syntax/PS parse đạt; HTTP thật200 và render/tab/chart kiểm bằng DOM stub.
+  Không đổi model phục vụ. Các dòng đang chạy bên dưới là lịch sử.
+
 - **Đang chạy tiếp theo yêu cầu mới nhất:** đã sửa policy dừng sớm và khởi chạy
   `scripts/autotrain.ps1 -Action run -Detached -ResumeNoGain`, campaign cũ
   `kol-autolearn-20261220`. Đã sửa thêm lỗi Windows đọc JSON tiếng Việt không chỉ

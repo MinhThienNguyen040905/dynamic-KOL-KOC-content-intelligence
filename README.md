@@ -11,8 +11,17 @@ Notebook GPU Colab và cách chạy/resume: [training trên Colab](docs/33-colab
 [hướng dẫn](docs/35-automated-training.md).
 Tự chọn creator, cào, gán nhãn và train theo vòng có giới hạn:
 [quy trình phát triển model tự động](docs/36-autonomous-learning.md).
+[Bộ điều phối chạy liên tục](docs/40-continuous-learning.md):
+`scripts/continual-training.ps1 -Action run -Detached`, tự tích lũy dataset và
+train theo lịch/ngân sách, không kết thúc sau một lượt chưa tăng điểm.
+[Nguồn đa nền tảng](docs/41-multiplatform-training-sources.md): lượt mới tự chọn
+YouTube/TikTok/Facebook; Instagram đang chờ sau lỗi truy cập metadata.
+Theo dõi tiến trình local: chạy `scripts/training-dashboard.ps1 -Open`, mở
+[dashboard training](http://127.0.0.1:8767) ([hướng dẫn](docs/38-training-dashboard.md)).
 Thí nghiệm cải thiện sau vòng train không tăng điểm:
 [giữ encoder và refit head](docs/37-phobert-head-refit.md).
+[Ứng viên từ/ký tự](docs/39-lexical-topic-model.md) đã tăng dev/test F1 trên bộ
+nhãn AI hiện có; giữ riêng để đánh giá, chưa triển khai.
 Đã train PhoBERT cho 16 nhóm lớn và fine-tune tiếp hai block cuối; chưa tích hợp predictor vào hệ thống.
 Code, dữ liệu, lịch sử và credential bình luận được giữ để nâng cấp sau. Hai service bình luận thuộc
 profile Compose `comments`; giao diện chỉ hiện bình luận khi `COMMENTS_ENABLED=1`.

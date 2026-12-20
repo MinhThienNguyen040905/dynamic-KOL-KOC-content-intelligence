@@ -1,0 +1,22 @@
+{
+  "creators": [
+    {
+      "platform": "facebook",
+      "url": "https://www.facebook.com/KhoaiLangThang",
+      "display_name": "Khoai Lang Thang",
+      "topic": "travel",
+      "evidence_url": "https://www.facebook.com/KhoaiLangThang/posts/1732941884856641:1402556321805639/",
+      "evidence_title": "Public post observed by metadata probe on 2026-12-20",
+      "evidence_kind": "observed_public_post"
+    },
+    {
+      "platform": "instagram",
+      "url": "https://www.instagram.com/khoailangthang/",
+      "display_name": "Khoai Lang Thang",
+      "topic": "travel",
+      "evidence_url": "https://www.youtube.com/channel/UCZE88kYvCKUKjM-G0uc8Duw",
+      "evidence_title": "Creator channel description links this Instagram profile",
+      "evidence_kind": "public_cross_link"
+    }
+  ]
+}

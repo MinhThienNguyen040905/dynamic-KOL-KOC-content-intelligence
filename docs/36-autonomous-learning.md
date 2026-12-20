@@ -1,5 +1,9 @@
 # Vòng tự động chọn creator, cào dữ liệu và train
 
+Người dùng đã yêu cầu chạy qua nhiều campaign liên tục: dùng
+[supervisor](40-continuous-learning.md). Campaign riêng vẫn là job hữu hạn;
+supervisor tạo lượt mới theo quota, tích lũy dataset và train lexical trên CPU.
+
 Thiết lập 20/12/2026 theo yêu cầu người dùng tự động hóa toàn bộ quá trình phát
 triển model. Chạy riêng trên máy, không thuộc Airflow hoặc pipeline phục vụ bài.
 
@@ -131,6 +135,12 @@ mạng để điều phối/nhận checkpoint; đóng chat không dừng process
   DeepSeek chỉ trả nhãn qua adapter/validator hiện có.
 
 ## Bằng chứng hiện tại
+
+**Kết quả mới nhất:** vòng2 đã finished, tổng hai vòng118 raw/113 proposals/5 lỗi.
+Dataset cuối1233/142/141; train3 epoch, best0, dev0.604982/test0.513889. Không tăng
+V2, campaign finished/no_dev_improvement; artifact đã nhận đủ và cleanup runtime
+đã xác nhận. Dashboard local vẫn chạy để xem [kết quả](38-training-dashboard.md).
+Các mốc đang cào bên dưới là lịch sử.
 
 **Cập nhật chạy tiếp ngày20/12:** người dùng yêu cầu sửa và chạy lại. Campaign cũ
 được tiếp tục có audit bằng `-ResumeNoGain`, giữ nguyên identity/ledger/budget và

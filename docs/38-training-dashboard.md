@@ -1,0 +1,52 @@
+# Dashboard theo dõi training local
+
+Đã có bảng [nguồn đa nền tảng](41-multiplatform-training-sources.md): số bài của
+vòng hiện tại và kết quả probe TikTok/Facebook/Instagram được hiển thị riêng,
+kèm platform của creator. Không cộng raw probe vào dataset/campaign.
+
+Dashboard tự theo campaign active của [supervisor liên tục](40-continuous-learning.md)
+khi state có tên hợp lệ. Panel điều phối phân biệt đang chạy/chờ lượt/chờ quota/
+cần kiểm tra. API `watched_campaign` giữ tên launcher ban đầu để tái sử dụng đúng
+server ngay cả khi tên campaign active thay đổi.
+
+Đã bổ sung bảng thí nghiệm cải thiện, gồm ứng viên từ/ký tự trong
+[docs39](39-lexical-topic-model.md). Các thí nghiệm có dataset digest khớp một
+dataset của campaign được hiển thị riêng với trạng thái, dev/test micro/macro,
+và cờ triển khai. Tổng bài/request của campaign không bị cộng vào thí nghiệm.
+
+```powershell
+.\scripts\training-dashboard.ps1 -Open
+```
+
+Trang tại http://127.0.0.1:8767, tự làm mới mỗi5 giây. Launcher chạy server nền,
+chỉ bind127.0.0.1; có thể đóng chat. Máy cần bật để server hoạt động.
+Chọn campaign khác bằng `-Campaign TEN_CAMPAIGN`, đổi port bằng `-Port 8768`.
+Nếu port đã phục vụ đúng campaign, launcher tái sử dụng; không chiếm port khác.
+
+Dashboard đọc campaign/round state, metadata count, SQLite journal chỉ đọc,
+dataset manifest, history và training run.json. Có tổng số bài/proposal/error,
+quota reservations, pipeline, tab từng vòng, creator, biểu đồ dev micro-F1 theo
+epoch, trạng thái GPU/upload/cleanup và nhật ký stage. Không suy process còn sống
+từ state=running: heartbeat cũ có cảnh báo. Khi sync_retry, hiển thị rõ artifact
+chưa chắc đã nhận đủ. Số liệu là snapshot local, có thể trễ so với GPU.
+
+Không đọc credential hoặc trả raw request/proposal/log ra API. Các field trả về
+được chọn rõ ràng; URL creator chỉ cho YouTube HTTPS. Giao diện dùng textContent
+để hiển thị dữ liệu nguồn. Không có nút train/stop, endpoint ghi hoặc truy cập
+file tùy ý. Dashboard độc lập service sản phẩm/Airflow, không cần khởi động Docker.
+
+Source: `kol/training_dashboard.py`, `static/training.html`, `static/training.js`.
+Entry: `scripts/training-dashboard.py`, launcher PowerShell cùng tên.
+Log/process record tại `%LOCALAPPDATA%/kol-phobert/dashboards/TEN_CAMPAIGN/`.
+Server không được cấu hình tự khởi động cùng Windows; chạy lại launcher sau reboot.
+
+Kiểm chứng20/12/2026:3 test dashboard (SQLite read-only, field allowlist,
+UTF-8, dữ liệu thiếu/dở dang, route chỉ đọc),18 targeted tests cùng autotrain đạt;
+Ruff/PS parse/JS syntax đạt. HTTP thật trang/API trả200; JS render dữ liệu thật,
+chart và đổi tab vòng đã kiểm bằng DOM stub, chưa kiểm pixel trên trình duyệt.
+
+Campaign `kol-autolearn-20261220` hiện **finished** sau vòng2. Tổng118 bài,
+118 reservations,113 proposal,5 lỗi. Dataset cuối1233/142/141; train3 epoch,
+best epoch0, dev0.604982/test0.513889; không tăng so với V2. Artifact tải đủ,
+cleanup_confirmed=true cả hai vòng. Không còn job train của campaign, dashboard
+vẫn chạy để xem kết quả. Các lỗi sync_retry trước đó đã phục hồi thành công.
