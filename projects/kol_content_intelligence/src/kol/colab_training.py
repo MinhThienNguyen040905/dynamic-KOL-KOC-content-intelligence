@@ -7,10 +7,13 @@ import json
 import os
 import re
 import shutil
+import ssl
 import time
 import uuid
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import quote, urlparse
 
@@ -19,8 +22,54 @@ from kol.colab_smoke import API, CPU_SPEC, decode_mcp, decode_transport
 
 GPU_SPEC = {"variant": "VARIANT_GPU", "accelerator": "T4", "shape": "SHAPE_STANDARD"}
 CHUNK = 4 * 1024 * 1024
+VERIFY_PARTS = 16
 ROOT = Path(__file__).resolve().parents[4]
 CONTROL = ROOT / ".local/colab-control"
+
+
+class ColabHTTPError(RuntimeError):
+    def __init__(self, operation, status):
+        self.code = f"{operation}_http_{status}"
+        self.transient = status in {408, 429, 500, 502, 503, 504}
+        super().__init__(self.code)
+
+
+def network_error_code(exc):
+    """Allowlisted diagnostics only; exception text can contain proxy credentials."""
+    import requests
+
+    if isinstance(exc, ColabHTTPError):
+        return exc.code
+    if isinstance(exc, requests.exceptions.SSLError):
+        seen, pending = set(), [exc]
+        while pending:
+            item = pending.pop()
+            if id(item) in seen:
+                continue
+            seen.add(id(item))
+            if isinstance(item, ssl.SSLCertVerificationError):
+                return "tls_certificate"
+            pending.extend(
+                value
+                for value in (
+                    getattr(item, "reason", None),
+                    getattr(item, "__cause__", None),
+                    getattr(item, "__context__", None),
+                    *getattr(item, "args", ()),
+                )
+                if isinstance(value, BaseException)
+            )
+        message = str(exc).upper()
+        if "CERTIFICATE_VERIFY_FAILED" in message or "HOSTNAME MISMATCH" in message:
+            return "tls_certificate"
+        if "EOF OCCURRED" in message or "UNEXPECTED_EOF" in message:
+            return "tls_eof"
+        return "tls_error"
+    return (
+        "network_interrupted"
+        if isinstance(exc, requests.exceptions.RequestException)
+        else "controller_error"
+    )
 
 
 def digest(path):
@@ -106,15 +155,29 @@ class Colab:
         self.proxy_info = None
 
     def api(self, method, path, **kwargs):
-        response = self.session.request(
+        response = self._api_request(
             method, API + path, timeout=45, allow_redirects=False, **kwargs
         )
         if response.status_code not in {200, 201, 204}:
-            raise RuntimeError("Colab HTTP " + str(response.status_code))
+            raise ColabHTTPError("api", response.status_code)
         return response.json() if response.content else {}
 
+    def _api_request(self, method, url, **kwargs):
+        import requests
+
+        retry_safe = method in {"GET", "DELETE"} or bool(kwargs.get("params", {}).get("requestId"))
+        for attempt in range(4 if retry_safe else 1):
+            try:
+                return self.session.request(method, url, **kwargs)
+            except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as exc:
+                if isinstance(exc, requests.exceptions.SSLError) or not retry_safe or attempt == 3:
+                    raise
+                time.sleep(min(2 ** (attempt + 1), 15))
+
     def exists(self):
-        response = self.session.get(API + "v1beta/" + self.owned, timeout=30, allow_redirects=False)
+        response = self._api_request(
+            "GET", API + "v1beta/" + self.owned, timeout=30, allow_redirects=False
+        )
         if response.status_code == 404:
             return False
         if response.status_code != 200:
@@ -151,20 +214,39 @@ class Colab:
             "executionId": str(uuid.uuid4()),
             "code": code,
         }
-        response = self.session.post(
-            API + "mcp",
-            json={
-                "jsonrpc": "2.0",
-                "id": uuid.uuid4().hex,
-                "method": "tools/call",
-                "params": {"name": "execute_code", "arguments": body},
-            },
-            headers={"Accept": "application/json, text/event-stream"},
-            timeout=90,
-            allow_redirects=False,
-        )
+        request = {
+            "jsonrpc": "2.0",
+            "id": uuid.uuid4().hex,
+            "method": "tools/call",
+            "params": {"name": "execute_code", "arguments": body},
+        }
+        # A rejected rate-limited call has not executed. Keep its execution ID
+        # and back off in place instead of re-running all the preceding stages.
+        for attempt in range(4):
+            response = self.session.post(
+                API + "mcp",
+                json=request,
+                headers={"Accept": "application/json, text/event-stream"},
+                timeout=90,
+                allow_redirects=False,
+            )
+            if response.status_code != 429 or attempt == 3:
+                break
+            retry_after = response.headers.get("Retry-After", "")
+            delay = max(60 * (attempt + 1), int(retry_after) if retry_after.isdigit() else 0)
+            response.close()
+            deadline = getattr(self, "deadline", time.time() + 600)
+            if delay >= deadline - time.time():
+                raise ColabHTTPError("mcp", 429)
+            print(json.dumps({"phase": "colab_rate_limit_wait", "wait_seconds": delay}), flush=True)
+            for _ in range(delay):
+                if getattr(self, "stop_file", None) and self.stop_file.exists():
+                    raise KeyboardInterrupt
+                if time.time() >= deadline:
+                    raise TimeoutError("Training wall-clock budget exhausted")
+                time.sleep(1)
         if response.status_code != 200:
-            raise RuntimeError("MCP execution request failed")
+            raise ColabHTTPError("mcp", response.status_code)
         result = decode_mcp(decode_transport(response.text))
         if result.get("executionError") or result.get("outputTruncated"):
             raise RuntimeError("Remote control code failed")
@@ -174,10 +256,18 @@ class Colab:
         self.proxy.close()
         self.session.close()
 
-    def _transfer_once(self, method, path, **kwargs):
-        if not path.startswith("content/kol-auto-") or ".." in path.split("/"):
-            raise ValueError("Unexpected remote transfer path")
-        if self.proxy_info is None or time.time() - self.proxy_info[0] > 1200:
+    def connection_info(self):
+        expired = False
+        if self.proxy_info and self.proxy_info[1].get("expireTime"):
+            expired = (
+                datetime.fromisoformat(
+                    re.sub(
+                        r"(\.\d{6})\d+(?=Z|[+-])", r"\1", self.proxy_info[1]["expireTime"]
+                    ).replace("Z", "+00:00")
+                ).timestamp()
+                <= time.time() + 120
+            )
+        if self.proxy_info is None or expired or time.time() - self.proxy_info[0] > 1200:
             info = self.api("GET", "v1beta/" + self.owned)["connectionInfo"]
             parsed = urlparse(info["url"])
             if (
@@ -193,10 +283,15 @@ class Colab:
             ):
                 raise ValueError("Unexpected Colab proxy host")
             self.proxy_info = (time.time(), info)
-        info = self.proxy_info[1]
+        return self.proxy_info[1]
+
+    @staticmethod
+    def proxy_request(proxy, info, method, path, **kwargs):
+        if not path.startswith("content/kol-auto-") or ".." in path.split("/"):
+            raise ValueError("Unexpected remote transfer path")
         section = "api/contents/" if method == "PUT" else "files/"
         extra_headers = kwargs.pop("headers", {})
-        response = self.proxy.request(
+        response = proxy.request(
             method,
             info["url"].rstrip("/") + "/" + section + quote(path, safe="/"),
             headers={**extra_headers, "X-Colab-Runtime-Proxy-Token": info["token"]},
@@ -206,8 +301,11 @@ class Colab:
         )
         if response.status_code not in {200, 201, 206}:
             response.close()
-            raise RuntimeError("Colab file transfer HTTP " + str(response.status_code))
+            raise ColabHTTPError("proxy", response.status_code)
         return response
+
+    def _transfer_once(self, method, path, **kwargs):
+        return Colab.proxy_request(self.proxy, Colab.connection_info(self), method, path, **kwargs)
 
     def transfer(self, method, path, **kwargs):
         import requests
@@ -215,12 +313,45 @@ class Colab:
         for attempt in range(3):
             try:
                 return self._transfer_once(method, path, **kwargs)
-            except requests.exceptions.RequestException:
-                if attempt == 2:
+            except (requests.exceptions.RequestException, ColabHTTPError) as exc:
+                if isinstance(exc, ColabHTTPError) and not exc.transient:
                     raise
+                if attempt == 2 or network_error_code(exc) in {"tls_certificate", "tls_error"}:
+                    raise
+                self.proxy_info = None
                 self.proxy.close()
                 self.proxy = requests.Session()
                 time.sleep(2 ** (attempt + 1))
+
+    def upload_parts(self, blocks):
+        """Bound parallelism to four independent PUTs, each with its own HTTP session."""
+        import requests
+
+        info = self.connection_info()
+
+        def put(item):
+            path, block = item
+            payload = {
+                "type": "file",
+                "format": "base64",
+                "content": base64.b64encode(block).decode(),
+            }
+            for attempt in range(3):
+                try:
+                    with requests.Session() as proxy:
+                        with self.proxy_request(proxy, info, "PUT", path, json=payload):
+                            return
+                except (requests.exceptions.RequestException, ColabHTTPError) as exc:
+                    if (
+                        attempt == 2
+                        or (isinstance(exc, ColabHTTPError) and not exc.transient)
+                        or network_error_code(exc) in {"tls_certificate", "tls_error"}
+                    ):
+                        raise
+                    time.sleep(2 ** (attempt + 1))
+
+        with ThreadPoolExecutor(max_workers=4) as executor:
+            list(executor.map(put, blocks))
 
     def upload(self, source, remote, progress=None):
         """Independent chunk files avoid ambiguous append retries corrupting large uploads."""
@@ -232,28 +363,49 @@ class Colab:
             "print(json.dumps({'complete':p.exists() and _upload_sha(p)=="
             + repr(source_digest)
             + ","
-            "'parts':{str(f):_upload_sha(f) for f in p.parent.glob(p.name+'.part-*')}}))"
+            "'parts':{f.name.rsplit('.part-',1)[-1]:_upload_sha(f) for f in p.parent.glob(p.name+'.part-*')}}))"
         )
         if existing.get("complete"):
+            if progress:
+                progress(source.stat().st_size)
             return
-        parts = []
+        parts, pending, blocks = [], {}, []
+
+        def verify_parts():
+            if not pending:
+                return
+            for offset in range(0, len(blocks), 4):
+                self.upload_parts(blocks[offset : offset + 4])
+            result = self.execute(
+                "import json,hashlib\nfrom pathlib import Path\nexpected=json.loads("
+                + repr(json.dumps(pending))
+                + ")\nactual={name:hashlib.sha256(Path(name).read_bytes()).hexdigest() for name in expected}\n"
+                "print(json.dumps({'verified':actual==expected}))"
+            )
+            if result.get("verified") is not True:
+                raise ValueError("Uploaded chunk checksum mismatch")
+            pending.clear()
+            blocks.clear()
+
         with source.open("rb") as stream:
             for number, block in enumerate(iter(lambda: stream.read(CHUNK), b"")):
                 part = remote + f".part-{number:05}"
-                if existing.get("parts", {}).get("/" + part) != hashlib.sha256(block).hexdigest():
-                    with self.transfer(
-                        "PUT",
-                        part,
-                        json={
-                            "type": "file",
-                            "format": "base64",
-                            "content": base64.b64encode(block).decode(),
-                        },
-                    ):
-                        pass
+                if (
+                    existing.get("parts", {}).get(f"{number:05}")
+                    != hashlib.sha256(block).hexdigest()
+                ):
+                    blocks.append((part, block))
+                    pending["/" + part] = hashlib.sha256(block).hexdigest()
                 parts.append("/" + part)
-                if progress:
+                # Validate actual incoming data in the kernel during long transfers, rather
+                # than leave a multi-GB restore unchecked until the final assembly.
+                if len(pending) >= VERIFY_PARTS:
+                    verify_parts()
+                if progress and not pending:
                     progress(min((number + 1) * CHUNK, source.stat().st_size))
+        verify_parts()
+        if progress:
+            progress(source.stat().st_size)
         payload = json.dumps({"parts": parts, "target": "/" + remote, "sha": source_digest})
         self.execute(
             "import json,hashlib,os\nfrom pathlib import Path\np=json.loads("
@@ -303,8 +455,8 @@ class Colab:
                 time.sleep(2 ** (attempt + 1))
 
     def delete_owned(self):
-        response = self.session.delete(
-            API + "v1beta/" + self.owned, timeout=45, allow_redirects=False
+        response = self._api_request(
+            "DELETE", API + "v1beta/" + self.owned, timeout=45, allow_redirects=False
         )
         if response.status_code not in {200, 204, 404} or self.exists():
             raise RuntimeError("Runtime cleanup unconfirmed")
@@ -444,7 +596,57 @@ def restore_inventory(output):
 
 def controller(args):
     with run_lock(args.output.resolve()):
-        return _controller(args)
+        for reconnect in range(7):
+            args._network_reconnect = reconnect > 0
+            result = _controller(args)
+            if not result or args.command != "run":
+                return result
+            path = args.output / "run.json"
+            config = json.loads(path.read_text())
+            transient = (
+                config.get("error_type")
+                in {
+                    "ConnectionError",
+                    "ConnectTimeout",
+                    "ReadTimeout",
+                    "Timeout",
+                    "ProxyError",
+                    "ChunkedEncodingError",
+                }
+                or config.get("error_code") == "tls_eof"
+                or bool(
+                    re.fullmatch(
+                        r"(?:api|mcp|proxy)_http_(?:408|429|500|502|503|504)",
+                        config.get("error_code", ""),
+                    )
+                )
+            )
+            deadline = config.get("started_at", 0) + config["max_hours"] * 3600
+            if (
+                not transient
+                or reconnect == 6
+                or time.time() >= deadline
+                or (args.output / "stop.request").exists()
+            ):
+                return result
+            config.update(
+                state="running",
+                phase="waiting_network",
+                network_reconnects=reconnect + 1,
+                heartbeat_at=time.time(),
+            )
+            write(path, config)
+            # Re-enter the same idempotent stage, reusing runtime/verified chunks/launch marker.
+            # Never retry teacher calls, relax TLS, or reset the original deadline/attempt limit.
+            print(
+                json.dumps({"phase": "waiting_network", "network_reconnects": reconnect + 1}),
+                flush=True,
+            )
+            for _ in range(min(5 * (reconnect + 1), 30)):
+                if time.time() >= deadline or (args.output / "stop.request").exists():
+                    break
+                time.sleep(1)
+        return 1
 
 
 def _controller(args):
@@ -468,6 +670,7 @@ def _controller(args):
             "transfer_test": args.transfer_test,
             "created_at": time.time(),
             "max_hours": args.max_hours,
+            "max_runtimes": getattr(args, "max_runtimes", 2),
             "attempts": [],
             "state": "prepared",
         }
@@ -482,7 +685,8 @@ def _controller(args):
     if config["state"] == "finished":
         print("This run is finished; artifacts are already local.")
         return 0
-    (output / "stop.request").unlink(missing_ok=True)
+    if not getattr(args, "_network_reconnect", False):
+        (output / "stop.request").unlink(missing_ok=True)
     settings = json.loads((CONTROL / "config.json").read_text(encoding="utf-8-sig"))
     client = None
     started = config.setdefault("started_at", time.time())
@@ -496,8 +700,19 @@ def _controller(args):
         print(json.dumps({"phase": phase, **extra}), flush=True)
 
     config.pop("error_type", None)
+    for key in ("error_code", "failed_phase"):
+        config.pop(key, None)
+    # Cleanup confirmation describes the current allocation, never a previous VM.
+    config["cleanup_confirmed"] = False
+    for key in ("cleanup_reason", "cleanup_checked_at"):
+        config.pop(key, None)
     status("resuming_controller", state="running")
     try:
+        if config["attempts"] and ((output / "stop.request").exists() or time.time() >= deadline):
+            client = Colab(settings["quota_project"], config["attempts"][-1]["runtime"])
+            if (output / "stop.request").exists():
+                raise KeyboardInterrupt
+            raise TimeoutError("Training wall-clock budget exhausted")
         while time.time() < deadline:
             attempts = config["attempts"]
             if attempts:
@@ -507,7 +722,7 @@ def _controller(args):
             else:
                 alive = False
             if not alive:
-                if len(attempts) >= 2:
+                if len(attempts) >= config.get("max_runtimes", 2):
                     raise RuntimeError("Runtime replacement budget exhausted")
                 attempt = {
                     "runtime": "runtimes/kol-train-" + uuid.uuid4().hex[:16],
@@ -515,9 +730,18 @@ def _controller(args):
                 }
                 attempts.append(attempt)
                 client = Colab(settings["quota_project"], attempt["runtime"])
-                status("creating_runtime", state="running")
+                status(
+                    "creating_runtime",
+                    state="running",
+                    uploaded_bytes=0,
+                    restored_bytes=0,
+                    hardware=None,
+                    remote_phase=None,
+                )
                 client.create(CPU_SPEC if args.transfer_test else GPU_SPEC, attempt["request_id"])
             if not attempt.get("prepared"):
+                client.deadline = deadline
+                client.stop_file = output / "stop.request"
                 remote = "/content/kol-auto-" + config["run_id"]
                 status("preparing_remote")
                 client.execute(
@@ -555,11 +779,28 @@ def _controller(args):
                         restore_bytes=restore_bytes,
                         restored_bytes=0,
                     )
+                    expected = {item["name"]: item["sha256"] for item in restore_files}
+                    verified = client.execute(
+                        "import json,hashlib\nfrom pathlib import Path\nroot=Path("
+                        + repr(remote + "/persist")
+                        + ")\n"
+                        "expected=json.loads(" + repr(json.dumps(expected)) + ")\n"
+                        "def _restore_sha(f):\n h=hashlib.sha256()\n with f.open('rb') as s:\n  while b:=s.read(4194304): h.update(b)\n return h.hexdigest()\n"
+                        "print(json.dumps([name for name,sha in expected.items() if (root/name).is_file() and _restore_sha(root/name)==sha]))"
+                    )
                     for item in restore_files:
                         name = safe_relative(item["name"])
                         source = output / "objects" / item["sha256"]
                         if digest(source) != item["sha256"]:
                             raise ValueError("Local resume artifact changed")
+                        if item["name"] in verified:
+                            restored_bytes += item["size"]
+                            status(
+                                "restoring_checkpoint",
+                                restore_bytes=restore_bytes,
+                                restored_bytes=restored_bytes,
+                            )
+                            continue
                         parent = str((Path(remote) / "persist" / name).parent).replace("\\", "/")
                         client.execute(
                             "import os,json\nos.makedirs("
@@ -699,9 +940,19 @@ def _controller(args):
         raise TimeoutError("Training wall-clock budget exhausted")
     except BaseException as exc:
         # Keep remote checkpoint on controller/network failure; never delete before verified download.
-        status("needs_attention", state="needs_attention", error_type=type(exc).__name__)
+        failed_phase = config.get("phase")
+        status(
+            "needs_attention",
+            state="needs_attention",
+            error_type=type(exc).__name__,
+            error_code=network_error_code(exc),
+            failed_phase=failed_phase,
+        )
         if client and isinstance(exc, (KeyboardInterrupt, TimeoutError)):
             try:
+                if not client.exists():
+                    status("stopped", state="stopped", cleanup_confirmed=True)
+                    return 1
                 remote = "/content/kol-auto-" + config["run_id"]
                 client.execute(
                     "import json,os,signal\nfrom pathlib import Path\nr=Path("
@@ -731,6 +982,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--epochs", type=int, default=8)
     parser.add_argument("--max-hours", type=float, default=6)
+    parser.add_argument("--max-runtimes", type=int, choices=[1, 2], default=2)
     parser.add_argument("--transfer-test", action="store_true")
     args = parser.parse_args()
     if args.command == "status":

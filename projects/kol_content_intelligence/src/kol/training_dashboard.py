@@ -184,6 +184,10 @@ def snapshot(root):
                 "ConnectionError",
                 "ReadTimeout",
                 "ConnectError",
+                "SSLError",
+                "Timeout",
+                "ProxyError",
+                "ChunkedEncodingError",
             }:
                 sent, total = training.get("uploaded_bytes", 0), training.get("bundle_bytes", 0)
                 uploading = (
@@ -196,7 +200,49 @@ def snapshot(root):
                     if uploading
                     else "kết nối hoặc đồng bộ với Colab"
                 )
-                error_note = f"Kết nối Colab gián đoạn/hết thời gian chờ khi {step}. Tiến trình đã dừng; checkpoint đã lưu trên máy được giữ nguyên."
+                restored, restore_total = (
+                    training.get("restored_bytes", 0),
+                    training.get("restore_bytes", 0),
+                )
+                if (
+                    isinstance(restore_total, (int, float))
+                    and restore_total > 0
+                    and isinstance(restored, (int, float))
+                    and 0 <= restored < restore_total
+                ):
+                    step = f"khôi phục checkpoint lên Colab ({100 * restored / restore_total:.0f}%)"
+                kind = (
+                    "Kết nối TLS tới Colab bị lỗi"
+                    if transport_error == "SSLError"
+                    else "Kết nối Colab gián đoạn/hết thời gian chờ"
+                )
+                error_note = f"{kind} khi {step}. Tiến trình đã dừng; checkpoint đã lưu trên máy được giữ nguyên."
+                if training.get("error_code") == "tls_certificate":
+                    error_note += (
+                        " Xác minh chứng chỉ thất bại; cần kiểm tra chứng chỉ hoặc proxy mạng."
+                    )
+            elif transport_error:
+                phases = {
+                    "creating_runtime": "cấp runtime",
+                    "preparing_remote": "chuẩn bị môi trường",
+                    "uploading_bundle": "tải gói training lên",
+                    "restoring_checkpoint": "khôi phục checkpoint",
+                    "monitoring": "theo dõi/đồng bộ training",
+                    "cleaning_up": "thu hồi runtime",
+                }
+                step = phases.get(training.get("failed_phase"), "điều phối training")
+                error_note = f"Colab dừng ở bước {step}. Cần kiểm tra log controller; checkpoint đã lưu trên máy được giữ nguyên."
+                code = training.get("error_code", "")
+                if isinstance(code, str) and re.fullmatch(
+                    r"(?:api|mcp|proxy)_http_[1-5]\d\d", code
+                ):
+                    http_status = code.rsplit("_", 1)[-1]
+                    reason = (
+                        "Colab giới hạn tần suất gọi"
+                        if http_status == "429"
+                        else "Dịch vụ Colab trả lỗi"
+                    )
+                    error_note = f"{reason} (HTTP {http_status}) ở bước {step}. Checkpoint đã lưu trên máy được giữ nguyên."
         manifest = read_json(folder / "dataset/manifest.json", {})
         history = read_json(folder / "training/artifacts/history.json", [])
         creators = read_json(folder / "selected-creators.json", [])
@@ -219,9 +265,12 @@ def snapshot(root):
                 "bundle_bytes",
                 "restore_bytes",
                 "restored_bytes",
+                "network_reconnects",
                 "sync_failures",
                 "last_sync_error",
                 "error_type",
+                "error_code",
+                "failed_phase",
             )
             if k in training
         }
@@ -450,6 +499,7 @@ def snapshot(root):
                 "bundle_bytes",
                 "restore_bytes",
                 "restored_bytes",
+                "network_reconnects",
                 "cleanup_confirmed",
                 "error_type",
             )

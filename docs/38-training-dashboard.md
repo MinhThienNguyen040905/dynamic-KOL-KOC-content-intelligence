@@ -1,5 +1,11 @@
 # Dashboard theo dõi training local
 
+Frontend ưu tiên error_note từ API, rồi mới fallback error_type. Đã kiểm cả
+renderer JavaScript thật trong Node DOM, không chỉ kiểm JSON backend.11 tests
+đạt; kiểm JS đang phục vụ qua HTTP và render payload live xác nhận banner giải
+thích lỗi Colab61% thay RuntimeError. Trang đã mở cần reload để nhận JS mới;
+status needs_attention vẫn giữ vì sửa hiển thị không sửa được đường truyền.
+
 Banner lỗi tổng quát RuntimeError được đối chiếu thêm với lỗi transport của
 controller Colab cùng round/thời điểm: ConnectTimeout/ConnectionError/ReadTimeout/
 ConnectError hiển thị nguyên nhân và phần trăm upload nếu có. Không dùng lỗi
@@ -67,6 +73,10 @@ Không đọc credential hoặc trả raw request/proposal/log ra API. Các fiel
 file tùy ý. Dashboard độc lập service sản phẩm/Airflow, không cần khởi động Docker.
 
 Source: `kol/training_dashboard.py`, `static/training.html`, `static/training.js`.
+
+Bổ sung21/12: banner đối chiếu lỗi campaign với controller cùng round/thời điểm;
+hiển thị SSL và phần trăm khôi phục checkpoint, lỗi controller khác hiển thị bước
+dừng. Không suy train đã phục hồi từ việc banner biến mất; xem phase và artifact.
 Entry: `scripts/training-dashboard.py`, launcher PowerShell cùng tên.
 Log/process record tại `%LOCALAPPDATA%/kol-phobert/dashboards/TEN_CAMPAIGN/`.
 Server không được cấu hình tự khởi động cùng Windows; chạy lại launcher sau reboot.

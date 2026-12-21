@@ -96,6 +96,26 @@ checkpoint V1/V2 hoặc notebook Colab 19/12.
 
 ## Phục hồi và giới hạn
 
+- Bản sửa HTTP429 ngày21/12: tối đa4 PUT song song, session riêng, retry phần
+  độc lập. Kiểm checksum nhóm16 phần và hash toàn file, kiểm một lượt các file
+  restore đã đủ để bỏ qua. MCP429 chờ ít nhất60s hoặc Retry-After và giữ
+  executionId; HTTP status được ghi dưới dạng mã đã lọc. Giữ deadline/VM cũ;
+  nếu hết hạn hoặc bị thu hồi, cần xử lý theo trạng thái thực tế.43 targeted
+  tests đạt; chưa xác nhận hoàn thành khôi phục epoch2.
+- Bổ sung21/12: upload kiểm checksum trong kernel mỗi4 phần trước khi ghép file;
+  giữ kiểm hash toàn file và bỏ phần đúng khi resume. Token proxy làm mới theo
+  expireTime (hỗ trợ timestamp0/3/6/9 chữ số thập phân trên Python3.10).
+  TLS EOF được retry có giới hạn; lỗi chứng chỉ/TLS không rõ vẫn dừng, không tắt
+  verify. run.json có error_code allowlist và failed_phase, không ghi exception
+  text chứa URL/token.41 targeted tests đạt; chưa xác nhận restore nhiều GB hoàn tất.
+- Bản sửa21/12: khi lỗi mạng, làm mới Jupyter connectionInfo và session truyền
+  file; controller tự nối lại cùng stage tối đa6 lần, giữ nguyên deadline và
+  số runtime. GET/DELETE và create có requestId được retry có giới hạn; lệnh
+  execute, lỗi quyền/quota và TLS không được retry mù/bỏ kiểm tra.
+- CLI `--max-runtimes 1` giới hạn lượt chỉ một VM; mặc định2 gồm VM thay thế.
+  Giá trị được lưu trong run.json khi plan, không tăng khi resume. Lượt đã hết
+  deadline/budget phải giữ lịch sử; nếu mở lượt khôi phục riêng, ghi provenance,
+  giới hạn mới và kiểm inventory trước khi upload checkpoint.
 - Upload từng phần độc lập có checksum, retry lỗi mạng có giới hạn và bỏ phần đã
   đúng khi chạy lại. Download hỗ trợ Range; chỉ nhận file khi đúng size/hash.
 - Có khóa OS cho từng lượt để hai controller không chạy trùng. Launcher kiểm PID
@@ -130,6 +150,10 @@ budget và dataset mới trước khi ghép thêm giai đoạn đó.
 
 ## Bằng chứng kiểm chứng
 
+- 21/12: thử CPU thật16MiB, cố ý ngắt sau8MiB rồi nối lại bằng client mới;
+  upload/download checksum khớp, runtime đã cleanup. Toàn suite424 passed/62 skipped;
+  controller targeted23 passed sau thêm giới hạn runtime. Đây chỉ xác nhận
+  truyền file/phục hồi, chưa chứng minh training mới thành công.
 - Test truyền file thật: `colab-transfer-20261220` dùng CPU, upload/check SHA,
   chạy worker synthetic, nhận artifact/metrics rồi cleanup_confirmed=true.
   Đây không phải kết quả training PhoBERT.

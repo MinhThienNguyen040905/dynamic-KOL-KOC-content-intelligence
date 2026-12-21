@@ -1,9 +1,39 @@
 # Tạm dừng training và tiếp tục sau khi bật máy
 
-**Bản này là snapshot lúc tạm dừng00:16. Quyết định mới hơn21/12 đã chuyển
-model chính sang PhoBERT/Colab; đã sửa OAuth và cấp Tesla T4, đang tải gói.**
-Đọc [trạng thái chuyển PhoBERT](46-phobert-switch.md) trước khi resume. Mô tả
-lexical CPU bên dưới ghi đúng trạng thái cũ, không phải cấu hình hiện hành.
+## Bàn giao mới nhất — tối 21/12/2026
+
+Người dùng yêu cầu tạm dừng để ngày mai tiếp tục. Đã chạy launcher `-Action stop`;
+supervisor `stopped/stopped`, kiểm danh sách process chỉ còn dashboard local.
+API Colab xác nhận cả hai runtime của lượt010 không còn, cleanup_confirmed=true.
+
+- Lượt010 hoàn thành4 epoch, best epoch3; broad dev micro-F1 .628378 (baseline
+  .604982), macro .385857. Child dev micro-F1 .354756, precision .503650,
+  recall .273810; gate precision .5 đạt, 192/263 nhãn con đã học, 71 chưa đủ dữ
+  liệu. Dev đối chiếu nhãn AI; chưa đánh giá test độc lập và chưa deploy.
+- Dataset3312 train/142 dev/141 test. Lượt010 raw999, journal997 reservation,
+  970 proposal/27 lỗi,149 HTTP. Kiểm đủ20 file inventory, 4314476236 byte,
+  hash/size và artifact view đúng. Best model tại
+  `%LOCALAPPDATA%/kol-phobert/autolearn/kol-continuous-20261220-010/round-01/training/artifacts/best-epoch-03`.
+  Supervisor đã cập nhật seed_round/best_metrics/best_checkpoint đúng010.
+- Lượt011 `kol-continuous-20261221-011` đã tạo campaign nhưng lỗi ValueError
+  ngay `selecting_creators`, trước khi có coverage.json hoặc file crawl. Lỗi
+  đã tái hiện bằng hàm read-only `target_child_queries([], registry, 11)`:
+  `Source targeting taxonomy differs from hierarchy model`. Metrics PhoBERT
+  mới không có taxonomy_checksum ở root hoặc hierarchy; run.json.dataset có
+  checksum đúng draft-0.2. Cần sửa hợp đồng metadata dựa trên provenance đã
+  kiểm chứng, giữ guard đối với taxonomy thật sự khác, kiểm unit và ranking
+  local trước khi resume. Không tự sửa hash hoặc bỏ guard. Lượt011 còn
+  needs_attention, supervisor đã stopped; chỉ chạy launcher sau khi sửa lỗi
+  và khôi phục trạng thái cycle/campaign có audit, giữ identity và journal.
+- Ngày mai dùng PhoBERT/Colab, policy 1800 HTTP/ngày,12 creator/lượt,
+  150 bài mới/creator, batch10, không giới hạn tổng bài/creator. Không tự gọi
+  API hoặc khởi động lại khi chỉ đọc bàn giao này. Sau khi sửa011, chạy
+  `scripts/continual-training.ps1 -Action run -Detached` và xác nhận dashboard.
+
+## Snapshot lịch sử 00:16 ngày 21/12/2026
+
+Phần dưới ghi trạng thái CPU lexical cũ; dùng mục bàn giao mới nhất ở trên
+cho lần resume kế tiếp.
 
 Snapshot21/12/2026, khoảng00:16–00:17 giờ Việt Nam. Người dùng yêu cầu dừng để
 tắt máy, tiếp tục phiên sau. Không tự khởi động lại khi chỉ đọc tài liệu này.

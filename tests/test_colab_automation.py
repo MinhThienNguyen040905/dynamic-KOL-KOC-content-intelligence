@@ -217,23 +217,159 @@ def test_upload_resumes_only_checksum_matching_independent_chunks(tmp_path, monk
 
     def execute(code):
         execution_calls.append(code)
-        return {"parts": {"/" + remote + ".part-00000": hashlib.sha256(b"abc").hexdigest()}}
+        if "actual==expected" in code:
+            return {"verified": True}
+        return {"parts": {"00000": hashlib.sha256(b"abc").hexdigest()}}
 
-    class Response:
+    def upload_parts(blocks):
+        transfers.extend(path for path, _ in blocks)
+
+    fake = SimpleNamespace(execute=execute, upload_parts=upload_parts)
+    Colab.upload(fake, source, remote)
+    assert transfers == [remote + ".part-00001"]
+    assert len(execution_calls) == 3
+
+
+def test_upload_checks_chunks_before_large_file_assembly(tmp_path, monkeypatch):
+    import ast
+
+    monkeypatch.setattr("kol.colab_training.CHUNK", 2)
+    monkeypatch.setattr("kol.colab_training.VERIFY_PARTS", 4)
+    source = tmp_path / "source"
+    source.write_bytes(b"abcdefghij")
+    received, batches = {}, []
+
+    def execute(code):
+        if "actual==expected" in code:
+            assignment = next(n for n in ast.parse(code).body if isinstance(n, ast.Assign))
+            expected = json.loads(assignment.value.args[0].value)
+            batches.append(len(expected))
+            return {
+                "verified": all(
+                    hashlib.sha256(received[n]).hexdigest() == h for n, h in expected.items()
+                )
+            }
+        if "os.replace" in code:
+            assert batches == [4, 1]
+        return {}
+
+    def upload_parts(blocks):
+        received.update({"/" + path: block for path, block in blocks})
+
+    fake = SimpleNamespace(execute=execute, upload_parts=upload_parts)
+    Colab.upload(fake, source, "content/kol-auto-test/big")
+    assert batches == [4, 1]
+
+    received.clear()
+    fake.execute = lambda code: {"verified": False} if "actual==expected" in code else {}
+    with pytest.raises(ValueError, match="chunk checksum"):
+        Colab.upload(fake, source, "content/kol-auto-test/big")
+
+
+def test_tls_eof_can_retry_without_relaxing_certificate_checks(monkeypatch):
+    import ssl
+
+    import requests
+
+    from kol.colab_training import network_error_code
+
+    eof = requests.exceptions.SSLError(ssl.SSLEOFError(8, "EOF occurred in violation of protocol"))
+    cert = requests.exceptions.SSLError(
+        ssl.SSLCertVerificationError(1, "certificate verify failed")
+    )
+    assert network_error_code(eof) == "tls_eof"
+    assert network_error_code(cert) == "tls_certificate"
+    assert network_error_code(requests.exceptions.SSLError("unknown")) == "tls_error"
+    monkeypatch.setattr("kol.colab_training.time.sleep", lambda _: None)
+    calls = []
+
+    def once(*args, **kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            raise eof
+        return "ok"
+
+    fake = SimpleNamespace(_transfer_once=once, proxy=requests.Session(), proxy_info=None)
+    assert Colab.transfer(fake, "PUT", "content/kol-auto-test/part") == "ok"
+    fake.proxy.close()
+    calls.clear()
+    fake._transfer_once = lambda *a, **k: (_ for _ in ()).throw(cert)
+    with pytest.raises(requests.exceptions.SSLError):
+        Colab.transfer(fake, "PUT", "content/kol-auto-test/part")
+
+
+def test_parallel_upload_uses_independent_sessions_and_sends_every_part(monkeypatch):
+    import base64
+    import threading
+    from contextlib import nullcontext
+
+    import requests
+
+    barrier = threading.Barrier(4)
+    sessions, received = [], {}
+
+    class Session:
         def __enter__(self):
+            sessions.append(self)
             return self
 
         def __exit__(self, *unused):
             pass
 
-    def transfer(method, path, **kwargs):
-        transfers.append(path)
-        return Response()
+    def put(proxy, info, method, path, **kwargs):
+        barrier.wait(timeout=5)
+        received[path] = base64.b64decode(kwargs["json"]["content"])
+        return nullcontext()
 
-    fake = SimpleNamespace(execute=execute, transfer=transfer)
-    Colab.upload(fake, source, remote)
-    assert transfers == [remote + ".part-00001"]
-    assert len(execution_calls) == 2
+    monkeypatch.setattr(requests, "Session", Session)
+    fake = SimpleNamespace(connection_info=lambda: {}, proxy_request=put)
+    blocks = [(f"content/kol-auto-test/part-{i}", bytes([i])) for i in range(4)]
+    Colab.upload_parts(fake, blocks)
+    assert len(sessions) == 4 and len(set(sessions)) == 4
+    assert received == dict(blocks)
+
+
+def test_mcp_rate_limit_retries_same_execution_after_server_delay(monkeypatch):
+    calls, sleeps = [], []
+    monkeypatch.setattr("kol.colab_training.time.sleep", sleeps.append)
+
+    def post(url, **kwargs):
+        calls.append(kwargs["json"])
+        if len(calls) == 1:
+            return SimpleNamespace(
+                status_code=429, headers={"Retry-After": "75"}, close=lambda: None
+            )
+        return SimpleNamespace(
+            status_code=200,
+            text=json.dumps({"result": {"structuredContent": {"stdout": '{"ok": true}'}}}),
+        )
+
+    fake = SimpleNamespace(owned="runtimes/synthetic", session=SimpleNamespace(post=post))
+    assert Colab.execute(fake, "print('synthetic')") == {"ok": True}
+    assert calls[0] == calls[1] and sum(sleeps) == 75
+
+
+@pytest.mark.parametrize("fraction", ["", ".616", ".616970", ".616970148"])
+def test_proxy_expiry_accepts_colab_timestamp_precision(monkeypatch, fraction):
+    import time
+
+    calls = []
+    info = {"expireTime": f"2000-01-01T00:00:00{fraction}Z"}
+    fresh = {"url": "https://synthetic.googleusercontent.com/", "token": "synthetic"}
+    response = SimpleNamespace(status_code=200)
+
+    def api(*args):
+        calls.append(1)
+        return {"connectionInfo": fresh}
+
+    fake = SimpleNamespace(
+        proxy_info=(time.time(), info),
+        api=api,
+        owned="synthetic",
+        proxy=SimpleNamespace(request=lambda *a, **k: response),
+    )
+    assert Colab._transfer_once(fake, "PUT", "content/kol-auto-test/part") is response
+    assert len(calls) == 1 and fake.proxy_info[1] == fresh
 
 
 def test_sync_failure_does_not_commit_new_resume_pointer(tmp_path):
@@ -261,3 +397,112 @@ def test_only_one_controller_can_hold_a_run_and_lock_is_released(tmp_path):
                 pytest.fail("second controller acquired active run")
     with run_lock(tmp_path):
         pass
+
+
+def test_transfer_discards_stale_proxy_after_network_error(monkeypatch):
+    import requests
+
+    monkeypatch.setattr("kol.colab_training.time.sleep", lambda _: None)
+    session = SimpleNamespace(close=lambda: None)
+    monkeypatch.setattr(requests, "Session", lambda: session)
+    calls = []
+    fake = SimpleNamespace(proxy=session, proxy_info=(0, {"token": "synthetic-stale"}))
+
+    def transfer_once(*args, **kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            raise requests.exceptions.ConnectTimeout("synthetic network transition")
+        assert fake.proxy_info is None
+        return "success"
+
+    fake._transfer_once = transfer_once
+    assert Colab.transfer(fake, "PUT", "content/kol-auto-test/part") == "success"
+    assert len(calls) == 2
+
+
+def test_api_network_retry_requires_idempotency_and_preserves_tls(monkeypatch):
+    import requests
+
+    monkeypatch.setattr("kol.colab_training.time.sleep", lambda _: None)
+    calls = []
+
+    def request(*args, **kwargs):
+        calls.append(1)
+        assert kwargs.get("verify") is not False
+        if len(calls) == 1:
+            raise requests.exceptions.ConnectTimeout("synthetic")
+        return "success"
+
+    fake = SimpleNamespace(session=SimpleNamespace(request=request))
+    assert Colab._api_request(fake, "GET", "https://colaboratory.googleapis.com/") == "success"
+    calls.clear()
+    with pytest.raises(requests.exceptions.ConnectTimeout):
+        Colab._api_request(fake, "POST", "https://colaboratory.googleapis.com/")
+    assert len(calls) == 1
+
+
+def test_controller_reconnects_same_run_without_resetting_deadline(tmp_path, monkeypatch):
+    from kol import colab_training as module
+
+    calls = []
+    monkeypatch.setattr(module.time, "sleep", lambda _: None)
+
+    def attempt(args):
+        calls.append(1)
+        if len(calls) == 1:
+            write(
+                tmp_path / "run.json",
+                {
+                    "state": "needs_attention",
+                    "error_type": "ConnectTimeout",
+                    "started_at": module.time.time(),
+                    "max_hours": 1,
+                    "attempts": ["existing-runtime"],
+                },
+            )
+            return 1
+        prior = json.loads((tmp_path / "run.json").read_text())
+        assert prior["attempts"] == ["existing-runtime"]
+        assert prior["network_reconnects"] == 1 and args._network_reconnect
+        return 0
+
+    monkeypatch.setattr(module, "_controller", attempt)
+    assert module.controller(SimpleNamespace(output=tmp_path, command="run")) == 0
+    assert len(calls) == 2
+
+
+def test_expired_reconnect_honors_stop_and_never_allocates_runtime(tmp_path, monkeypatch):
+    from kol import colab_training as module
+
+    bundle = tmp_path / "bundle"
+    bundle.write_bytes(b"synthetic")
+    write(
+        tmp_path / "run.json",
+        {
+            "state": "needs_attention",
+            "bundle_sha256": digest(bundle),
+            "epochs": 1,
+            "transfer_test": True,
+            "started_at": 0,
+            "max_hours": 1,
+            "attempts": [{"runtime": "runtimes/kol-train-" + "a" * 16}],
+        },
+    )
+    (tmp_path / "stop.request").touch()
+    control = tmp_path / "control"
+    write(control / "config.json", {"quota_project": "synthetic"})
+    monkeypatch.setattr(module, "CONTROL", control)
+    monkeypatch.setattr(
+        module, "Colab", lambda *args: SimpleNamespace(exists=lambda: False, close=lambda: None)
+    )
+    args = SimpleNamespace(
+        output=tmp_path,
+        bundle=bundle,
+        epochs=1,
+        transfer_test=True,
+        command="run",
+        _network_reconnect=True,
+    )
+    assert module._controller(args) == 1
+    assert (tmp_path / "stop.request").exists()
+    assert json.loads((tmp_path / "run.json").read_text())["cleanup_confirmed"]

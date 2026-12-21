@@ -1,14 +1,53 @@
 import json
+import shutil
 import sqlite3
+import subprocess
 
+import pytest
 from fastapi.testclient import TestClient
 
-from kol.training_dashboard import create_app, snapshot, stage_timings
+from kol.training_dashboard import STATIC, create_app, snapshot, stage_timings
 
 
 def save(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
+
+
+def render_warning_text(payloads):
+    executable = shutil.which("node")
+    if not executable:
+        pytest.skip("Node is required to exercise the real dashboard renderer")
+    harness = """
+const fs = require('fs'), vm = require('vm');
+const payloads = JSON.parse(fs.readFileSync(0, 'utf8'));
+class Element {
+  constructor(){this.value='';this.children=[];}
+  set textContent(value){this.value=String(value);this.children=[];}
+  get textContent(){return this.value+this.children.map(c=>typeof c==='string'?c:c.textContent).join('');}
+  append(...children){this.children.push(...children);}
+  replaceChildren(...children){this.value='';this.children=children;}
+  setAttribute(){}
+}
+const elements = new Map();
+const context = {document:{
+  getElementById(id){if(!elements.has(id))elements.set(id,new Element());return elements.get(id);},
+  createElement(){return new Element();},createElementNS(){return new Element();}
+},fetch:()=>new Promise(()=>{}),setTimeout:()=>{}};
+vm.createContext(context);
+vm.runInContext(fs.readFileSync(process.argv[1],'utf8'),context);
+const text = payloads.map(payload=>{context.render(payload);return elements.get('warnings').textContent;});
+process.stdout.write(JSON.stringify(text));
+"""
+    result = subprocess.run(
+        [executable, "-e", harness, str(STATIC / "training.js")],
+        input=json.dumps(payloads, ensure_ascii=False),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    return json.loads(result.stdout)
 
 
 def test_snapshot_separates_round_counts_and_exposes_only_monitor_fields(tmp_path):
@@ -97,9 +136,62 @@ def test_colab_upload_timeout_explains_parent_runtime_error_without_disclosing_t
     report = snapshot(root)
     assert "Colab" in report["error_note"] and "60%" in report["error_note"]
     assert "secret" not in json.dumps(report)
+    generic = {**report, "error_note": None}
+    running = {**report, "state": "running", "stage": "training_colab", "error_note": None}
+    explained, fallback, resumed = render_warning_text([report, generic, running])
+    assert report["error_note"] in explained
+    assert "RuntimeError" not in explained
+    assert "RuntimeError" in fallback
+    assert "Cần kiểm tra" not in resumed
     state.update(state="running", stage="training_colab")
     save(root / "campaign.json", state)
     assert snapshot(root)["error_note"] is None
+
+
+def test_tls_failure_during_restore_has_specific_explanation(tmp_path):
+    root = tmp_path / "autolearn/campaign"
+    save(
+        root / "campaign.json",
+        {
+            "state": "needs_attention",
+            "round": 1,
+            "heartbeat_at": 200,
+            "error_type": "RuntimeError",
+            "rounds": [{"number": 1}],
+        },
+    )
+    save(
+        root / "round-01/training/run.json",
+        {
+            "state": "needs_attention",
+            "error_type": "SSLError",
+            "heartbeat_at": 199,
+            "uploaded_bytes": 100,
+            "bundle_bytes": 100,
+            "restored_bytes": 21,
+            "restore_bytes": 100,
+            "error_code": "tls_certificate",
+            "exception_text": "secret-never-render",
+        },
+    )
+    report = snapshot(root)
+    assert "TLS" in report["error_note"] and "21%" in report["error_note"]
+    assert "chứng chỉ" in report["error_note"]
+    assert "secret-never-render" not in json.dumps(report)
+    assert report["error_note"] in render_warning_text([report])[0]
+    save(
+        root / "round-01/training/run.json",
+        {
+            "state": "needs_attention",
+            "error_type": "ValueError",
+            "heartbeat_at": 199,
+            "failed_phase": "uploading_bundle",
+            "exception_text": "secret-never-render",
+        },
+    )
+    report = snapshot(root)
+    assert "tải gói training" in report["error_note"]
+    assert "secret-never-render" not in json.dumps(report)
 
 
 def test_current_teacher_connection_error_has_explanation_and_clears_on_resume(tmp_path):

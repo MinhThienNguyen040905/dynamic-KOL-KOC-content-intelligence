@@ -2,7 +2,122 @@
 
 **Cập nhật: 21/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
 
-### Trạng thái sau reconnect: lại mất kết nối — 21/12/2026
+### Tạm dừng theo yêu cầu người dùng — tối 21/12/2026
+
+- Đã chạy stop; supervisor stopped/stopped, không còn process supervisor,
+  campaign, controller hoặc crawler. Dashboard local còn chạy để xem kết quả.
+  Colab API xác nhận cả hai runtime của010 vắng mặt; cleanup_confirmed=true.
+- 010 **finished** sau4 epoch, best epoch3; broad dev micro-F1 .628378 tăng từ
+  .604982, macro .385857; child micro-F1 .354756, precision .503650, recall
+  .273810, gate đạt,192/263 child nodes đã học. Dataset3312/142/141; chưa test
+  độc lập hoặc deploy. Kiểm toàn bộ20 file inventory/4314476236 byte, hash/size
+  đúng. Best và seed pointer đã cập nhật010, journal997/970/27/149 HTTP.
+- 011 dừng trước crawl tại selecting_creators/ValueError. Tái hiện read-only
+  `target_child_queries` báo `Source targeting taxonomy differs from hierarchy model`:
+  metrics mới thiếu taxonomy_checksum, trong khi run.json.dataset có checksum
+  đúng. Sửa hợp đồng metadata và kiểm guard trước khi resume011; supervisor
+  đang stopped, cycle011 needs_attention. Không tự bật lại trong phiên này.
+- Bàn giao, đường dẫn và cách tiếp tục: [docs45](45-training-pause-handoff.md).
+
+### Khởi động lại tối ưu PhoBERT trên runtime còn sống — 21/12/2026, 22:32
+
+- Restore chính xác epoch2 vẫn bị gián đoạn khi truyền resume-0.pt (~1,6GB),
+  dù đã sửa HTTP429 và giảm lệnh MCP. Epoch1/2 dev micro-F1 .571429/.595745 đều
+  thấp hơn epoch0 .604982. Quyết định vận hành: chạy lại tối ưu từ bundle gốc
+  đã có trên cùng T4 để không mất thêm thời gian tải optimizer. Đây là restart
+  optimization từ epoch0, không phải resume epoch2; dataset và phương pháp
+  PhoBERT phân cấp giữ nguyên, chưa có kết quả chất lượng mới.
+- Remote đã kiểm SHA bundle/worker, xác nhận chưa có launch marker, giữ thư mục
+  persist dở ở persist-before-fresh-optimization và tạo persist trống. Local
+  checkpoint epoch2, inventory/log cũ giữ tại
+  round-01/training-before-fresh-optimization-20261221-223159; audit
+  recovery-audits/fresh-optimization-*.json. Không cấp VM mới, deadline3h giữ
+  nguyên, không gọi lại teacher/crawl. Controller và supervisor đã khởi động;
+  log training-fresh-optimization.out.log. Kiểm live xác nhận worker training,
+  epoch1/4 đã xử lý336/3312 mẫu, GPU Tesla T4 utilization96%, VRAM3151MiB;
+  training/live-training-verification.json. Chưa hoàn thành epoch hoặc có điểm
+  dev mới. Tiếp tục theo dõi sync checkpoint, deadline và kết quả nhãn con.
+
+### Khôi phục checkpoint và giới hạn tần suất Colab (lịch sử) — 21/12/2026
+
+- Lượt7ef6b98671df4373 attempt2 dừng ở540064969/2155714743 byte, RuntimeError
+  cũ không có HTTP status. API kiểm tra runtime vẫn sống; bundle và ba file
+  best-epoch-00 đã tồn tại. Nối lại xác minh được thêm history.json, sau đó
+  gặp ConnectionError và MCP HTTP429. Đây là bằng chứng giới hạn tần suất hiện
+  tại, không đủ kết luận lỗi RuntimeError trước đó có cùng nguyên nhân.
+- Controller mới ghi mã HTTP theo API/MCP/proxy, retry lỗi tạm thời có giới hạn;
+  HTTP429 của MCP chờ ít nhất60s hoặc theo Retry-After, giữ executionId. Upload
+  tối đa4 PUT độc lập đồng thời (session riêng), mỗi phần retry mạng có giới hạn;
+  kiểm checksum nhóm16 phần (64MiB) và toàn file sau ghép; đối chiếu một lượt các
+  file restore đã đủ hash để bỏ qua, giảm lệnh MCP và tránh tải lại file lớn.
+  Không bỏ xác minh TLS.43 targeted tests đạt, Ruff đạt.
+- Đã dừng controller local cũ khi đang backoff và giữ runtime, khởi động lại
+  cùng run/output, không cấp VM mới hoặc gia hạn deadline3h. Audit trong
+  recovery-audits/parallel-restore-* và rate-limit-*. Log hiện hành
+  round-01/training-rate-limit-recovery.out.log; supervisor rejoin qua marker.
+  Checkpoint, dataset3312/142/141, journal và quota gán nhãn giữ nguyên.
+  Cần xác nhận restore đủ và log resume epoch2 trước khi báo train thực sự.
+
+### SSL khi restore và kiểm tra truyền file dài (lịch sử) — 21/12/2026, 21:22
+
+- Lượt7ef6b98671df4373 attempt1 đã upload đủ402744917 byte nhưng dừng với
+  SSLError sau khi restore457179136/2155714743 byte (~21%). API kiểm tra sau đó
+  trả runtime không còn. Không có chi tiết SSL cũ nên chưa phân biệt được EOF,
+  lỗi chứng chỉ hay nguyên nhân VM biến mất; không quy lỗi cho mạng người dùng.
+  Thử CPU16MiB trước đó chưa đủ chứng minh phục hồi file nhiều GB ổn định.
+- Bổ sung mã chẩn đoán allowlist tls_eof/tls_certificate/tls_error, failed_phase;
+  retry EOF có giới hạn nhưng giữ xác minh chứng chỉ và dừng với TLS chưa rõ.
+  Upload kiểm checksum nhóm4 phần (16MiB) bằng kernel trong lúc truyền, rồi vẫn
+  kiểm hash toàn file khi ghép; chưa có bằng chứng điều này ngăn VM bị thu hồi.
+  Token proxy làm mới theo expireTime trước2 phút hoặc cache20 phút.
+- Phần expireTime mới từng gây ValueError sau4MiB: Colab trả timestamp9 chữ số
+  thập phân, Python3.10 chỉ nhận tới6. Đã sửa parser/truncate tới microsecond,
+  thêm regression0/3/6/9 chữ số; nối lại đúng attempt2 còn sống, không tạo VM mới.
+ 41 targeted tests controller/dashboard đạt; Ruff đạt.
+- Theo yêu cầu sửa tiếp của người dùng, thêm đúng1 VM thay thế (max_runtimes1→2)
+  có recovery-audits/tls-transfer-*.json; giữ nguyên started_at/deadline3h của
+  lượt7ef6b98671df4373, bundle/epochs/dataset/journal/quota. Không tăng tiếp tự động.
+  Controller nền training-verified-transfer.out.log, có marker cho campaign rejoin.
+  Tại mốc kiểm: Tesla T4, uploading_bundle, chưa restore xong hoặc chạy epoch mới.
+- Kiểm live sau sửa: đã upload67108864/402744917 byte; kiểm độc lập4 phần đầu
+  trên T4 khớp16MiB của bundle thật (training/live-upload-verification.json).
+  Dashboard API running/training_colab, không error. Đây vẫn chỉ xác nhận
+  upload đang tiến triển, chưa chứng minh vượt mốc lỗi restore21% trước đó.
+- Dashboard giải thích SSL/tiến độ restore và lỗi controller theo bước, không chỉ
+  hiển thị RuntimeError cha. Checkpoint epoch2 vẫn nguyên ở local. Chưa khẳng định
+  đã giải quyết triệt để: phải xác nhận log resume và epoch mới cùng sync checkpoint.
+
+### Sửa transport và khởi động lượt khôi phục mới (lịch sử) — 21/12/2026, 20:38
+
+- Controller thêm retry có giới hạn cho API idempotent, làm mới connectionInfo khi
+  truyền file lỗi mạng, và tối đa6 lần nối lại cùng stage/runtime. Giữ checksum,
+  phần file đã đúng, launch marker, deadline và giới hạn runtime; không retry mù
+  lệnh execute, không bỏ kiểm TLS hay retry lỗi quyền/quota.
+- Kiểm chứng Colab CPU thật: truyền16MiB, cố ý ngắt sau8MiB, tạo lại client rồi
+  truyền tiếp/download; checksum khớp và cleanup_confirmed=true. Đây là kiểm tra
+  transport, không phải kết quả training. Toàn suite424 passed/62 skipped;
+  controller targeted23 passed sau bổ sung --max-runtimes; Ruff đạt.
+- Lượt cũ đã hết budget được giữ nguyên trong
+  round-01/training-before-transport-v3-20261221-203344. Lượt khôi phục mới
+  7ef6b98671df4373 dùng cùng bundle/epochs4/dataset và checkpoint epoch2;
+  giới hạn riêng1 runtime/3h, có recovery-source.json và recovery-audits.
+  Không reset quota gán nhãn hoặc lịch sử lượt cũ; không gán nhãn lại997 input.
+- Đã khởi động controller nền có training.process.json và supervisor rejoin.
+  API/hardware xác nhận Tesla T4; trạng thái thực tế tại mốc kiểm: uploading_bundle,
+  4194304/402744917 byte, chưa load checkpoint hoặc chạy epoch mới. Sau đó cần
+  restore2155714743 byte và xác nhận log “Resumed after completed epoch 2”.
+  Dashboard8767 đã restart để đọc code mới; không coi hết banner là đã train.
+- Model chưa có kết quả mới, chưa triển khai. Giữ máy thức/mạng để controller
+  chuyển file và đồng bộ checkpoint; mất mạng lâu vẫn có thể vượt budget Colab.
+
+### Trạng thái sau reconnect: lại mất kết nối (lịch sử trước bản sửa) — 21/12/2026
+
+- Sửa bổ sung frontend: API error_note đã có nhưng training.js vẫn dùng
+  error_type, nên banner còn RuntimeError. Đã đổi renderer ưu tiên error_note,
+  sửa các nhãn tiếng Việt lỗi encoding và thêm Node DOM regression dùng chính
+  training.js: thông báo cụ thể, fallback khi chưa rõ lỗi, hết banner khi resume.
+ 11 dashboard tests đạt; kiểm bytes JS qua HTTP khớp file và render payload API
+  live đúng lỗi upload Colab61%. Đây chỉ là sửa hiển thị, không phục hồi train.
 
 - Dashboard đã đối chiếu RuntimeError của campaign với ConnectTimeout của
   controller cùng round/thời điểm, hiển thị lỗi upload Colab~61% thay vì chỉ
