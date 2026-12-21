@@ -64,8 +64,8 @@ def training_rows(path, tree):
     return rows, dict(excluded)
 
 
-def split_rows(rows, previous=None):
-    """Group identical and highly similar text; hold out the newest groups by source time."""
+def duplicate_groups(rows):
+    """Connected duplicate groups using the existing text similarity policy."""
     parent = list(range(len(rows)))
 
     def find(i):
@@ -85,10 +85,15 @@ def split_rows(rows, previous=None):
     groups = {}
     for i, row in enumerate(rows):
         groups.setdefault(find(i), []).append(row)
-    ordered = sorted(
+    return sorted(
         groups.values(),
         key=lambda g: (max(r["published_at"] or "" for r in g), min(r["content_key"] for r in g)),
     )
+
+
+def split_rows(rows, previous=None):
+    """Group identical and highly similar text; hold out the newest groups by source time."""
+    ordered = duplicate_groups(rows)
     previous = previous or {}
     output, excluded = [], Counter()
     for index, group in enumerate(ordered):
@@ -123,6 +128,67 @@ def split_rows(rows, previous=None):
     return output, dict(excluded)
 
 
+def continue_rows(rows, frozen):
+    """Keep every frozen representative intact; quarantine new duplicate bridges."""
+    canonical = {}
+    for row in rows:
+        key = row["content_key"]
+        if key in canonical and canonical[key] != row:
+            raise ValueError("Conflicting annotations for one content key")
+        canonical[key] = row
+    replay = {r["content_key"]: r for r in frozen}
+    members = {key for r in frozen for key in r.get("group_members", [r["content_key"]])}
+    for key, row in replay.items():
+        if key not in canonical or any(
+            canonical[key].get(k) != v
+            for k, v in row.items()
+            if k not in {"split", "group_members"}
+        ):
+            raise ValueError("Frozen example source or annotation changed; review required")
+    output = list(frozen)
+    excluded, audit = Counter(), []
+    for group in duplicate_groups(list(canonical.values())):
+        anchors = [r for r in group if r["content_key"] in replay]
+        fresh = [r for r in group if r["content_key"] not in members]
+        if anchors:
+            conflict = len({tuple(r["labels"]) for r in group}) > 1
+            reason = (
+                "new_duplicate_bridge"
+                if len(anchors) > 1
+                else "new_label_conflict_with_frozen"
+                if conflict
+                else "new_duplicate_of_frozen"
+            )
+            excluded[reason] += len(fresh)
+            if fresh:
+                audit.append(
+                    {
+                        "reason": reason,
+                        "excluded_keys": sorted(r["content_key"] for r in fresh),
+                        "frozen_keys": sorted(r["content_key"] for r in anchors),
+                    }
+                )
+            continue
+        if not fresh:
+            continue
+        if len({tuple(r["labels"]) for r in group}) > 1:
+            excluded["duplicate_label_conflict"] += len(fresh)
+            audit.append(
+                {
+                    "reason": "duplicate_label_conflict",
+                    "excluded_keys": sorted(r["content_key"] for r in fresh),
+                    "frozen_keys": [],
+                }
+            )
+            continue
+        chosen = max(fresh, key=lambda r: (r["published_at"] or "", r["content_key"]))
+        output.append(
+            {**chosen, "split": "train", "group_members": sorted(r["content_key"] for r in fresh)}
+        )
+        excluded["duplicate_copies"] += len(fresh) - 1
+    return output, dict(excluded), audit
+
+
 def build(labels, output, previous=None):
     tree = load_taxonomy("draft-0.2")
     rows, excluded = training_rows(labels, tree)
@@ -134,13 +200,16 @@ def build(labels, output, previous=None):
             for x in (previous / "dataset.jsonl").read_text(encoding="utf8").splitlines()
         ]
     )
-    mapping = {key: r["split"] for r in old for key in r["group_members"]}
     all_keys = {r["content_key"] for r in rows}
     if old and not {r["content_key"] for r in old}.issubset(all_keys):
         raise ValueError(
             "Continued training requires previous examples for replay and locked evaluation"
         )
-    rows, dedup = split_rows(rows, mapping)
+    audit = []
+    if old:
+        rows, dedup, audit = continue_rows(rows, old)
+    else:
+        rows, dedup = split_rows(rows)
     label_ids = sorted(n for n in tree.nodes if tree.nodes[n]["parent_id"] == tree.root)
     manifest = {
         "version": "phobert-broad-text-dataset-v1",
@@ -161,9 +230,18 @@ def build(labels, output, previous=None):
         },
     }
     manifest["dataset_digest"] = digest(rows)
+    if old:
+        manifest["continuation_policy"] = "frozen-replay-new-duplicates-quarantined-v2"
+        manifest["previous_dataset_digest"] = json.loads(
+            (previous / "manifest.json").read_text(encoding="utf8")
+        )["dataset_digest"]
     if output.exists():
         raise ValueError("Dataset output already exists; keep immutable versions")
     output.mkdir(parents=True)
+    if old:
+        (output / "continuation-exclusions.jsonl").write_text(
+            "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in audit), encoding="utf8"
+        )
     (output / "dataset.jsonl").write_text(
         "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf8"
     )

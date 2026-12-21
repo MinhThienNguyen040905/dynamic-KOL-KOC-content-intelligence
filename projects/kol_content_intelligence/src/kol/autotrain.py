@@ -74,6 +74,8 @@ def target_child_queries(ranking, registry, variant=0):
         return ranking
     pointer = json.loads(registry.read_text(encoding="utf-8"))
     metrics = json.loads(Path(pointer["metrics"]).read_text(encoding="utf-8"))
+    if "hierarchy" in metrics:
+        metrics = metrics["hierarchy"]
     tree = load_taxonomy("draft-0.2")
     if metrics.get("taxonomy_checksum") != digest(tree.document):
         raise ValueError("Source targeting taxonomy differs from hierarchy model")
@@ -367,9 +369,7 @@ def assert_locked(previous, current):
     old = {row["content_key"]: row for row in rows(previous / "dataset.jsonl")}
     new = {row["content_key"]: row for row in rows(current / "dataset.jsonl")}
     for key, row in old.items():
-        if key not in new or any(
-            row[field] != new[key][field] for field in ("split", "text_digest", "labels")
-        ):
+        if key not in new or any(value != new[key].get(field) for field, value in row.items()):
             raise ValueError("Existing replay/evaluation example changed")
 
 
@@ -691,6 +691,77 @@ def load_builder():
     return module
 
 
+def train_colab(
+    directory,
+    dataset,
+    combined,
+    training_root,
+    stop_file,
+    *,
+    epochs=8,
+    hierarchy=True,
+    broad_frozen=False,
+):
+    archive = directory / "bundle/training.zip"
+    if not archive.exists() or not (archive.parent / "export.json").exists():
+        options = {}
+        if hierarchy:
+            from kol.hierarchy_data import build as project_hierarchy
+
+            detail = directory / "phobert-hierarchy-dataset"
+            if not detail.exists():
+                project_hierarchy(dataset, combined, detail)
+            options = {
+                "experiment": {"method": "phobert-hierarchical-v1", "dev_only": True},
+                "hierarchy_dataset": detail,
+            }
+            if broad_frozen:
+                options["experiment"]["broad_frozen"] = True
+        load_builder().build(
+            ROOT, training_root, dataset=dataset, archive=archive, write_notebook=False, **options
+        )
+    exported = json.loads((archive.parent / "export.json").read_text(encoding="utf-8"))
+    training_output = directory / "training"
+    for path in (
+        list(training_root.glob("automated-runs/*/run.json"))
+        + list(training_root.glob("autolearn/*/round-*/training/run.json"))
+        + list(training_root.glob("continual/*/phobert-bootstrap*/training/run.json"))
+    ):
+        prior = json.loads(path.read_text(encoding="utf-8"))
+        if path.parent != training_output and not prior.get("cleanup_confirmed"):
+            raise RuntimeError("Another Colab runtime requires inspection before allocating GPU")
+    training_output.mkdir(exist_ok=True)
+    if stop_file.exists():
+        raise RuntimeError("Stop requested before Colab allocation")
+    code = command(
+        [
+            Path(os.environ["LOCALAPPDATA"]) / "kol-colab-control/venv/Scripts/python.exe",
+            ROOT / "scripts/colab-training.py",
+            "run",
+            "--bundle",
+            archive,
+            "--bundle-sha256",
+            exported["sha256"],
+            "--output",
+            training_output,
+            "--epochs",
+            str(epochs),
+            "--max-hours",
+            "3",
+        ],
+        directory / "training.log",
+        3 * 3600 + 300,
+        stop_file,
+        training_output,
+    )
+    if code:
+        raise RuntimeError("Colab training requires attention; artifacts preserved")
+    result = json.loads((training_output / "run.json").read_text(encoding="utf-8"))
+    if result.get("state") != "finished" or not result.get("cleanup_confirmed"):
+        raise RuntimeError("Colab result or runtime cleanup is incomplete")
+    return result
+
+
 def no_gain_streak(rounds):
     count = 0
     for item in reversed(rounds):
@@ -898,7 +969,7 @@ def campaign(args, root):
         prior_identity.get("platforms", ["youtube"])
         if prior_identity is not None
         else ["youtube", "tiktok", "facebook", "instagram"]
-        if method == "lexical"
+        if method == "lexical" or bool(seed_round)
         else ["youtube"]
     )
     identity = {
@@ -921,7 +992,9 @@ def campaign(args, root):
         identity["creator_crawl_mode"] = "incremental-v1"
         identity.pop("creator_depth_target", None)
     if hierarchy_enabled:
-        identity["hierarchy_training"] = "conditional-v1"
+        identity["hierarchy_training"] = (
+            "conditional-v1" if method == "lexical" else "phobert-linear-heads-v1"
+        )
     if seed_round or method != "colab":
         identity.update(
             training_method=method,
@@ -1018,7 +1091,12 @@ def campaign(args, root):
                 if hierarchy_enabled:
                     ranking = target_child_queries(
                         ranking,
-                        training_root / "hierarchy/best.json",
+                        training_root
+                        / (
+                            "hierarchy/best.json"
+                            if method == "lexical"
+                            else "hierarchy/phobert-latest.json"
+                        ),
                         getattr(args, "query_variant", 0),
                     )
                 write(coverage_path, ranking)
@@ -1293,59 +1371,16 @@ def campaign(args, root):
                         directory, router, training_root, stop_file
                     )
             else:
-                archive = directory / "bundle" / "training.zip"
-                if not archive.exists() or not (archive.parent / "export.json").exists():
-                    load_builder().build(
-                        ROOT, training_root, dataset=dataset, archive=archive, write_notebook=False
-                    )
-                exported = json.loads((archive.parent / "export.json").read_text(encoding="utf-8"))
-                status("waiting_for_training_slot", round=number)
-                existing = training_root / "automated-runs/phobert-auto-v1-20261220/run.json"
-                wait_until = time.monotonic() + 3600
-                while existing.exists() and json.loads(existing.read_text(encoding="utf-8")).get(
-                    "state"
-                ) not in {
-                    "finished",
-                    "stopped",
-                    "failed",
-                }:
-                    if time.monotonic() > wait_until or stop_file.exists():
-                        raise RuntimeError(
-                            "Earlier training run needs attention; not allocating another GPU"
-                        )
-                    time.sleep(20)
                 status("training_colab", round=number)
-                training_output = directory / "training"
-                training_output.mkdir(exist_ok=True)
-                code = command(
-                    [
-                        Path(os.environ["LOCALAPPDATA"])
-                        / "kol-colab-control/venv/Scripts/python.exe",
-                        ROOT / "scripts/colab-training.py",
-                        "run",
-                        "--bundle",
-                        archive,
-                        "--bundle-sha256",
-                        exported["sha256"],
-                        "--output",
-                        training_output,
-                        "--epochs",
-                        str(args.epochs),
-                        "--max-hours",
-                        "3",
-                    ],
-                    directory / "training.log",
-                    3 * 3600 + 300,
+                result = train_colab(
+                    directory,
+                    dataset,
+                    combined,
+                    training_root,
                     stop_file,
-                    training_output,
+                    epochs=args.epochs,
+                    hierarchy=hierarchy_enabled,
                 )
-                if code:
-                    raise RuntimeError(
-                        "Training controller needs attention; preserve its artifacts"
-                    )
-                result = json.loads((training_output / "run.json").read_text(encoding="utf-8"))
-                if result.get("state") != "finished" or not result.get("cleanup_confirmed"):
-                    raise RuntimeError("Training result or runtime cleanup is incomplete")
             score = result["dev_micro_f1"]
             improved = score > state["best_dev_micro_f1"]
             round_state.update(
@@ -1415,8 +1450,6 @@ def main():
         parser.error("--resume-no-gain requires run")
     if (args.training_method == "lexical" or args.seed_round) and not args.baseline_metrics:
         parser.error("A seeded/lexical campaign needs --baseline-metrics")
-    if args.hierarchy and args.training_method != "lexical":
-        parser.error("Hierarchical sidecar currently requires lexical training")
     if args.action == "status":
         state = json.loads((args.output / "campaign.json").read_text(encoding="utf-8"))
         journal = args.output / "teacher.sqlite3"

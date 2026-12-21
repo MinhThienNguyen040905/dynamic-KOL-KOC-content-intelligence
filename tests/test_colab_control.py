@@ -1,8 +1,16 @@
+import json
 import os
 
 import pytest
 
-from kol.colab_control import SCOPE, LoginFailure, api_get, complete_login, protect
+from kol.colab_control import (
+    SCOPE,
+    LoginFailure,
+    api_get,
+    authorized_session,
+    complete_login,
+    protect,
+)
 
 
 class Response:
@@ -46,6 +54,74 @@ def test_probe_error_does_not_disclose_provider_body():
 def test_probe_blocks_mutation_and_arbitrary_urls():
     with pytest.raises(ValueError):
         api_get(None, "runtimes/test:execute")
+
+
+def user_token():
+    return {
+        "token": "synthetic-old",
+        "refresh_token": "synthetic-refresh",
+        "client_id": "synthetic-client",
+        "client_secret": "synthetic-client-secret",
+        "token_uri": "https://oauth2.googleapis.com/token",
+        "scopes": [SCOPE],
+        "expiry": "2000-01-01T00:00:00Z",
+    }
+
+
+def test_user_oauth_transport_refreshes_and_preserves_encrypted_store(tmp_path, monkeypatch):
+    pytest.importorskip("requests_oauthlib")
+    import requests
+
+    path = tmp_path / "token.dpapi"
+    path.write_text(json.dumps(user_token()))
+    saved = []
+
+    def fake_protect(value, decrypt=False):
+        if decrypt:
+            return value
+        saved.append(json.loads(value))
+        return b"synthetic-encrypted-store"
+
+    monkeypatch.setattr("kol.colab_control.protect", fake_protect)
+    calls = []
+
+    def request(self, method, url, **kwargs):
+        calls.append((method, url))
+        response = requests.Response()
+        response.status_code = 200
+        response.headers["Content-Type"] = "application/json"
+        if url == "https://oauth2.googleapis.com/token":
+            assert method == "POST" and self.verify is True and kwargs.get("verify") is not False
+            assert kwargs["data"]["grant_type"] == "refresh_token"
+            body = {"access_token": "synthetic-new", "expires_in": 3600, "token_type": "Bearer"}
+        else:
+            assert url == "https://colaboratory.googleapis.com/v1beta/runtimes"
+            assert kwargs["headers"]["Authorization"] == "Bearer synthetic-new"
+            assert "synthetic-client-secret" not in str(kwargs)
+            body = {"runtimes": []}
+        response._content = json.dumps(body).encode()
+        return response
+
+    monkeypatch.setattr(requests.Session, "request", request)
+    with authorized_session(path) as session:
+        assert api_get(session, "runtimes")["ok"]
+    assert len(calls) == 2
+    assert saved[0]["token"] == "synthetic-new"
+    assert saved[0]["refresh_token"] == "synthetic-refresh"
+    assert saved[0]["scopes"] == [SCOPE]
+    assert path.read_bytes() == b"synthetic-encrypted-store"
+
+
+@pytest.mark.parametrize(
+    "change", [{"scopes": ["openid"]}, {"token_uri": "https://example.org/token"}]
+)
+def test_user_oauth_rejects_scope_or_endpoint_before_network(tmp_path, monkeypatch, change):
+    pytest.importorskip("requests_oauthlib")
+    path = tmp_path / "token.dpapi"
+    path.write_text(json.dumps({**user_token(), **change}))
+    monkeypatch.setattr("kol.colab_control.protect", lambda value, **kwargs: value)
+    with pytest.raises(RuntimeError):
+        authorized_session(path)
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows DPAPI token storage")

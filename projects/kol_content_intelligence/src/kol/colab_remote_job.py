@@ -98,12 +98,15 @@ def main():
             module = "kol.phobert_colab"
             extra = ["--epochs", str(args.epochs)]
             if experiment_path.exists():
-                if json.loads(experiment_path.read_text()) != {
-                    "method": "frozen-v2-regularized-oof-head-v1"
-                }:
+                experiment = json.loads(experiment_path.read_text())
+                if experiment == {"method": "frozen-v2-regularized-oof-head-v1"}:
+                    module = "kol.phobert_refit"
+                    extra = []
+                elif experiment not in (
+                    {"method": "phobert-hierarchical-v1", "dev_only": True},
+                    {"method": "phobert-hierarchical-v1", "dev_only": True, "broad_frozen": True},
+                ):
                     raise ValueError("Unsupported training experiment")
-                module = "kol.phobert_refit"
-                extra = []
             subprocess.run(
                 [
                     sys.executable,

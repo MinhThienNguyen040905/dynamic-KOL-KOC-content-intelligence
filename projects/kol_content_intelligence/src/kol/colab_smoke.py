@@ -7,7 +7,7 @@ import time
 import uuid
 from pathlib import Path
 
-from kol.colab_control import load_credentials
+from kol.colab_control import authorized_session
 
 API = "https://colaboratory.googleapis.com/"
 CPU_SPEC = {"variant": "VARIANT_CPU", "accelerator": "NONE", "shape": "SHAPE_STANDARD"}
@@ -78,8 +78,6 @@ def cleanup_runtime(session, owned_name):
 
 
 def main():
-    from google.auth.transport.requests import AuthorizedSession
-
     root = Path(__file__).resolve().parents[4]
     local = root / ".local" / "colab-control"
     parser = argparse.ArgumentParser(description=__doc__)
@@ -87,7 +85,6 @@ def main():
     args = parser.parse_args()
     settings = json.loads((local / "config.json").read_text(encoding="utf-8-sig"))
     quota_project = args.quota_project or settings["quota_project"]
-    credentials = load_credentials(local / "token.dpapi")
     run_id = uuid.uuid4().hex[:16]
     owned_name = "runtimes/kol-cpu-smoke-" + run_id
     report = {"state": "starting", "runtime": owned_name, "spec": CPU_SPEC}
@@ -121,7 +118,7 @@ def main():
         return decode_mcp(decode_transport(response.text))
 
     requested = False
-    with AuthorizedSession(credentials, max_refresh_attempts=0) as session:
+    with authorized_session(local / "token.dpapi") as session:
         session.headers["x-goog-user-project"] = quota_project
         try:
             save("checking_cpu_eligibility")

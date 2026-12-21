@@ -2,6 +2,202 @@
 
 **Cập nhật: 21/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
 
+### Trạng thái sau reconnect: lại mất kết nối — 21/12/2026
+
+- Dashboard đã đối chiếu RuntimeError của campaign với ConnectTimeout của
+  controller cùng round/thời điểm, hiển thị lỗi upload Colab~61% thay vì chỉ
+  RuntimeError.11 dashboard tests đạt; không xóa lỗi hoặc tự restart job hết budget.
+
+- Controller010 bị ConnectTimeout khi upload247463936/402744917 byte (~61,4%).
+  Process controller đã thoát; supervisor đang needs_attention, không có epoch
+  mới sau lần reconnect. Remote_phase=training trong run.json là giá trị còn
+  từ attempt1, không dùng nó để kết luận attempt2 đã train.
+- Đã kiểm API: runtime attempt2 không còn, cleanup_confirmed=true với lý do
+  observed_absent. Lượt đã hết deadline3h và dùng2/2 runtime; không tự reset
+  started_at/attempts. Không có GPU đang chạy của lượt này tại mốc kiểm.
+- Checkpoint epoch2 vẫn đầy đủ ở local, journal997/970/27 và dataset3312/142/141
+  giữ nguyên. Cần sửa độ bền truyền file trước khi khôi phục tiếp; không báo
+  “đang train” khi controller needs_attention/không có runtime.
+
+### Khôi phục Colab010 sau chuyển mạng — 21/12/2026
+
+- 010 đã chạy tới epoch2 trên T4 rồi controller gặp ConnectionError khi người
+  dùng đổi mạng. API hiện xác nhận runtime60615cff50c44f87 không còn. Chưa xác
+  định lý do runtime biến mất; không khẳng định việc đổi mạng tự xóa VM.
+- Inventory đã commit đủ checkpoint resume epoch2: resume-0.pt/sha đúng,
+  encoder/head best và run-config/history/status. Đã kiểm hash mọi object cần
+  restore. Chỉ upload current resume slot và mọi best artifact, giữ slot dự
+  phòng local:2.155.714.743 byte thay vì3.771.363.664 byte. Không xóa slot cũ.
+- Đã reconnect cùng controller/output/bundle/epochs/deadline3h, cấp runtime
+  thay thế lần2/2; Tesla T4/CUDA đã xác nhận, đang upload bundle402744917 byte
+  rồi restore checkpoint. **Chưa xác nhận worker đã load epoch2**; cần xem log
+  “Resumed after completed epoch 2” sau upload/restore. Không reset started_at,
+  số attempts, quota, dataset3312/142/141 hoặc journal997/970/27/149 HTTP.
+- Controller khởi chạy riêng có training.process.json để campaign rejoin, không
+  spawn job trùng. Log reconnect ở round-01/training-network-recovery.out.log và
+  .err.log; trạng thái chính vẫn training/run.json. Supervisor đã resume010;
+  có thể đọc/lọc label local trong lúc controller đang upload, không infer lại.
+- Dashboard thêm phase restoring_checkpoint và tiến độ restored_bytes/
+  restore_bytes.29 targeted tests đạt (current slot selection giữ bản dự phòng,
+  reject pointer hash sai, sync/path/UI); Ruff/JS đạt. Đây là khôi phục vận hành,
+  chưa có kết quả model010. Xem docs35 để giữ giới hạn thay runtime và cleanup.
+
+### Sửa dataset replay bị loại mẫu cũ — 21/12/2026,16:29
+
+- 010 đã gán nhãn997 input:970 proposal/27 lỗi,149 HTTP. Dataset cũ tạo3311
+  train/142 dev/141 test nhưng thiếu1 mẫu train của seed009, nên assert_locked
+  chặn đúng. Nguyên nhân: recompute duplicate groups với nhãn xung đột loại luôn
+  nhóm có mẫu cũ. Dev/test không bị đổi; không bỏ guard hoặc sửa nhãn để qua.
+- `training_data.build` continuation mới giữ nguyên toàn bộ frozen rows, chỉ
+  append train mới; duplicate/conflict/bridge mới bị quarantine có
+  continuation-exclusions.jsonl. Canonical source/annotation cũ thực sự đổi vẫn
+  bị từ chối. `assert_locked` tăng kiểm tra mọi field của mẫu cũ, không chỉ3 field.
+- Đã rebuild và xác minh dataset thật **3312 train/142 dev/141 test**, toàn bộ
+  2917 frozen rows seed009 khớp đầy đủ. Projection hierarchy cùng combined-labels
+  kiểm tra đạt.15 bài xung đột với frozen bị loại riêng, không đổi raw/proposal.
+  Dataset lỗi lưu dataset-before-replay-v2-20261221-162935 trong round010;
+  recovery-audits/dataset-replay-v2-*.json ghi trước/sau. Identity/created_at/
+  api_cap1107 và997 reservation giữ nguyên, không gán nhãn lại27 bài lỗi.
+- Đã chạy lại supervisor đúng010. Khi resume, bước labeling có thể đọc/lọc lại
+  proposal local dù không phát inference mới; đã kiểm journal vẫn997/970/27 và
+  daily_api_used149. Sau đó chuẩn bị bundle/train PhoBERT Colab trên dataset mới.
+  Bootstrap repair-v2 không chạy lại; giới hạn chất lượng nhãn con vẫn còn.
+  Kiểm live sau resume: stage training_colab, đang tách từ/chuẩn bị bundle mới,
+  chưa bắt đầu epoch hoặc có F1 của010; error_type rỗng.
+- 418 main passed/62 skipped,37 targeted đạt; test conflict mới không làm rơi
+  mẫu train cũ, bridge mới không trộn train/test, thay source thật vẫn bị chặn.
+  Ruff đạt. Xem [dataset continuation](48-frozen-dataset-continuation.md).
+
+### Khôi phục sau gián đoạn API gán nhãn — 21/12/2026
+
+- Sau lần resume DNS,010 đã có532 proposal/549 bài reserve,17 lỗi. Batch cuối
+ 2 bài bị beeknoee_connection_failed_no_retry khiến RuntimeError/needs_attention;
+  đây là lỗi mới khi gọi Bee, không phải banner cũ hoặc bằng chứng lỗi Colab.
+- Đã kiểm Bee HTTP200, authenticated free-offer/usage đạt. Stop/resume cùng010
+  có recovery-audits/teacher-network-*.json; giữ549 reservation cũ (không retry
+  bài lỗi/không rõ kết quả),api_cap1107,identity/raw/bootstrap. Đã kiểm chạy tiếp:
+  labeling/running,542 proposal/569 reserved/17 lỗi tại mốc kiểm,10 bài in-flight.
+- Dashboard thêm error_note giải thích lỗi kết nối Bee mới nhất nếu cùng thời
+  điểm thất bại, không lấy lỗi cũ cho lần khác; thông báo xóa khi state chạy lại.
+  Live API error_type/error_note=null.10 dashboard tests đạt, Ruff/JS đạt.
+  Không chạy lại toàn suite cho thay đổi UI nhỏ; lỗi auth/quota vẫn cần kiểm tra,
+  không tự reset journal hoặc tạo campaign khác để né lỗi.
+
+### Khôi phục010 sau mất mạng — 21/12/2026, 13:39
+
+- Người dùng xác nhận từng tắt mạng; crawler11 ghi DNS getaddrinfo failed tới
+  YouTube, campaign010 needs_attention. Kiểm tra lại DNS và HTTPS YouTube/Bee
+  đều hoạt động, HTTP200. Dừng supervisor hợp tác rồi resume đúng010 có audit
+  recovery-audits/network-20261221-133941.json; không đổi DNS/cấu hình hệ thống.
+- Xác minh12 raw file/999 dòng giữ nguyên SHA, identity/created_at/api_cap1107
+  và reservation cũ giữ nguyên. Bootstrap repair-v2 đã finished/cleanup, không
+  train lại bootstrap. Supervisor running/campaign_running,010 **labeling**,
+  requests997 bài sau preparation; batch đầu reserve10 bài/1 HTTP, chưa có
+  proposal tại mốc kiểm. Không gọi đó là10 bài đã gán nhãn thành công.
+- Sau gán nhãn/build dataset sẽ train PhoBERT Colab theo cấu hình hiện hành.
+  Đây là khôi phục vận hành, không sửa code hoặc chạy lại suite. Hạn chế chất
+  lượng nhãn con của repair-v2 bên dưới vẫn giữ, chưa có model mới của010.
+
+### Sửa đồng bộ và nhãn con, chạy lượt repair-v2 — 21/12/2026
+
+- **Kết quả kiểm chứng thật mới nhất:** repair-v2 đã finished, checkpoint đủ,
+  cleanup_confirmed=true, không sync_retry. Supervisor đã resume010/crawling.
+  Broad dev micro0.604982/macro0.348230 giữ nguyên. Child raw_best_candidate
+  micro0.356394/precision0.377778/recall0.337302, có170 head; gate precision0.5
+  vẫn fail nên điểm đầu ra sau guard vẫn0/dừng cha. Chưa giải quyết được chất
+  lượng nhãn con đủ dùng, không tuyên bố bản sửa đạt chuẩn hoặc deploy. Registry
+  hierarchy/phobert-latest.json trỏ metrics repair-v2; model vẫn là ứng viên.
+  Phần bên dưới mô tả các bước đã thực hiện, không phải GPU vẫn đang train.
+
+- Lượt bootstrap đầu đã train3 epoch rồi early stop, best vẫn epoch0/broad dev
+  micro0.604982. Có170 child head/93 chưa đủ; history từng ghi F1 child~0.312,
+  nhưng không đạt precision0.5 nên final threshold1.0 trả về cha, child F1=0.
+  Không phải bằng chứng không hề học. Controller đồng bộ lỗi3 lần, runtime sau
+  đó xác nhận API404/không tồn tại. Chưa xác định nguyên nhân runtime biến mất.
+- Đã phục hồi đủ12 file predictor/report vào recovered/phobert-bootstrap-v1-20261221,
+  đối chiếu object hashes, encoder/head/child config hashes, tokenizer/base-config
+  và normalization arrays khớpV2. recovery.json ghi predictor_complete=true,
+  optimizer_resume_complete=false, child gate=false, không deploy. Inventory cũ
+  chưa commit không có nghĩa mọi file predictor đều thiếu. Không bịa status finished.
+- Sync mới tải từ remote hard-link snapshot cố định, giữ tối đa3 snapshot trong
+  runtime sở hữu; tránh slot resume bị thay khi đang download. Atomic state write
+  retry ngắn khi Windows reader lock; dọn object không tham chiếu bị khóa được
+  hoãn, không bỏ checkpoint tốt. Không xóa raw/volume/credential/checkpoint cũ.
+- Child head v2: chuẩn hóa bằng train-only mean/std riêng và lưu trong model,
+  BCE cân bằng theo node, tối đa300 epoch với tối thiểu50 trước early stop30
+  theo dev loss. Vẫn giữ precision gate0.5; report raw_best_candidate và
+  child_quality_gate_passed riêng, không ép hiển thị chất lượng cao khi gate fail.
+- Đang chạy **continual/main/phobert-bootstrap-repair-v2/training/**, đọc đường
+  dẫn từ state.phobert_bootstrap.directory; đường phobert-bootstrap/training là
+  lượt lỗi cũ. Broad frozen=true: giữ encoder/head16 nhãn PhoBERT V2 tốt nhất,
+  chỉ trích features trên GPU và train lại child heads. Không dùng SVC, không
+  lặp3 epoch broad vừa không tăng điểm, không dùng test. Đã cấp Tesla T4/CUDA,
+  đã upload xong bundle401723521 byte và worker đang trích features (đã quan sát
+  1100/2776 train+dev, không có test). Chưa có F1 của bản sửa.
+  Sau bootstrap thành công mới resume010 bằng dữ liệu cũ.
+- Kiểm412 main passed/62 skipped;2 numeric child-head tests đạt, trong đó dữ
+  liệu phân tách được phải đạt F1>=0.95 và reload khớp. Tests tái hiện thay file
+  checkpoint khi sync, snapshot vẫn giữ đúng bytes cũ; retry Windows lock đạt.
+  Dashboard đọc directory repair-v2, hiển thị chế độ giữ encoder và tách raw F1
+  với gate. Chi tiết [khắc phục](47-phobert-repair.md); không khẳng định quality GPU mới.
+  Đã kiểm transfer thật qua Colab proxy: freeze snapshot, thay live file bằng
+  atomic replace, tải lại snapshot vẫn đúng bytes/hash cũ. Báo cáo validation
+  riêng tại validation/colab-snapshot-repair-v2/report.json, không trộn vào dataset.
+
+### Đã sửa kết nối và khởi chạy PhoBERT Colab — 21/12/2026
+
+- Không phải hết cách sửa: nhận định trước rằng cần sửa chính sách Windows là
+  quá sớm. Đã đổi transport OAuth user sang requests-oauthlib2.0.0, dùng token
+  DPAPI hiện có và HTTPS endpoint Google cố định; không cần service-account
+  signing backend. Giữ Windows Smart App Control và TLS verification nguyên vẹn,
+  không thay/cài lại cryptography để né chặn, không sửa credential/scope thủ công.
+- Probe subscription/runtimes/runtimespecs đều HTTP200, T4 eligible. Đã chạy
+  supervisor trở lại: stage training_colab_bootstrap; Colab xác nhận **Tesla T4,
+  torch2.14.1+cu130, CUDA available**. Controller đang uploading_bundle tại mốc
+  kiểm tra, chưa epoch/kết quả F1 mới. Lượt seed2634/142/141 trước, rồi resume010.
+  Không tắt máy khi runtime đang hoạt động mà chưa dừng/kiểm cleanup.
+- Dashboard đọc tiến độ bootstrap riêng (GPU/upload/controller), không trộn với
+  round010 hoặc điểm SVC. API lọc runtime token/path. Xem docs46 cho giới hạn.
+  Kiểm gần nhất408 main passed/62 skipped;3 OAuth transport tests chạy riêng ở
+  control venv đạt (refresh/DPAPI store/scope/endpoint/TLS). Dashboard bootstrap
+  privacy test và các test liên quan đạt; Ruff/JS đạt. Chưa có điểm GPU mới.
+- `login` mới vẫn dùng Google SDK cũ, chưa kiểm lại trên máy đang chặn DLL;
+  token hiện có được refresh bằng OAuth transport mới và đã probe thành công.
+  Nếu refresh bị thu hồi, dừng và xử lý login, không bỏ kiểm quyền để tiếp tục.
+
+### Chuyển model chính sang PhoBERT theo yêu cầu — 21/12/2026, khoảng11:20
+
+- Chẩn đoán tiếp theo theo yêu cầu fix: máy cá nhân/quyền admin; Smart App
+  Control đang bật(state1). _rust.pyd NotSigned, khớp RECORD; pip check không lỗi,
+  Google auth vẫn bị Windows chặn. Chưa fix, không tự thay chính sách bảo vệ.
+  Report local application-control-diagnostic.json trong .local/colab-control;
+  xem docs46 cho chi tiết và giới hạn ngoại lệ theo FAQ Microsoft.
+
+- Đã thực hiện action `scripts/continual-training.py switch-phobert` khi dừng,
+  lưu before-phobert-switch.json ở continual/main và campaign010. Giữ raw,
+  journal/profile cào/quota/split/checkpoint; SVC giữ trong svc_baseline.
+- Policy mới phobert-colab-dev-only/gpu_enabled=true là cấu hình Colab T4,
+  **không xác nhận GPU đang chạy**. Supervisor stopped/blocked_colab_environment;
+  không còn process công việc. Google auth import thất bại vì Windows Application
+  Control chặn DLL cryptography.hazmat.bindings._rust. Không sửa/bỏ qua chính sách
+  hệ điều hành, không tự fallback CPU/SVC hoặc nâng gói.
+- Đã chuẩn bị/kiểm bundle bootstrap401722800 byte,2917 bài=2634/142/141 từ009,
+  tách từ VnCoreNLP, canonical detail projection/checksum. Controller plan
+  prepared/4 epoch/max3 giờ; chưa cấp GPU hoặc có điểm PhoBERT mới. Artifact:
+  `%LOCALAPPDATA%/kol-phobert/continual/main/phobert-bootstrap/`.
+- Colab train16 nhóm lớn, chọn encoder bằng dev; module mới phobert_hierarchy
+  train linear child heads trên pooled features của đúng encoder PhoBERT đó,
+  encoder frozen ở bước child. Mask unknown/image-only, tối thiểu5 pos/5 neg và
+  ancestor reachable. Không dùng SVC hoặc đọc test để đánh giá lượt tự động.
+  Chưa chạy GPU thật nên không tuyên bố PhoBERT đã học154 child như SVC cũ.
+- Khi quyền chạy thư viện được xử lý, run sẽ train bootstrap seed009 trước rồi
+  resume010 (891 raw/9 file khi kiểm). Baseline mỗi cycle được pin, identity010
+  chuyển có audit. SVC registry giữ nguyên; PhoBERT dùng phobert-latest.json riêng.
+  Dashboard đã restart, ghi model/nơi train, không lấy154 child SVC cho PhoBERT.
+  Xem [chuyển PhoBERT](46-phobert-switch.md). Kiểm gần nhất408 main passed/
+  59 skipped,2 numeric child-head tests riêng đạt, Colab hierarchy E2E giả lập
+  đạt; Ruff/JS/controller plan/bundle checksum đạt. Không đổi runtime sản phẩm.
+
 ### Tạm dừng theo yêu cầu để tắt máy — 21/12/2026, 00:16–00:17
 
 - **Không tự khởi động lại.** Người dùng yêu cầu dừng và tiếp tục ở phiên sau.

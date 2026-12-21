@@ -71,6 +71,78 @@ def test_missing_or_partial_state_is_read_only_and_does_not_claim_running(tmp_pa
     assert snapshot(missing)["warnings"]
 
 
+def test_colab_upload_timeout_explains_parent_runtime_error_without_disclosing_tokens(tmp_path):
+    root = tmp_path / "autolearn/campaign"
+    state = {
+        "state": "needs_attention",
+        "stage": "needs_attention",
+        "round": 1,
+        "heartbeat_at": 200,
+        "error_type": "RuntimeError",
+        "rounds": [{"number": 1}],
+    }
+    save(root / "campaign.json", state)
+    save(
+        root / "round-01/training/run.json",
+        {
+            "state": "needs_attention",
+            "phase": "needs_attention",
+            "error_type": "ConnectTimeout",
+            "heartbeat_at": 199,
+            "uploaded_bytes": 60,
+            "bundle_bytes": 100,
+            "runtime_token": "secret",
+        },
+    )
+    report = snapshot(root)
+    assert "Colab" in report["error_note"] and "60%" in report["error_note"]
+    assert "secret" not in json.dumps(report)
+    state.update(state="running", stage="training_colab")
+    save(root / "campaign.json", state)
+    assert snapshot(root)["error_note"] is None
+
+
+def test_current_teacher_connection_error_has_explanation_and_clears_on_resume(tmp_path):
+    root = tmp_path / "autolearn/campaign"
+    state = {
+        "state": "needs_attention",
+        "stage": "needs_attention",
+        "heartbeat_at": 200,
+        "error_type": "RuntimeError",
+        "rounds": [],
+    }
+    save(root / "campaign.json", state)
+    with sqlite3.connect(root / "teacher.sqlite3") as c:
+        c.execute("CREATE TABLE calls(round INTEGER,proposal TEXT,error TEXT)")
+        c.execute("CREATE TABLE batches(error TEXT,reserved_at REAL)")
+        c.execute("INSERT INTO batches VALUES (?,?)", ("beeknoee_connection_failed_no_retry", 100))
+    report = snapshot(root)
+    assert "Kết nối API" in report["error_note"]
+    state.update(state="running", stage="labeling")
+    save(root / "campaign.json", state)
+    assert snapshot(root)["error_note"] is None
+
+
+def test_bootstrap_gpu_progress_is_visible_without_exposing_runtime_tokens(tmp_path):
+    root = tmp_path / "autolearn/campaign"
+    save(root / "campaign.json", {"rounds": []})
+    save(tmp_path / "continual/main/state.json", {"stage": "training_colab_bootstrap"})
+    save(
+        tmp_path / "continual/main/phobert-bootstrap/training/run.json",
+        {
+            "phase": "uploading_bundle",
+            "hardware": {"gpu": "Tesla T4"},
+            "uploaded_bytes": 4,
+            "bundle_bytes": 40,
+            "runtime_token": "secret-must-not-leak",
+        },
+    )
+    report = snapshot(root)
+    assert report["bootstrap_training"]["gpu"] == "Tesla T4"
+    assert report["bootstrap_training"]["uploaded_bytes"] == 4
+    assert "secret-must-not-leak" not in json.dumps(report)
+
+
 def test_local_dashboard_routes_do_not_allow_mutations_or_file_access(tmp_path):
     client = TestClient(create_app(tmp_path))
     assert client.get("/").status_code == 200

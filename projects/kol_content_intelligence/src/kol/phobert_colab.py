@@ -84,6 +84,15 @@ def train(root, output, persist, *, epochs=8, batch_size=2):
     if not 1 <= epochs <= 20 or not 1 <= batch_size <= 4:
         raise ValueError("Use 1-20 epochs and article batch size 1-4")
     bundle = verify_bundle(root)
+    experiment_path = root / "experiment.json"
+    hierarchical = (
+        experiment_path.exists()
+        and json.loads(experiment_path.read_text()).get("method") == "phobert-hierarchical-v1"
+    )
+    dev_only = hierarchical
+    broad_frozen = hierarchical and json.loads(experiment_path.read_text()).get(
+        "broad_frozen", False
+    )
     persist.mkdir(parents=True, exist_ok=True)
     output.mkdir(parents=True, exist_ok=True)
     previous = root / "checkpoint"
@@ -128,6 +137,8 @@ def train(root, output, persist, *, epochs=8, batch_size=2):
     encoder.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
     encoder.config.use_cache = False
     encoder.to(device)
+    if broad_frozen:
+        encoder.requires_grad_(False)
     norm = np.load(previous / "normalization.npz", allow_pickle=False)
     mean, scale = (
         torch.tensor(norm["mean"], device=device),
@@ -136,6 +147,8 @@ def train(root, output, persist, *, epochs=8, batch_size=2):
     labels = manifest["labels"]
     head = torch.nn.Linear(len(mean), len(labels)).to(device)
     head.load_state_dict(load_file(str(previous / "head.safetensors")))
+    if broad_frozen:
+        head.requires_grad_(False)
     indices = {
         s: [i for i, r in enumerate(rows) if r["split"] == s] for s in ("train", "dev", "test")
     }
@@ -152,12 +165,15 @@ def train(root, output, persist, *, epochs=8, batch_size=2):
     )
     scaler = torch.amp.GradScaler("cuda")
 
-    def logits(ids):
+    def features_for(ids):
         batch, owners = pack_articles(tokenizer, [rows[i]["segmented_text"] for i in ids], device)
         with torch.autocast(device_type="cuda", dtype=torch.float16):
             hidden = encoder(**batch).last_hidden_state
             features = pool_articles(hidden, batch["attention_mask"], owners, len(ids))
-            return head((features - mean) / scale).float()
+            return (features - mean) / scale
+
+    def logits(ids):
+        return head(features_for(ids)).float()
 
     def evaluate(split):
         encoder.eval()
@@ -237,7 +253,7 @@ def train(root, output, persist, *, epochs=8, batch_size=2):
         history.append({"epoch": 0, "dev_loss": initial_loss, "dev_micro_f1": best_score})
         save_best(0)
 
-    for epoch in range(start_epoch, epochs + 1):
+    for epoch in range(start_epoch, (0 if broad_frozen else epochs) + 1):
         if stale >= 3:
             break
         encoder.train()
@@ -326,21 +342,51 @@ def train(root, output, persist, *, epochs=8, batch_size=2):
     encoder.load_state_dict(load_file(str(best_dir / "encoder.safetensors")))
     head.load_state_dict(load_file(str(best_dir / "head.safetensors")))
     _, dev_probs = evaluate("dev")
-    _, test_probs = evaluate("test")
+    test_probs = None if dev_only else evaluate("test")[1]
     report = {
         "evaluation_kind": "agreement_with_AI_labels; not independent ground truth",
         "best_epoch": best_epoch,
         "epochs_completed": len(history) - 1,
         "epochs": len(history) - 1,
         "epochs_requested": epochs,
-        "trainable_encoder_blocks": list(range(12)),
-        "embedding_trainable": True,
+        "trainable_encoder_blocks": [] if broad_frozen else list(range(12)),
+        "embedding_trainable": not broad_frozen,
+        "broad_encoder_frozen": broad_frozen,
         "feature_policy": FEATURE_POLICY + ";gpu-full-fp16-bridge-v1",
         "prefix_boundary_precision": "float16_round_trip_after_block_9_straight_through",
         "dev": metrics(targets[indices["dev"]].cpu().numpy(), dev_probs, threshold, labels),
-        "test": metrics(targets[indices["test"]].cpu().numpy(), test_probs, threshold, labels),
+        "test": None
+        if dev_only
+        else metrics(targets[indices["test"]].cpu().numpy(), test_probs, threshold, labels),
         "history": history,
     }
+    if hierarchical:
+        from kol.phobert_hierarchy import train_children
+
+        write_json(
+            persist / "status.json",
+            {"state": "training_children", "epoch": best_epoch, "best_dev_micro_f1": best_score},
+        )
+        encoder.eval()
+        head.eval()
+        selected_ids = indices["train"] + indices["dev"]
+        pooled = []
+        with torch.inference_mode():
+            for start in range(0, len(selected_ids), batch_size):
+                pooled.append(features_for(selected_ids[start : start + batch_size]).detach())
+                if start % 100 == 0:
+                    print(f"PhoBERT child features: {start}/{len(selected_ids)}", flush=True)
+        pooled = torch.cat(pooled)
+        report["hierarchy"] = train_children(
+            root / "dataset/hierarchy",
+            [rows[i] for i in selected_ids],
+            pooled,
+            dev_probs,
+            labels,
+            threshold,
+            best_dir,
+        )
+        report["training_mode"] = "phobert-hierarchical-v1"
     config = {
         **prior,
         "training_mode": identity["policy"],
@@ -358,6 +404,12 @@ def train(root, output, persist, *, epochs=8, batch_size=2):
         "head_sha256": sha256(best_dir / "head.safetensors"),
         "run_identity": identity,
     }
+    if hierarchical:
+        config["hierarchy"] = {
+            "config_sha256": sha256(best_dir / "hierarchy-config.json"),
+            "head_sha256": sha256(best_dir / "child-head.safetensors"),
+            "training_mode": "phobert-hierarchical-v1",
+        }
     for key in (
         "epochs",
         "epochs_requested",
@@ -365,6 +417,7 @@ def train(root, output, persist, *, epochs=8, batch_size=2):
         "embedding_trainable",
         "feature_policy",
         "prefix_boundary_precision",
+        "broad_encoder_frozen",
     ):
         config[key] = report[key]
     for key in (
@@ -388,7 +441,7 @@ def train(root, output, persist, *, epochs=8, batch_size=2):
             "state": "finished",
             "best_checkpoint_dir": str(best_dir),
             "best_epoch": best_epoch,
-            "test_micro_f1": report["test"]["micro_f1"],
+            "test_micro_f1": None if dev_only else report["test"]["micro_f1"],
         },
     )
     print(json.dumps(report, ensure_ascii=False), flush=True)

@@ -6,7 +6,7 @@ from kol.multimodal import digest
 from kol.phobert_finetune import validate_continuation
 from kol.phobert_train import BASE_REVISION, FEATURE_POLICY, chunks, validate_base_dir
 from kol.taxonomy import load_taxonomy
-from kol.training_data import normalize_text, split_rows, training_rows
+from kol.training_data import continue_rows, normalize_text, split_rows, training_rows
 
 
 def row(i, text=None, labels=None):
@@ -72,6 +72,43 @@ def test_conflicting_duplicate_labels_are_excluded_and_split_bridges_rejected():
 
 def test_normalization_removes_urls_mentions_without_erasing_topics():
     assert normalize_text("Review @someone https://example.com #skincare") == "Review #skincare"
+
+
+def test_continuation_quarantines_new_conflicts_without_dropping_frozen_train():
+    original = row(0, "identical source text", ["beauty"])
+    frozen = [{**original, "split": "train", "group_members": ["0"]}]
+    new_conflict = row(1, original["text"], ["food"])
+    fresh = row(2, "independent new article", ["food"])
+    result, excluded, audit = continue_rows([original, new_conflict, fresh], frozen)
+    assert result[0] == frozen[0]
+    assert [r["content_key"] for r in result] == ["0", "2"]
+    assert result[1]["split"] == "train"
+    assert excluded["new_label_conflict_with_frozen"] == 1
+    assert audit[0]["excluded_keys"] == ["1"]
+
+
+def test_continuation_rejects_new_bridge_but_keeps_both_locked_splits_exact():
+    common = " ".join(f"word{i}" for i in range(12))
+    a, b, bridge = row(0, common + " alpha beta"), row(1, common + " gamma delta"), row(2, common)
+    frozen = [
+        {**a, "split": "train", "group_members": ["0"]},
+        {**b, "split": "test", "group_members": ["1"]},
+    ]
+    result, excluded, audit = continue_rows([a, b, bridge], frozen)
+    assert result == frozen
+    assert excluded["new_duplicate_bridge"] == 1
+    assert audit[0]["frozen_keys"] == ["0", "1"]
+    assert continue_rows([bridge, b, a], frozen) == (result, excluded, audit)
+
+
+@pytest.mark.parametrize(
+    "change", [{"labels": ["food"]}, {"text_digest": "changed"}, {"published_at": None}]
+)
+def test_continuation_still_blocks_real_changes_to_frozen_sources(change):
+    original = row(0)
+    frozen = [{**original, "split": "dev", "group_members": ["0"]}]
+    with pytest.raises(ValueError, match="Frozen example"):
+        continue_rows([{**original, **change}], frozen)
 
 
 def test_long_input_chunks_preserve_every_token():

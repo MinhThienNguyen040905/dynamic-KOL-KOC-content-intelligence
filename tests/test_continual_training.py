@@ -19,6 +19,46 @@ def test_daily_budget_includes_earlier_campaigns_and_vietnam_midnight(tmp_path):
     assert learning.daily_reservations(tmp_path, now) == 4
 
 
+def test_explicit_phobert_switch_keeps_raw_journal_and_svc_and_pins_cycle_baseline(
+    tmp_path, monkeypatch
+):
+    project = tmp_path / "project"
+    baseline = project / "data/training/phobert-broad-v1-20261219/training-metrics-v2-tail2.json"
+    write(baseline, {"dev": {"micro_f1": 0.6}})
+    monkeypatch.setattr(learning, "ROOT", project)
+    output = tmp_path / "continual/main"
+    root = tmp_path / "autolearn/test"
+    profile = {"creators": 12, "posts": 150, "max_posts": 1800, "batch_size": 10}
+    state = {
+        "state": "stopped",
+        "policy": learning.POLICY.copy(),
+        "cycles": [{"name": "test", "state": "stopped", "profile": profile}],
+        "best_metrics": "svc-metrics",
+        "best_checkpoint": "svc-model",
+        "seed_round": "seed",
+    }
+    write(output / "state.json", state)
+    write(root / "campaign.json", {"identity": {"training_method": "lexical"}, "rounds": []})
+    raw = root / "raw.txt"
+    raw.write_bytes(b"raw-unchanged")
+    journal = root / "teacher.sqlite3"
+    journal.write_bytes(b"journal-unchanged")
+    learning.switch_phobert(tmp_path, output)
+    changed = learning.read(output / "state.json")
+    assert learning.read(root / "campaign.json")["identity"]["epochs"] == 4
+    assert changed["svc_baseline"]["best_metrics"] == "svc-metrics"
+    assert changed["policy"] == learning.PHOBERT_POLICY
+    assert changed["policy_history"][-1]["previous"] == learning.POLICY
+    assert raw.read_bytes() == b"raw-unchanged" and journal.read_bytes() == b"journal-unchanged"
+    changed["best_metrics"] = "later-phobert-metrics"
+    cycle = changed["cycles"][-1]
+    cycle.update(api_cap=99, variant=10)
+    params = [str(x) for x in learning.cycle_args(tmp_path, changed, cycle)]
+    assert params[params.index("--baseline-metrics") + 1] == str(baseline)
+    assert params[params.index("--training-method") + 1] == "colab" and "--hierarchy" in params
+    learning.migrate_policy(changed, 100)
+
+
 def test_no_gain_does_not_stop_but_budget_and_free_offer_do():
     now = 1797749000
     day, _, tomorrow = learning.day_bounds(now)

@@ -1,5 +1,23 @@
 # Dynamic KOL/KOC Content Intelligence — Ngữ cảnh đầy đủ cho chat AI
 
+**Mốc mới nhất21/12:** bootstrap PhoBERT đầu đã train3 epoch, broad best60,50%
+dev micro-F1, child guard fallback F1=0; controller sync lỗi/runtime mất. Đã
+phục hồi predictor có checksum, sửa snapshot sync và child training, chạy lượt
+`phobert-bootstrap-repair-v2` trên T4: giữ encoder PhoBERT, train đầu nhãn con.
+Repair-v2 đã finished/cleanup xác nhận, raw child F1=35,64% nhưng precision37,78%
+chưa qua gate50%, nên vẫn dừng ở cha. Sync đã sửa; chất lượng nhãn con chưa đạt.
+010 đã gán nhãn xong và sửa lỗi duplicate conflict làm rơi1 mẫu train frozen;
+dataset3312/142/141, mọi mẫu cũ giữ nguyên, đang chuẩn bị bundle Colab.
+Đọc [docs48](docs/48-frozen-dataset-continuation.md) và [docs47](docs/47-phobert-repair.md)
+và state.phobert_bootstrap.directory; đường bootstrap cũ là lượt lỗi đã lưu.
+
+**Quyết định mới nhất21/12:** người dùng yêu cầu chuyển model chính sang PhoBERT
+trên Colab; SVC giữ làm baseline. Đã đổi cấu hình có audit, giữ raw/journal và
+chuẩn bị bundle2634/142/141, gồm nhãn con canonical. Windows Application Control
+từng chặn DLL Google auth. Đã sửa user OAuth, giữ chính sách
+Windows và cấp Tesla T4/CUDA; đang tải bundle bootstrap, chưa có điểm mới.
+Xem [trạng thái hiện hành và cách tiếp tục](docs/46-phobert-switch.md).
+
 **Biên soạn: 16/12/2026, múi giờ Việt Nam (UTC+7).**
 
 **Bổ sung trạng thái21/12/2026:** người dùng yêu cầu tạm dừng training để tắt máy.

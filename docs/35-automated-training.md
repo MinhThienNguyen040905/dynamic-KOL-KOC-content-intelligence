@@ -1,5 +1,23 @@
 # Training PhoBERT tự động qua Colab
 
+**Trạng thái mới hơn sau reconnect21/12:** upload dừng ở247463936/402744917 byte
+vì ConnectTimeout; chưa restore epoch2 lên runtime thay thế. Runtime attempt2
+đã xác nhận vắng mặt; lượt hết deadline3h/2 runtime. Supervisor needs_attention,
+checkpoint epoch2 còn local. Đoạn khôi phục phía dưới là bước đã thử, chưa thành công.
+
+**Khôi phục010 sau chuyển mạng21/12:** cùng output/bundle được reconnect, local
+resume epoch2 đã xác minh. Runtime cũ không còn nên dùng lần thay thế2/2; không
+reset3h deadline hoặc quota. Restore chỉ current resume slot +best artifacts
+(2,16GB), slot dự phòng vẫn giữ local. Dashboard có phần trăm khôi phục checkpoint.
+Phải thấy log “Resumed after completed epoch 2” mới xác nhận train đã tiếp tục;
+upload/restore đang chạy không đồng nghĩa đang chạy epoch. Log reconnect nằm ở
+round-01/training-network-recovery.out.log; xem training/run.json cho trạng thái.
+
+**Cập nhật21/12:** luồng continuous đã chuyển cấu hình sang
+[PhoBERT phân cấp trên Colab](46-phobert-switch.md), chuẩn bị bootstrap dataset
+2634/142/141. Đã sửa user OAuth mà giữ chính sách Windows; cấp Tesla T4/CUDA,
+đang tải bundle, chưa có điểm mới. Không nhầm với kết quả broad cũ bên dưới.
+
 Đã thêm vòng chọn creator → crawl → teacher → dataset → training độc lập:
 [docs 36](36-autonomous-learning.md). Tài liệu này mô tả controller GPU bên trong vòng đó.
 

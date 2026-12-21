@@ -1,5 +1,19 @@
 # Bộ điều phối học liên tục
 
+**Dataset continuation21/12:**010 từng bị chặn do duplicate conflict làm rơi1
+mẫu train frozen. Đã sửa policy giữ mọi row cũ và quarantine bài nối mới, kiểm
+dataset3312/142/141 +hierarchy projection đạt, resume010. [Chi tiết](48-frozen-dataset-continuation.md).
+
+**Khôi phục mạng21/12,13:39:**010 từng bị lỗi DNS sau khi người dùng tắt mạng.
+Đã kiểm DNS/HTTPS200 tới YouTube/Bee và resume đúng campaign có recovery audit,
+giữ raw/identity/journal/budget. Hiện đang gán nhãn997 request từ999 raw; chưa
+có model010. Không xóa journal hoặc tạo campaign khác để xử lý sự cố mạng.
+
+**Thay đổi mới21/12:** model chính chuyển sang [PhoBERT trên Colab](46-phobert-switch.md),
+giữ SVC làm baseline. Bootstrap train seed đã hoàn chỉnh trước khi resume010.
+Đã sửa transport user OAuth và chạy bootstrap trên Tesla T4/CUDA, đang tải gói,
+chưa có điểm PhoBERT mới. Phần lexical bên dưới mô tả các phiên bản trước.
+
 **Snapshot21/12: đã tạm dừng theo yêu cầu người dùng để tắt máy.** Supervisor và
 cycle010 stopped, không còn process công việc. [Bàn giao và resume](45-training-pause-handoff.md)
 ghi raw555 bài đang dở, dataset2634/142/141 và lệnh chạy tiếp; không tự restart.

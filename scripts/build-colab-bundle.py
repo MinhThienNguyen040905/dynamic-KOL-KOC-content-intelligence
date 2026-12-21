@@ -116,7 +116,14 @@ print('Checkpoint được lưu tại:', json.loads((PERSIST / 'status.json').re
 
 
 def build(
-    project, training_root, *, dataset=None, archive=None, write_notebook=True, experiment=None
+    project,
+    training_root,
+    *,
+    dataset=None,
+    archive=None,
+    write_notebook=True,
+    experiment=None,
+    hierarchy_dataset=None,
 ):
     from kol.phobert_train import segment_texts
 
@@ -166,12 +173,29 @@ def build(
         }
     )
     if experiment:
-        if experiment != {"method": "frozen-v2-regularized-oof-head-v1"}:
+        if experiment not in (
+            {"method": "frozen-v2-regularized-oof-head-v1"},
+            {"method": "phobert-hierarchical-v1", "dev_only": True},
+            {"method": "phobert-hierarchical-v1", "dev_only": True, "broad_frozen": True},
+        ):
             raise ValueError("Unsupported bounded training experiment")
         payload["experiment.json"] = json.dumps(experiment).encode()
-        paths["source/kol/phobert_refit.py"] = (
-            project / "projects/kol_content_intelligence/src/kol/phobert_refit.py"
-        )
+        if experiment["method"] == "phobert-hierarchical-v1":
+            if hierarchy_dataset is None:
+                raise ValueError("Hierarchical PhoBERT requires canonical detail labels")
+            detail = json.loads((hierarchy_dataset / "manifest.json").read_text(encoding="utf8"))
+            broad = json.loads((dataset / "manifest.json").read_text(encoding="utf8"))
+            if detail["broad_dataset_digest"] != broad["dataset_digest"]:
+                raise ValueError("Hierarchical dataset does not match broad dataset")
+            for name in ("dataset.jsonl", "manifest.json", "taxonomy.json"):
+                paths["dataset/hierarchy/" + name] = hierarchy_dataset / name
+            paths["source/kol/phobert_hierarchy.py"] = (
+                project / "projects/kol_content_intelligence/src/kol/phobert_hierarchy.py"
+            )
+        else:
+            paths["source/kol/phobert_refit.py"] = (
+                project / "projects/kol_content_intelligence/src/kol/phobert_refit.py"
+            )
     hashes = {n: sha256(p) for n, p in paths.items()}
     hashes.update({n: hashlib.sha256(b).hexdigest() for n, b in payload.items()})
     bundle_digest = hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()

@@ -1,5 +1,20 @@
 # Dashboard theo dõi training local
 
+Banner lỗi tổng quát RuntimeError được đối chiếu thêm với lỗi transport của
+controller Colab cùng round/thời điểm: ConnectTimeout/ConnectionError/ReadTimeout/
+ConnectError hiển thị nguyên nhân và phần trăm upload nếu có. Không dùng lỗi
+controller cũ cho lần lỗi khác, không bỏ trạng thái needs_attention để che lỗi.
+11 dashboard tests đạt, gồm lọc token và xóa lời giải thích khi đã resume.
+
+Controller khôi phục runtime có phase “Khôi phục checkpoint”, restored_bytes/
+restore_bytes và phần trăm riêng với upload bundle. Không gọi giai đoạn upload
+hoặc restore là train epoch đã tiếp tục.
+
+Khi campaign dừng vì lỗi kết nối API Bee mới nhất, banner giải thích nguyên nhân
+thay vì chỉ RuntimeError. Chỉ đối chiếu batch cuối trong khoảng thời gian lỗi;
+không dùng lỗi lịch sử để giải thích sự cố khác. Khi resume/running thì banner
+hiện tại được xóa, lịch sử sự kiện vẫn giữ.10 dashboard tests đã kiểm nhánh này.
+
 Bảng creator hiển thị số bài raw trong lượt/giới hạn cào và số bài đã có trước.
 Policy mới lấy tối đa150 bài mới/creator mỗi lần chọn, không giới hạn tổng; lượt đang dở vẫn hiển thị
 giới hạn thực tế của profile cũ. Xem [backfill](44-deeper-creator-crawl.md).

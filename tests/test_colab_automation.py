@@ -5,7 +5,17 @@ from types import SimpleNamespace
 
 import pytest
 
-from kol.colab_training import Colab, digest, inspect_bundle, run_lock, safe_relative, sync
+from kol.colab_training import (
+    Colab,
+    digest,
+    inspect_bundle,
+    inventory_code,
+    restore_inventory,
+    run_lock,
+    safe_relative,
+    sync,
+    write,
+)
 
 
 @pytest.mark.parametrize("name", ["../token", "C:/token", "/etc/passwd", "a\\b", ""])
@@ -54,6 +64,88 @@ def test_sync_commits_pointer_after_artifact_and_retains_objects(tmp_path):
     assert calls[0].endswith("resume-0.pt")
     assert json.loads((tmp_path / "artifacts/resume.json").read_text())["sha256"] == checksum
     assert (tmp_path / "objects" / checksum).read_bytes() == b"checkpoint"
+
+
+def test_remote_snapshot_survives_concurrent_atomic_checkpoint_replacement(tmp_path, capsys):
+    remote = tmp_path / "remote"
+    source = remote / "persist/resume-0.pt"
+    source.parent.mkdir(parents=True)
+    source.write_bytes(b"complete-epoch-one")
+    exec(inventory_code(str(remote)), {})
+    listing = json.loads(capsys.readouterr().out)
+    frozen = __import__("pathlib").Path(listing["snapshot"]) / "resume-0.pt"
+    replacement = source.with_suffix(".uploading")
+    replacement.write_bytes(b"complete-epoch-three")
+    replacement.replace(source)
+    assert frozen.read_bytes() == b"complete-epoch-one"
+    assert source.read_bytes() == b"complete-epoch-three"
+    assert listing["files"][0]["sha256"] == digest(frozen)
+
+
+def test_sync_downloads_from_owned_immutable_snapshot(tmp_path):
+    checksum = hashlib.sha256(b"epoch-one").hexdigest()
+    remote = "/content/kol-auto-test"
+    frozen = remote + "/snapshots/" + "a" * 32
+    calls = []
+
+    def download(path, target, expected, size):
+        calls.append(path)
+        target.write_bytes(b"epoch-one")
+
+    client = SimpleNamespace(
+        execute=lambda code: {
+            "job": {"phase": "training"},
+            "snapshot": frozen,
+            "files": [{"name": "resume-0.pt", "sha256": checksum, "size": 9}],
+        },
+        download=download,
+    )
+    sync(client, remote, tmp_path)
+    assert calls == [frozen.lstrip("/") + "/resume-0.pt"]
+
+
+def test_atomic_status_write_retries_transient_windows_reader_lock(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    original = Path.replace
+    calls = []
+
+    def busy_then_replace(self, target):
+        calls.append(target)
+        if len(calls) == 1:
+            raise PermissionError("synthetic temporary reader lock")
+        return original(self, target)
+
+    monkeypatch.setattr(Path, "replace", busy_then_replace)
+    monkeypatch.setattr("kol.colab_training.time.sleep", lambda _: None)
+    path = tmp_path / "state.json"
+    write(path, {"state": "running"})
+    assert json.loads(path.read_text()) == {"state": "running"} and len(calls) == 2
+
+
+def test_restore_uses_committed_pointer_and_keeps_redundant_slot_local(tmp_path):
+    objects = tmp_path / "objects"
+    objects.mkdir()
+    pointer = json.dumps({"file": "resume-0.pt", "sha256": "a" * 64, "epoch": 2}).encode()
+    pointer_sha = hashlib.sha256(pointer).hexdigest()
+    (objects / pointer_sha).write_bytes(pointer)
+    files = [
+        {"name": "resume-0.pt", "sha256": "a" * 64, "size": 100},
+        {"name": "resume-1.pt", "sha256": "b" * 64, "size": 100},
+        {"name": "resume.json", "sha256": pointer_sha, "size": len(pointer)},
+        {"name": "best-epoch-00/encoder.safetensors", "sha256": "c" * 64, "size": 30},
+    ]
+    write(tmp_path / "inventory.json", files)
+    selected = restore_inventory(tmp_path)
+    assert {r["name"] for r in selected} == {
+        "resume-0.pt",
+        "resume.json",
+        "best-epoch-00/encoder.safetensors",
+    }
+    assert json.loads((tmp_path / "inventory.json").read_text()) == files
+    (objects / pointer_sha).write_bytes(b"tampered")
+    with pytest.raises(ValueError, match="pointer checksum"):
+        restore_inventory(tmp_path)
 
 
 def test_download_checksum_failure_preserves_previous_artifact(tmp_path, monkeypatch):

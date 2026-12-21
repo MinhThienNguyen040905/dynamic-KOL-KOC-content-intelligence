@@ -8,6 +8,7 @@ import json
 import os
 import re
 import time
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -118,6 +119,62 @@ def load_credentials(path):
             raise RuntimeError("Token refresh failed; sign in again") from None
         save_token(path, credentials)
     return credentials
+
+
+def authorized_session(path):
+    """User OAuth2 transport; no service-account signing dependency is needed."""
+    from requests_oauthlib import OAuth2Session
+
+    if not path.exists():
+        raise RuntimeError("Not signed in; run login first")
+    info = json.loads(protect(path.read_bytes(), decrypt=True))
+    scopes = scope_list(info.get("scopes"))
+    if SCOPE not in scopes:
+        raise RuntimeError("Colab scope missing; run login again")
+    endpoint = "https://oauth2.googleapis.com/token"
+    if info.get("token_uri") != endpoint:
+        raise RuntimeError("Unexpected OAuth token endpoint")
+    if not all(info.get(k) for k in ("client_id", "client_secret", "refresh_token")):
+        raise RuntimeError("Incomplete user OAuth credentials; run login again")
+    expiry = datetime.fromisoformat(
+        info.get("expiry", "1970-01-01T00:00:00Z").replace("Z", "+00:00")
+    )
+    if expiry.tzinfo is None:
+        expiry = expiry.replace(tzinfo=timezone.utc)
+
+    def persist(token):
+        granted = scope_list(token.get("scope", scopes))
+        if SCOPE not in granted:
+            raise RuntimeError("Refreshed token lacks Colab scope")
+        updated = {
+            **info,
+            "token": token["access_token"],
+            "refresh_token": token.get("refresh_token") or info["refresh_token"],
+            "scopes": granted,
+            "expiry": datetime.fromtimestamp(token["expires_at"], timezone.utc).isoformat(),
+        }
+        temporary = path.with_suffix(".writing")
+        temporary.write_bytes(protect(json.dumps(updated).encode()))
+        temporary.replace(path)
+        info.update(updated)
+
+    session = OAuth2Session(
+        client_id=info["client_id"],
+        scope=scopes,
+        token={
+            "access_token": info.get("token", ""),
+            "refresh_token": info["refresh_token"],
+            "token_type": "Bearer",
+            "expires_at": expiry.timestamp() - 60,
+        },
+        auto_refresh_url=endpoint,
+        auto_refresh_kwargs={
+            "client_id": info["client_id"],
+            "client_secret": info["client_secret"],
+        },
+        token_updater=persist,
+    )
+    return session
 
 
 def client_config(path):
@@ -263,10 +320,7 @@ def api_get(session, resource):
 
 
 def probe(args):
-    from google.auth.transport.requests import AuthorizedSession
-
-    credentials = load_credentials(args.token)
-    with AuthorizedSession(credentials, max_refresh_attempts=0) as session:
+    with authorized_session(args.token) as session:
         if args.quota_project:
             session.headers["x-goog-user-project"] = args.quota_project
         results = {r: api_get(session, r) for r in ("subscription", "runtimes", "runtimespecs")}

@@ -5,7 +5,13 @@
 Để chuyển ngữ cảnh sang chat AI khác, sao chép toàn bộ [bản tổng quan độc lập cho AI](PROJECT_OVERVIEW_FOR_AI.md), gồm kiến trúc, trạng thái, giới hạn và các hướng đang thảo luận.
 
 **Bình luận tạm ngưng từ 17/12 theo yêu cầu người dùng.** Hệ thống mặc định tập trung phân tích bài/video.
-**Training đã tạm dừng theo yêu cầu21/12 để tắt máy:** lượt010 đã lưu555 bài,
+**Hướng training mới21/12: PhoBERT trên Colab, SVC làm baseline.** Đã sửa user
+OAuth và sync. Repair-v2 đã hoàn tất/giải phóng T4; nhãn con chưa qua kiểm chất lượng,
+010 đã sửa dataset replay và đang chuẩn bị train trên3312/142/141.
+[Dataset mới giữ nguyên mẫu cũ](docs/48-frozen-dataset-continuation.md). Model chưa triển khai.
+[Bản sửa và kiểm chứng](docs/47-phobert-repair.md).
+[Cấu hình, kiểm chứng và theo dõi](docs/46-phobert-switch.md).
+**Mốc tạm dừng00:16 ngày21/12 để tắt máy (lịch sử):** lượt010 đã lưu555 bài,
 dataset mới nhất2634/142/141. [Tiến độ và cách chạy tiếp](docs/45-training-pause-handoff.md).
 Thiết lập dataset, train PhoBERT thử nghiệm và train tiếp: [hướng dẫn training](docs/32-phobert-training.md).
 Notebook GPU Colab và cách chạy/resume: [training trên Colab](docs/33-colab-training.md).

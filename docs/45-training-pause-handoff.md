@@ -1,5 +1,10 @@
 # Tạm dừng training và tiếp tục sau khi bật máy
 
+**Bản này là snapshot lúc tạm dừng00:16. Quyết định mới hơn21/12 đã chuyển
+model chính sang PhoBERT/Colab; đã sửa OAuth và cấp Tesla T4, đang tải gói.**
+Đọc [trạng thái chuyển PhoBERT](46-phobert-switch.md) trước khi resume. Mô tả
+lexical CPU bên dưới ghi đúng trạng thái cũ, không phải cấu hình hiện hành.
+
 Snapshot21/12/2026, khoảng00:16–00:17 giờ Việt Nam. Người dùng yêu cầu dừng để
 tắt máy, tiếp tục phiên sau. Không tự khởi động lại khi chỉ đọc tài liệu này.
 

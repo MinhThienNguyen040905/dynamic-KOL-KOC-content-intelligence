@@ -14,7 +14,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import quote, urlparse
 
-from kol.colab_control import load_credentials
+from kol.colab_control import authorized_session
 from kol.colab_smoke import API, CPU_SPEC, decode_mcp, decode_transport
 
 GPU_SPEC = {"variant": "VARIANT_GPU", "accelerator": "T4", "shape": "SHAPE_STANDARD"}
@@ -35,7 +35,14 @@ def write(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + ".writing")
     temporary.write_text(json.dumps(value, indent=2, ensure_ascii=False), encoding="utf-8")
-    temporary.replace(path)
+    for attempt in range(5):
+        try:
+            temporary.replace(path)
+            break
+        except PermissionError:
+            if attempt == 4:
+                raise
+            time.sleep(0.1 * (attempt + 1))
 
 
 def safe_relative(name):
@@ -89,14 +96,11 @@ def inspect_bundle(path, expected):
 class Colab:
     def __init__(self, project, owned):
         import requests
-        from google.auth.transport.requests import AuthorizedSession
 
         if not re.fullmatch(r"runtimes/kol-train-[a-f0-9]{16}", owned):
             raise ValueError("Invalid owned runtime")
         self.owned = owned
-        self.session = AuthorizedSession(
-            load_credentials(CONTROL / "token.dpapi"), max_refresh_attempts=0
-        )
+        self.session = authorized_session(CONTROL / "token.dpapi")
         self.session.headers["x-goog-user-project"] = project
         self.proxy = requests.Session()
         self.proxy_info = None
@@ -307,7 +311,7 @@ class Colab:
 
 
 def inventory_code(remote):
-    return """import json,hashlib,os
+    return """import json,hashlib,os,uuid,shutil,re
 from pathlib import Path
 r=Path(REMOTE)
 job=json.loads((r/'job-state.json').read_text()) if (r/'job-state.json').exists() else {'phase':'not_started'}
@@ -316,22 +320,39 @@ if job['phase'] not in ('finished','failed') and (r/'launch.json').exists():
  except ProcessLookupError: job={'phase':'failed','error_type':'WorkerDisappeared'}
 files=[]
 cache=globals().setdefault('_kol_file_hashes',{})
+snapshots=r/'snapshots'
+snapshots.mkdir(exist_ok=True)
+snapshot=snapshots/uuid.uuid4().hex
+snapshot.mkdir()
 for p in (r/'persist').rglob('*'):
  if p.is_file() and not p.name.endswith(('.writing','.uploading')):
-  stat=p.stat(); key=(str(p),stat.st_mtime_ns,stat.st_size)
+  target=snapshot/p.relative_to(r/'persist')
+  target.parent.mkdir(parents=True,exist_ok=True)
+  try: os.link(p,target)
+  except FileNotFoundError: continue
+  stat=target.stat(); key=(stat.st_ino,stat.st_mtime_ns,stat.st_size)
   if key not in cache:
    h=hashlib.sha256()
-   with p.open('rb') as f:
+   with target.open('rb') as f:
     while b:=f.read(4194304): h.update(b)
    cache[key]=h.hexdigest()
   files.append({'name':str(p.relative_to(r/'persist')),'size':stat.st_size,'sha256':cache[key]})
-print(json.dumps({'job':job,'files':files}))
+older=sorted((p for p in snapshots.iterdir() if p.is_dir() and re.fullmatch('[a-f0-9]{32}',p.name)),key=lambda p:p.stat().st_mtime,reverse=True)
+for p in older[3:]:
+ assert p.resolve().is_relative_to(snapshots.resolve()) and not p.is_symlink()
+ shutil.rmtree(p)
+print(json.dumps({'job':job,'files':files,'snapshot':str(snapshot)}))
 """.replace("REMOTE", repr(remote))
 
 
 def sync(client, remote, output):
     listing = client.execute(inventory_code(remote))
     files = listing["files"]
+    snapshot = listing.get("snapshot", remote + "/persist")
+    if snapshot != remote + "/persist" and not re.fullmatch(
+        re.escape(remote) + r"/snapshots/[a-f0-9]{32}", snapshot
+    ):
+        raise ValueError("Invalid checkpoint snapshot location")
     # Commit pointers/status only after their referenced snapshots and weights are local.
     files.sort(key=lambda f: (f["name"] in {"resume.json", "status.json"}, f["name"]))
     objects = output / "objects"
@@ -346,7 +367,7 @@ def sync(client, remote, output):
             raise ValueError("Invalid artifact inventory")
         object_path = objects / item["sha256"]
         client.download(
-            remote.lstrip("/") + "/persist/" + item["name"],
+            snapshot.lstrip("/") + "/" + item["name"],
             object_path,
             item["sha256"],
             item["size"],
@@ -369,7 +390,10 @@ def sync(client, remote, output):
         retained.update(item["sha256"] for item in json.loads(previous.read_text()))
     for candidate in objects.iterdir():
         if re.fullmatch(r"[a-f0-9]{64}", candidate.name) and candidate.name not in retained:
-            candidate.unlink()
+            try:
+                candidate.unlink()
+            except PermissionError:
+                pass  # Unreferenced object can be reclaimed later; do not lose a valid snapshot.
     return listing["job"]
 
 
@@ -394,6 +418,28 @@ def run_lock(output):
             handle.seek(0)
             msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
         handle.close()
+
+
+def restore_inventory(output):
+    """Upload the committed current resume slot; retain other slots locally."""
+    files = json.loads((output / "inventory.json").read_text())
+    pointers = [item for item in files if item["name"] == "resume.json"]
+    if not pointers:
+        return files
+    pointer = output / "objects" / pointers[0]["sha256"]
+    if digest(pointer) != pointers[0]["sha256"]:
+        raise ValueError("Committed resume pointer checksum mismatch")
+    resume = json.loads(pointer.read_text())
+    if not re.fullmatch(r"resume-[01]\.pt", resume.get("file", "")):
+        raise ValueError("Unexpected resume slot")
+    target = [item for item in files if item["name"] == resume["file"]]
+    if len(target) != 1 or target[0]["sha256"] != resume["sha256"]:
+        raise ValueError("Committed inventory does not contain referenced resume state")
+    return [
+        item
+        for item in files
+        if not re.fullmatch(r"resume-[01]\.pt", item["name"]) or item["name"] == resume["file"]
+    ]
 
 
 def controller(args):
@@ -501,7 +547,15 @@ def _controller(args):
                 artifacts = output / "artifacts"
                 if artifacts.exists() and (output / "inventory.json").exists():
                     # Restore only a complete snapshot inventory previously verified on this machine.
-                    for item in json.loads((output / "inventory.json").read_text()):
+                    restore_files = restore_inventory(output)
+                    restore_bytes = sum(item["size"] for item in restore_files)
+                    restored_bytes = 0
+                    status(
+                        "restoring_checkpoint",
+                        restore_bytes=restore_bytes,
+                        restored_bytes=0,
+                    )
+                    for item in restore_files:
                         name = safe_relative(item["name"])
                         source = output / "objects" / item["sha256"]
                         if digest(source) != item["sha256"]:
@@ -512,7 +566,21 @@ def _controller(args):
                             + repr(parent)
                             + ",exist_ok=True)\nprint('{}')"
                         )
-                        client.upload(source, remote.lstrip("/") + "/persist/" + item["name"])
+                        client.upload(
+                            source,
+                            remote.lstrip("/") + "/persist/" + item["name"],
+                            lambda count: status(
+                                "restoring_checkpoint",
+                                restore_bytes=restore_bytes,
+                                restored_bytes=restored_bytes + count,
+                            ),
+                        )
+                        restored_bytes += item["size"]
+                        status(
+                            "restoring_checkpoint",
+                            restore_bytes=restore_bytes,
+                            restored_bytes=restored_bytes,
+                        )
                 attempt["prepared"] = True
                 status("starting_remote_job")
             remote = "/content/kol-auto-" + config["run_id"]
@@ -584,7 +652,7 @@ def _controller(args):
                     if not args.transfer_test:
                         config["best_epoch"] = report["best_epoch"]
                         config["dev_micro_f1"] = report["dev"]["micro_f1"]
-                        config["test_micro_f1"] = report["test"]["micro_f1"]
+                        config["test_micro_f1"] = (report.get("test") or {}).get("micro_f1")
                         folder = Path(status_report["best_checkpoint_dir"]).name
                         if not re.fullmatch(r"best-epoch-\d{2}|best-model", folder):
                             raise ValueError("Unexpected checkpoint directory")
@@ -603,6 +671,9 @@ def _controller(args):
                             "vocab.txt",
                             "bpe.codes",
                         ]
+                        if report.get("training_mode") == "phobert-hierarchical-v1":
+                            required += ["child-head.safetensors", "hierarchy-config.json"]
+                            config["hierarchy"] = report["hierarchy"]
                         if not all((best / name).is_file() for name in required):
                             raise ValueError("Incomplete predictor checkpoint")
                         config["best_checkpoint_dir"] = str(best)

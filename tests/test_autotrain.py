@@ -312,7 +312,7 @@ def test_native_child_tracking_is_read_only_and_checks_our_executable():
     assert not child_alive({"pid": os.getpid(), "executable": "C:/wrong-executable.exe"})
 
 
-@pytest.mark.parametrize("method", ["colab", "lexical", "lexical_hierarchy"])
+@pytest.mark.parametrize("method", ["colab", "colab_hierarchy", "lexical", "lexical_hierarchy"])
 def test_complete_campaign_selects_crawls_labels_builds_trains_and_keeps_test_locked(
     tmp_path, monkeypatch, method
 ):
@@ -368,7 +368,9 @@ def test_complete_campaign_selects_crawls_labels_builds_trains_and_keeps_test_lo
     for row, split in zip(previous_rows, ["train", "dev", "test"]):
         row.update(split=split, group_members=[row["content_key"]])
     (initial / "dataset.jsonl").write_text("\n".join(json.dumps(row) for row in previous_rows))
-    (initial / "manifest.json").write_text("{}")
+    (initial / "manifest.json").write_text(
+        json.dumps({"dataset_digest": autotrain.digest(previous_rows)})
+    )
     new = [make_proposal(i) for i in range(10)]
     requests = [PreparationRequest.model_validate(row["request"]) for row in new]
     calls = []
@@ -422,9 +424,19 @@ def test_complete_campaign_selects_crawls_labels_builds_trains_and_keeps_test_lo
         return 0
 
     class Builder:
-        def build(self, project, training_root, *, dataset, archive, write_notebook):
-            assert method == "colab"
+        def build(self, project, training_root, *, dataset, archive, write_notebook, **options):
+            assert method.startswith("colab")
             assert write_notebook is False
+            if method == "colab_hierarchy":
+                assert options["experiment"] == {
+                    "method": "phobert-hierarchical-v1",
+                    "dev_only": True,
+                }
+                detail = json.loads((options["hierarchy_dataset"] / "manifest.json").read_text())
+                assert (
+                    detail["broad_dataset_digest"]
+                    == json.loads((dataset / "manifest.json").read_text())["dataset_digest"]
+                )
             archive.parent.mkdir(parents=True)
             archive.write_bytes(b"synthetic-bundle")
             (archive.parent / "export.json").write_text(
@@ -452,8 +464,8 @@ def test_complete_campaign_selects_crawls_labels_builds_trains_and_keeps_test_lo
         api_cap=200,
         epochs=1,
         crawler_python=sys.executable,
-        training_method="colab" if method == "colab" else "lexical",
-        hierarchy=method == "lexical_hierarchy",
+        training_method="colab" if method.startswith("colab") else "lexical",
+        hierarchy=method in {"lexical_hierarchy", "colab_hierarchy"},
         baseline_metrics=tmp_path / "baseline.json",
     )
     args.baseline_metrics.write_text('{"dev":{"micro_f1":0.6}}')
@@ -464,7 +476,7 @@ def test_complete_campaign_selects_crawls_labels_builds_trains_and_keeps_test_lo
     assert_locked(initial, args.output / "round-01/dataset")
     candidate = json.loads((args.output / "best-candidate.json").read_text())
     assert candidate["deployed"] is False and candidate["selection_split"] == "dev"
-    if method != "colab":
+    if not method.startswith("colab"):
         assert set(state["identity"]["platforms"]) == {"youtube", "tiktok", "instagram", "facebook"}
         # Existing YouTube-only identities keep their frozen source policy on resume.
         state["identity"].pop("platforms")

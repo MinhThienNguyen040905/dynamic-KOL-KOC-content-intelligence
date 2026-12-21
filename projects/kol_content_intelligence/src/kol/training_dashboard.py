@@ -132,6 +132,7 @@ def snapshot(root):
     if not state:
         warnings.append("Chưa đọc được trạng thái campaign.")
     annotation = {}
+    error_note = None
     ledger = root / "teacher.sqlite3"
     if ledger.exists():
         try:
@@ -146,6 +147,21 @@ def snapshot(root):
                     annotation[number]["http_requests"] = http_reservations(
                         connection, round_number=number
                     )
+                if (
+                    state.get("state") == "needs_attention"
+                    and connection.execute(
+                        "SELECT name FROM sqlite_master WHERE type='table' AND name='batches'"
+                    ).fetchone()
+                ):
+                    failed = connection.execute(
+                        "SELECT error,reserved_at FROM batches ORDER BY reserved_at DESC LIMIT 1"
+                    ).fetchone()
+                    if (
+                        failed
+                        and failed[0] == "beeknoee_connection_failed_no_retry"
+                        and abs(state.get("heartbeat_at", now) - failed[1]) <= 300
+                    ):
+                        error_note = "Kết nối API gán nhãn bị gián đoạn. Kết quả đã lưu được giữ nguyên; cần kiểm tra kết nối rồi tiếp tục phần chưa gửi."
         except sqlite3.Error:
             warnings.append("Journal gán nhãn đang bận; số liệu sẽ cập nhật lại.")
     rounds = []
@@ -156,6 +172,31 @@ def snapshot(root):
         number = item["number"]
         folder = root / f"round-{number:02}"
         training = read_json(folder / "training/run.json", {})
+        if (
+            state.get("state") == "needs_attention"
+            and number == state.get("round")
+            and training.get("state") == "needs_attention"
+            and abs(state.get("heartbeat_at", 0) - training.get("heartbeat_at", 0)) <= 300
+        ):
+            transport_error = training.get("error_type")
+            if transport_error in {
+                "ConnectTimeout",
+                "ConnectionError",
+                "ReadTimeout",
+                "ConnectError",
+            }:
+                sent, total = training.get("uploaded_bytes", 0), training.get("bundle_bytes", 0)
+                uploading = (
+                    isinstance(sent, (int, float))
+                    and isinstance(total, (int, float))
+                    and 0 <= sent < total
+                )
+                step = (
+                    f"tải gói lên Colab ({100 * sent / total:.0f}%)"
+                    if uploading
+                    else "kết nối hoặc đồng bộ với Colab"
+                )
+                error_note = f"Kết nối Colab gián đoạn/hết thời gian chờ khi {step}. Tiến trình đã dừng; checkpoint đã lưu trên máy được giữ nguyên."
         manifest = read_json(folder / "dataset/manifest.json", {})
         history = read_json(folder / "training/artifacts/history.json", [])
         creators = read_json(folder / "selected-creators.json", [])
@@ -176,6 +217,8 @@ def snapshot(root):
                 "cleanup_confirmed",
                 "uploaded_bytes",
                 "bundle_bytes",
+                "restore_bytes",
+                "restored_bytes",
                 "sync_failures",
                 "last_sync_error",
                 "error_type",
@@ -345,12 +388,17 @@ def snapshot(root):
                 }
             )
     hierarchy = {}
-    hierarchy_registry = read_json(workspace / "hierarchy/best.json", {})
+    is_phobert = supervisor.get("learner") == "phobert"
+    hierarchy_registry = read_json(
+        workspace / ("hierarchy/phobert-latest.json" if is_phobert else "hierarchy/best.json"), {}
+    )
     hierarchy_metrics = Path(hierarchy_registry.get("metrics", ""))
     if hierarchy_metrics.name == "metrics.json" and hierarchy_metrics.resolve().is_relative_to(
         workspace.resolve()
     ):
         report = read_json(hierarchy_metrics, {})
+        if is_phobert:
+            report = report.get("hierarchy", {})
         config = read_json(hierarchy_metrics.parent / "best-model/config.json", {})
         hierarchy = {
             k: report.get(k)
@@ -362,6 +410,8 @@ def snapshot(root):
                 "depth_coverage",
                 "min_samples",
                 "deployed",
+                "child_quality_gate_passed",
+                "child_training_policy",
             )
         }
         hierarchy["taxonomy_version"] = config.get("taxonomy", {}).get("version")
@@ -370,16 +420,57 @@ def snapshot(root):
             for k in ("micro_f1", "precision", "recall", "macro_f1_all_labels")
         }
         hierarchy["currently_training"] = state.get("stage") == "training_hierarchy"
+        hierarchy["raw_candidate_dev_micro_f1"] = (
+            (report.get("raw_best_candidate") or {})
+            .get("dev", {})
+            .get("children", {})
+            .get("micro_f1")
+        )
+    hierarchy["learner"] = "PhoBERT" if is_phobert else "TF-IDF/SVC"
+    bootstrap_training = None
+    if supervisor.get("stage") == "training_colab_bootstrap":
+        directory = supervisor.get("phobert_bootstrap", {}).get("directory", "phobert-bootstrap")
+        base = workspace / "continual/main"
+        folder = base / directory
+        report = (
+            read_json(folder / "training/run.json", {})
+            if folder.resolve().is_relative_to(base.resolve())
+            else {}
+        )
+        bootstrap_training = {
+            k: report[k]
+            for k in (
+                "state",
+                "phase",
+                "remote_phase",
+                "heartbeat_at",
+                "epoch",
+                "dev_micro_f1",
+                "uploaded_bytes",
+                "bundle_bytes",
+                "restore_bytes",
+                "restored_bytes",
+                "cleanup_confirmed",
+                "error_type",
+            )
+            if k in report
+        }
+        bootstrap_training["gpu"] = report.get("hardware", {}).get("gpu")
+        bootstrap_training["broad_frozen"] = supervisor.get("phobert_bootstrap", {}).get(
+            "broad_frozen", False
+        )
     return {
         "campaign": root.name,
         "watched_campaign": watched_campaign,
         "supervisor": safe_supervisor,
+        "bootstrap_training": bootstrap_training,
         "observed_at": now,
         "state": state.get("state", "unknown"),
         "stage": state.get("stage"),
         "round": state.get("round"),
         "stop_reason": state.get("stop_reason"),
         "error_type": state.get("error_type"),
+        "error_note": error_note,
         "heartbeat_age_seconds": age,
         "best_dev_micro_f1": state.get("best_dev_micro_f1"),
         "baseline_dev_micro_f1": 0.604982206405694,
