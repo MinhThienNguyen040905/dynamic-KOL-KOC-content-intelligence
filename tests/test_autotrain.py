@@ -9,9 +9,12 @@ import pytest
 from kol.autotrain import (
     MODEL,
     PROMO_END,
+    CampaignDeadlineExceeded,
     LabelLedger,
     assert_locked,
     backfill_ready,
+    campaign_deadline,
+    check_annotation_stop,
     child_alive,
     crawl_seconds,
     creator_history,
@@ -29,6 +32,24 @@ from kol.autotrain import (
     valid_creator,
 )
 from kol.multimodal import PreparationRequest
+
+
+def test_campaign_deadline_credits_only_recorded_pause_and_distinguishes_timeout(
+    tmp_path, monkeypatch
+):
+    state = {"created_at": 1000, "paused_seconds": 3600}
+    deadline = campaign_deadline(state)
+    assert deadline == 1000 + 13 * 3600
+    assert campaign_deadline({"created_at": 1000}) == 1000 + 12 * 3600
+    stop = tmp_path / "stop.request"
+    monkeypatch.setattr("kol.autotrain.time.time", lambda: deadline - 1)
+    check_annotation_stop(stop, deadline)
+    monkeypatch.setattr("kol.autotrain.time.time", lambda: deadline)
+    with pytest.raises(CampaignDeadlineExceeded):
+        check_annotation_stop(stop, deadline)
+    stop.touch()
+    with pytest.raises(RuntimeError, match="Campaign stopped"):
+        check_annotation_stop(stop, deadline)
 
 
 def creator(index, topic):
@@ -151,6 +172,46 @@ def test_child_source_queries_use_only_train_support_not_dev_scores(tmp_path):
     result = target_child_queries([{"topic": "beauty", "query": "public query"}], registry)
     assert result[0]["target_child"] == "beauty.skincare"
     assert result[0]["target_child_train_support"] == 2
+
+
+@pytest.mark.parametrize("case", ["legacy", "new", "wrong_tree", "tampered", "explicit_mismatch"])
+def test_phobert_child_targeting_uses_verified_taxonomy_provenance(tmp_path, case):
+    from kol.colab_training import digest as file_digest
+    from kol.colab_training import write
+    from kol.multimodal import digest
+    from kol.taxonomy import load_taxonomy
+
+    checksum = digest(load_taxonomy("draft-0.2").document)
+    metrics = tmp_path / "artifacts/metrics.json"
+    hierarchy = {"train_counts": {"beauty.skincare": {"positive": 2}}}
+    if case in {"new", "explicit_mismatch"}:
+        hierarchy["taxonomy_checksum"] = checksum if case == "new" else "different"
+    write(metrics, {"training_mode": "phobert-hierarchical-v1", "hierarchy": hierarchy})
+    write(
+        tmp_path / "run.json",
+        {
+            "state": "finished",
+            "hierarchy": hierarchy,
+            "dataset": {"taxonomy_checksum": "different" if case == "wrong_tree" else checksum},
+        },
+    )
+    write(
+        tmp_path / "inventory.json",
+        [
+            {
+                "name": "metrics.json",
+                "sha256": "different" if case == "tampered" else file_digest(metrics),
+            }
+        ],
+    )
+    registry = tmp_path / "phobert-latest.json"
+    write(registry, {"metrics": str(metrics), "learner": "phobert"})
+    ranking = [{"topic": "beauty", "query": "public query"}]
+    if case in {"legacy", "new"}:
+        assert target_child_queries(ranking, registry)[0]["target_child"] == "beauty.skincare"
+    else:
+        with pytest.raises(ValueError, match="taxonomy differs"):
+            target_child_queries(ranking, registry)
 
 
 def test_previous_creators_with_vietnamese_names_ignore_windows_default_encoding(

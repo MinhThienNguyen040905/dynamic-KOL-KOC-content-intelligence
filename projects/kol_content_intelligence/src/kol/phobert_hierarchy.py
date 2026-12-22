@@ -1,5 +1,6 @@
 """Masked child heads on the selected PhoBERT encoder; no test-set tuning or SVC."""
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -137,7 +138,13 @@ def train_children(
         if row["split"] not in {"train", "dev"}:
             raise ValueError("Test rows are forbidden in child training/selection")
         rows.append(row)
-    nodes = topology(json.loads((dataset / "taxonomy.json").read_text(encoding="utf8")))
+    taxonomy = json.loads((dataset / "taxonomy.json").read_text(encoding="utf8"))
+    taxonomy_checksum = hashlib.sha256(
+        json.dumps(taxonomy, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode(
+            "utf-8"
+        )
+    ).hexdigest()
+    nodes = topology(taxonomy)
     labels, y, mask, counts = child_targets(rows, nodes)
     train_ids = [i for i, r in enumerate(rows) if r["split"] == "train"]
     dev_ids = [i for i, r in enumerate(rows) if r["split"] == "dev"]
@@ -240,6 +247,7 @@ def train_children(
     temporary.replace(weights_path)
     config = {
         "training_mode": "phobert-hierarchical-v1",
+        "taxonomy_checksum": taxonomy_checksum,
         "child_training_policy": "train-standardized-per-node-bce-v2",
         "labels": labels,
         "threshold": selected_threshold,
@@ -255,6 +263,7 @@ def train_children(
     write_json(checkpoint / "hierarchy-config.json", config)
     return {
         "training_mode": "phobert-hierarchical-v1",
+        "taxonomy_checksum": taxonomy_checksum,
         "child_training_policy": "train-standardized-per-node-bce-v2",
         "dev": scores,
         "raw_best_candidate": raw_best,

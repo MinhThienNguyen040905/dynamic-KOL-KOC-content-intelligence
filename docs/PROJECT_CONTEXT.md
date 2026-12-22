@@ -1,6 +1,89 @@
 # Ngữ cảnh và tiến độ dự án cho phiên làm việc mới
 
-**Cập nhật: 21/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+**Cập nhật: 22/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+
+### Giám sát và gọi Codex tự phục hồi lỗi training — 22/12/2026, 16:48
+
+- Người dùng yêu cầu agent tự kiểm tra và sửa khi có lỗi, không chờ chat.
+  Automation theo giờ lần đầu không truy cập được máy Windows/ổ D:, đã pause.
+  Thay bằng watcher local `kol.training_recovery_watch`, launcher
+  `scripts/training-recovery-watch.ps1 -Action start|status|stop`.
+- Watcher kiểm tra state/heartbeat mỗi30s; một lỗi phải tồn tại ở hai lần kiểm
+  liên tiếp mới gọi Codex CLI chạy non-interactive trong workspace-write,
+  quyền ghi bổ sung thư mục kol-phobert. Đọc AGENTS/context, sửa trong phạm vi
+  đã ủy quyền, giữ nguyên quota, checkpoint, journal và tôn trọng stop.request.
+  Một agent mỗi lần, một lần cho cùng sự cố, tối đa3 sự cố cùng loại/campaign.
+  Lưu kết quả/audit local dưới `%LOCALAPPDATA%/kol-phobert/continual/recovery-watch/`.
+- Đã chạy watcher PID11276; heartbeat mới, không có incident tại mốc kiểm.
+  CLI mới đi kèm extension VS Code đăng nhập ChatGPT, kiểm shell đọc AGENTS
+  và ghi/đọc file xác minh trong training root bằng workspace-write thành công.
+  Hai unit tests trigger/respect stop/dedup đạt, Ruff đạt. Chưa gặp lỗi thật
+  mới sau bật watcher để kiểm chứng toàn bộ vòng tự sửa. Khi máy tắt, watcher
+  dừng cùng tiến trình; lần sau bật lại launcher nếu cần tiếp tục giám sát.
+
+### Khôi phục012 sau OperationalError ở journal gán nhãn — 22/12/2026, 16:41
+
+- 011 finished4 epoch, best epoch3, cleanup_confirmed=true; dataset4150/142/141.
+  Broad dev micro.625000/macro.373194, thấp hơn010 nên giữ best010; child
+  micro.426799/precision.569536/recall.341270, gate đạt,205/263 head đã học.
+  Seed dataset đã cập nhật011, registry PhoBERT mới; chưa test độc lập/deploy.
+- 012 cào1050 bài, gán nhãn dừng14:59:21, journal373 reservation/341 proposal/
+  31 lỗi/1 chưa lưu kết quả,347 HTTP. Batch cuối đã lưu usage nhưng item chưa
+  commit; integrity_check/quick_check ok, C: còn khoảng31,9GB. Log cũ chỉ ghi
+  OperationalError, chưa xác định chắc lỗi SQLite cụ thể; khóa đọc/ghi là
+  khả năng phù hợp với hiện trạng journal mode DELETE.
+- Chuyển writer sang WAL, synchronous FULL, busy timeout30s; đóng connection
+  đọc của dashboard/supervisor sau truy vấn. Lưu usage, proposal và lỗi của
+  từng batch cùng transaction; lỗi ghi local không được xử lý như lỗi teacher.
+  Ghi phân loại lỗi SQLite an toàn vào state và giải thích trên dashboard.
+  Regression giữ read snapshot đồng thời với commit batch đạt;61 targeted,
+  toàn suite441 passed/62 skipped, Ruff đạt.
+- Dừng supervisor/dashboard trước khôi phục. Audit `recovery-audits/sqlite-wal-20261222-164001.json`
+  tại012, kèm backup journal kiểm hash. Giữ nguyên raw/requests/341 proposal,
+  reservation347 HTTP, api_cap1086, identity, deadline00:10:50 ngày23/12.
+  Đánh dấu đúng1 reservation đã có usage nhưng không có kết quả lưu là
+  annotation_result_uncommitted; không gọi lại hoặc tạo nhãn giả.
+- Resume đúng012, supervisor PID34432 tại mốc kiểm, dashboard running/labeling
+  không lỗi,393 reservation/351 proposal/32 lỗi/349 HTTP,10 proposal mới đã
+  commit trong khi dashboard đọc; batch tiếp theo đang gửi. Chưa có GPU012.
+
+### Khôi phục011 sau khi hết deadline do tạm dừng qua đêm — 22/12/2026, 11:30
+
+- 011 dừng chính xác11:00:56, sau deadline11:00:52, báo RuntimeError chung.
+  Journal quick_check ok,994 reservation/960 proposal/34 lỗi/702 HTTP,97 bài
+  chưa gửi. Các batch cuối thành công; lỗi phát sinh tại kiểm tra deadline,
+  không phải Colab hoặc API mất kết nối. Chưa có training011.
+- Theo yêu cầu sửa và chạy tiếp, ghi audit
+  `recovery-audits/paused-time-credit-20261222-112928.json`: credit đúng khoảng
+  supervisor stopped 21/12 23:20:56 đến recovery 22/12 06:25:01 (7h04m05s).
+  Deadline của011 thành18:04:57; created_at, identity, api_cap1651, raw,
+  requests và journal giữ nguyên. Không cấp thêm quota hoặc gọi lại bài cũ.
+- `campaign_deadline` tính thời gian tạm dừng đã audit; khi hết hạn, báo
+  CampaignDeadlineExceeded và dashboard hiển thị lý do cụ thể.52 targeted
+  tests đạt, Ruff đạt. Không tự reset deadline cho campaign khác.
+- Đã dừng supervisor cũ và chạy lại đúng011 (PID6360 tại mốc kiểm), restart
+  dashboard.11:30 API running/labeling, không error,1024 reservation,980 proposal,
+ 34 lỗi,705 HTTP;20 proposal mới từ2 batch10 thành công, batch tiếp theo đang gửi.
+  Chưa bắt đầu dataset/training; bộ điều phối tiếp tục tự động.
+
+### Tiếp tục học PhoBERT theo yêu cầu — 22/12/2026, 06:25
+
+- Đã sửa `target_child_queries` đọc checksum taxonomy của báo cáo phân cấp. Với
+  PhoBERT cũ chưa ghi checksum, chỉ dùng run.json của controller đã finished khi
+  hierarchy khớp báo cáo và hash metrics khớp inventory đã commit; taxonomy sai
+  vẫn bị chặn. PhoBERT mới xuất checksum từ cây thực tế vào metrics/config,
+  đối chiếu manifest broad. Không sửa artifact010 hoặc identity011.
+- Kiểm ranking thực tế từ dataset010: đủ16 nhóm, cả16 có gợi ý nhãn con thiếu
+  mẫu. Main suite438 passed/62 skipped; numeric child tests2 passed, Ruff đạt.
+- Đã lưu recovery audit `recovery-audits/taxonomy-metadata-20261222-062501.json`
+  tại campaign011 trước khi đổi cycle sang stopped để launcher resume. Journal
+  011 có0 reservation, api_cap1651, identity và deadline12h cũ giữ nguyên.
+- Supervisor chạy nền lại (PID33396 tại mốc kiểm), dashboard8767 HTTP200.
+  011 đã vượt selecting_creators, chọn12 creator, chuyển crawling và bắt đầu
+  crawler00; lúc06:27 dashboard báo13 raw và file checkpoint đã lưu14 bài TikTok.
+  Heartbeat mới, không có error_type. Chưa có epoch mới hoặc GPU của011. Tiếp tục tự động
+  qua gán nhãn, dataset tích lũy, train PhoBERT Colab theo policy hiện hành.
+  Model best vẫn010, comment vẫn tắt.
 
 ### Tạm dừng theo yêu cầu người dùng — tối 21/12/2026
 

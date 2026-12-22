@@ -386,6 +386,8 @@ def train(root, output, persist, *, epochs=8, batch_size=2):
             threshold,
             best_dir,
         )
+        if report["hierarchy"]["taxonomy_checksum"] != manifest["taxonomy_checksum"]:
+            raise ValueError("Hierarchy taxonomy differs from broad dataset")
         report["training_mode"] = "phobert-hierarchical-v1"
     config = {
         **prior,

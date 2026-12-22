@@ -32,6 +32,37 @@ from kol.training_data import normalize_text
 ROOT = Path(__file__).resolve().parents[4]
 PROMO_END = datetime(2026, 12, 25, 17, tzinfo=timezone.utc)
 MODEL = "bee-tok/deepseek-v4.1-flash-1214"
+CAMPAIGN_SECONDS = 12 * 3600
+
+
+class CampaignDeadlineExceeded(TimeoutError):
+    """The campaign's allotted working time has elapsed."""
+
+
+def campaign_deadline(state):
+    # Only explicitly audited stopped intervals are credited on recovery.
+    return state["created_at"] + CAMPAIGN_SECONDS + state.get("paused_seconds", 0)
+
+
+def check_annotation_stop(stop_file, deadline):
+    if stop_file.exists():
+        raise RuntimeError("Campaign stopped")
+    if deadline is not None and time.time() >= deadline:
+        raise CampaignDeadlineExceeded("Campaign annotation time budget exhausted")
+
+
+def sqlite_failure_reason(exc):
+    # Persist only known diagnostic categories, never raw database error text.
+    message = str(exc).lower()
+    if message in {"database is locked", "database table is locked", "database is busy"}:
+        return "sqlite_busy"
+    if message == "database or disk is full":
+        return "sqlite_full"
+    if message == "disk i/o error":
+        return "sqlite_io"
+    if message == "attempt to write a readonly database":
+        return "sqlite_readonly"
+    return "sqlite_operational_error"
 
 
 def rows(path):
@@ -73,11 +104,35 @@ def target_child_queries(ranking, registry, variant=0):
     if not registry.exists():
         return ranking
     pointer = json.loads(registry.read_text(encoding="utf-8"))
-    metrics = json.loads(Path(pointer["metrics"]).read_text(encoding="utf-8"))
-    if "hierarchy" in metrics:
-        metrics = metrics["hierarchy"]
+    metrics_path = Path(pointer["metrics"])
+    report = json.loads(metrics_path.read_text(encoding="utf-8"))
+    metrics = report.get("hierarchy", report)
+    checksums = [
+        item["taxonomy_checksum"] for item in (report, metrics) if "taxonomy_checksum" in item
+    ]
+    # Early PhoBERT reports omitted the checksum. Recover it only from the
+    # completed controller run whose committed inventory identifies this report.
+    if (
+        not checksums
+        and pointer.get("learner") == "phobert"
+        and report.get("training_mode") == "phobert-hierarchical-v1"
+        and metrics_path.name == "metrics.json"
+        and metrics_path.parent.name == "artifacts"
+    ):
+        output = metrics_path.parent.parent
+        run = json.loads((output / "run.json").read_text(encoding="utf-8"))
+        inventory = json.loads((output / "inventory.json").read_text(encoding="utf-8"))
+        if (
+            run.get("state") == "finished"
+            and run.get("hierarchy") == metrics
+            and any(
+                item["name"] == "metrics.json" and item["sha256"] == file_digest(metrics_path)
+                for item in inventory
+            )
+        ):
+            checksums.append(run.get("dataset", {}).get("taxonomy_checksum"))
     tree = load_taxonomy("draft-0.2")
-    if metrics.get("taxonomy_checksum") != digest(tree.document):
+    if set(checksums) != {digest(tree.document)}:
         raise ValueError("Source targeting taxonomy differs from hierarchy model")
     result = []
     for item in ranking:
@@ -285,7 +340,10 @@ class LabelLedger:
     """A committed HTTP reservation is never automatically repeated, even after a crash."""
 
     def __init__(self, path, cap):
-        self.connection = sqlite3.connect(path)
+        self.connection = sqlite3.connect(path, timeout=30)
+        # The dashboard and supervisor read while this single campaign writes.
+        # WAL allows those readers to retain snapshots without blocking commits.
+        self.connection.execute("PRAGMA journal_mode=WAL")
         self.connection.execute("PRAGMA synchronous=FULL")
         self.connection.execute(
             "CREATE TABLE IF NOT EXISTS calls (key TEXT PRIMARY KEY, round INTEGER, "
@@ -340,11 +398,22 @@ class LabelLedger:
                 self.connection.execute("INSERT INTO batch_items VALUES (?,?)", (key, identifier))
         return identifier
 
-    def save_batch(self, identifier, usage=None, error=None):
+    def save_batch_results(self, identifier, items, usage=None, error=None):
         with self.connection:
             self.connection.execute(
                 "UPDATE batches SET usage=?,error=? WHERE id=?",
                 (json.dumps(usage or {}), error, identifier),
+            )
+            self.connection.executemany(
+                "UPDATE calls SET proposal=?,error=? WHERE key=?",
+                [
+                    (
+                        json.dumps(proposal, ensure_ascii=False) if proposal else None,
+                        item_error,
+                        key,
+                    )
+                    for key, proposal, item_error in items
+                ],
             )
 
     def save(self, key, proposal=None, error=None):
@@ -523,8 +592,7 @@ def annotations(
     tree = load_taxonomy("draft-0.2")
     teacher = BeeknoeeAnnotator(settings, directory)
     for request in requests:
-        if stop_file.exists() or (deadline and time.time() >= deadline):
-            raise RuntimeError("Campaign stopped")
+        check_annotation_stop(stop_file, deadline)
         clean, original = text_teacher_request(request)
         if not prepare(clean).text_blocks:
             continue
@@ -550,7 +618,6 @@ def annotations(
                 "teacher_input_policy": "normalized-source-text-only-v1",
                 "result": result,
             }
-            ledger.save(key, proposal=proposal)
         except Exception as exc:
             # The reservation remains used; no HTTP retry or alternate paid model.
             code = getattr(exc, "code", type(exc).__name__)
@@ -561,6 +628,8 @@ def annotations(
                 "beeknoee_stream_limit",
             }:
                 raise RuntimeError("Teacher stopped; see safe annotation journal") from None
+        else:
+            ledger.save(key, proposal=proposal)
         write_rows(directory / "labels.jsonl", ledger.proposals(round_number))
         verify_teacher_usage(settings)
         time.sleep(2)
@@ -588,8 +657,7 @@ def annotations_batched(
         pending.append((clean, original, key))
     size, completed, started = batch_size, 0, time.time()
     while pending:
-        if stop_file.exists() or (deadline and time.time() >= deadline):
-            raise RuntimeError("Campaign stopped")
+        check_annotation_stop(stop_file, deadline)
         if http_reservations(ledger.connection) >= ledger.cap:
             retain_pending(directory, [x[1] for x in pending])
             write(
@@ -625,13 +693,12 @@ def annotations_batched(
         pending = pending[len(group) :]
         if not identifier:
             continue
-        fatal = None
+        fatal, usage, batch_error = None, None, None
         try:
             results, usage = teacher.infer_batch([x[0] for x in group], tree, body)
-            ledger.save_batch(identifier, usage=usage)
         except Exception as exc:
             code = getattr(exc, "code", type(exc).__name__)
-            ledger.save_batch(identifier, error=code)
+            batch_error = code
             results = [(None, code)] * len(group)
             if getattr(exc, "quota", False) or code not in {
                 "beeknoee_incomplete_output",
@@ -640,6 +707,7 @@ def annotations_batched(
             }:
                 fatal = RuntimeError("Batch teacher stopped; inspect safe journal")
             size = max(1, len(group) // 2)
+        items = []
         for index, ((clean, original, key), (result, error)) in enumerate(zip(group, results)):
             proposal = (
                 None
@@ -661,7 +729,8 @@ def annotations_batched(
                     "result": result,
                 }
             )
-            ledger.save(key, proposal=proposal, error=error)
+            items.append((key, proposal, error))
+        ledger.save_batch_results(identifier, items, usage=usage, error=batch_error)
         completed += len(group)
         write_rows(directory / "labels.jsonl", ledger.proposals(round_number))
         write(
@@ -855,7 +924,7 @@ def resume_no_gain(state, rounds, now):
         state.get("state") != "finished"
         or state.get("stop_reason") != "no_dev_improvement"
         or sum(bool(r.get("done")) for r in state["rounds"]) >= rounds
-        or now >= state["created_at"] + 12 * 3600
+        or now >= campaign_deadline(state)
     ):
         raise ValueError("No budgeted no-gain continuation is available")
     state.setdefault("policy_history", []).append(
@@ -1065,10 +1134,11 @@ def campaign(args, root):
         print(json.dumps({"stage": stage, **extra}), flush=True)
 
     state.pop("error_type", None)
+    state.pop("error_reason", None)
     try:
         for number in range(1, args.rounds + 1):
-            if time.time() > state["created_at"] + 12 * 3600:
-                raise TimeoutError("Campaign wall-clock budget exhausted")
+            if time.time() >= campaign_deadline(state):
+                raise CampaignDeadlineExceeded("Campaign time budget exhausted")
             directory = root / f"round-{number:02}"
             directory.mkdir(exist_ok=True)
             if len(state["rounds"]) < number:
@@ -1339,7 +1409,7 @@ def campaign(args, root):
                 settings,
                 number,
                 stop_file,
-                state["created_at"] + 12 * 3600,
+                campaign_deadline(state),
                 *([args.batch_size] if getattr(args, "batch_size", 1) > 1 else []),
             )
             kept = filter_duplicate_proposals(proposals, previous)
@@ -1409,7 +1479,14 @@ def campaign(args, root):
         status("finished", state="finished", stop_reason="round_budget_complete")
         return 0
     except Exception as exc:
-        status("needs_attention", state="needs_attention", error_type=type(exc).__name__)
+        diagnostic = (
+            {"error_reason": sqlite_failure_reason(exc)}
+            if isinstance(exc, sqlite3.OperationalError)
+            else {}
+        )
+        status(
+            "needs_attention", state="needs_attention", error_type=type(exc).__name__, **diagnostic
+        )
         return 1
     finally:
         ledger.connection.close()

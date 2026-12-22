@@ -6,6 +6,7 @@ import os
 import sqlite3
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -85,8 +86,8 @@ def daily_reservations(training_root, now):
     _, start, end = day_bounds(now)
     count = 0
     for path in (training_root / "autolearn").glob("*/teacher.sqlite3"):
-        with sqlite3.connect(
-            path.resolve().as_uri() + "?mode=ro", uri=True, timeout=2
+        with closing(
+            sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=2)
         ) as connection:
             count += http_reservations(connection, start, end)
     return count

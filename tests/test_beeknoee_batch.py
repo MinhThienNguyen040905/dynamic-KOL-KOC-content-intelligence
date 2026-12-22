@@ -1,4 +1,5 @@
 import json
+import sqlite3
 
 import pytest
 
@@ -111,6 +112,35 @@ def test_batch_reservations_are_atomic_count_one_http_and_never_repeated(tmp_pat
     assert reopened.reserve_batch(["item0"], 1) is None
     assert http_reservations(reopened.connection) == 2
     reopened.connection.close()
+
+
+def test_batch_result_commit_while_dashboard_reader_holds_snapshot(tmp_path):
+    path = tmp_path / "journal.sqlite3"
+    ledger = LabelLedger(path, 10)
+    identifier = ledger.reserve_batch(["one", "two"], 1)
+    reader = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
+    try:
+        reader.execute("BEGIN")
+        assert reader.execute("SELECT count(proposal) FROM calls").fetchone()[0] == 0
+        ledger.save_batch_results(
+            identifier,
+            [("one", {"label": "accepted"}, None), ("two", None, "invalid")],
+            usage={"total_tokens": 2},
+        )
+        assert reader.execute("SELECT count(proposal) FROM calls").fetchone()[0] == 0
+        reader.rollback()
+        assert reader.execute("SELECT count(proposal), count(error) FROM calls").fetchone() == (
+            1,
+            1,
+        )
+        assert json.loads(reader.execute("SELECT usage FROM batches").fetchone()[0]) == {
+            "total_tokens": 2
+        }
+        assert http_reservations(ledger.connection) == 1
+        assert ledger.reserve_batch(["one"], 1) is None
+    finally:
+        reader.close()
+        ledger.connection.close()
 
 
 def test_oversized_batch_does_not_truncate(tmp_path):

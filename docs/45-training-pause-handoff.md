@@ -1,5 +1,11 @@
 # Tạm dừng training và tiếp tục sau khi bật máy
 
+**Cập nhật 22/12/2026, 06:25:** theo yêu cầu tiếp tục train, lỗi checksum taxonomy
+đã được sửa dựa trên provenance của run và inventory đã commit. Kiểm ranking
+local đạt; supervisor đã resume đúng011 với audit, giữ identity/journal/budget,
+chọn12 creator và chuyển sang crawling. Dashboard8767 hoạt động. Chưa có epoch
+mới của011. Xem mục mới nhất trong [context](PROJECT_CONTEXT.md).
+
 ## Bàn giao mới nhất — tối 21/12/2026
 
 Người dùng yêu cầu tạm dừng để ngày mai tiếp tục. Đã chạy launcher `-Action stop`;

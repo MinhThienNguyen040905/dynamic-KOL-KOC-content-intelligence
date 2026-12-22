@@ -51,6 +51,8 @@ def test_children_mask_parent_only_annotations_and_require_known_negatives():
 
 
 def test_phobert_child_head_trains_and_reloads_without_svc_or_test_rows(tmp_path):
+    from kol.multimodal import digest
+
     np = pytest.importorskip("numpy")
     torch = pytest.importorskip("torch")
     pytest.importorskip("safetensors")
@@ -67,6 +69,7 @@ def test_phobert_child_head_trains_and_reloads_without_svc_or_test_rows(tmp_path
         dataset, rows, features, np.ones((4, 1)), ["food"], 0.5, checkpoint, max_epochs=100
     )
     assert report["training_mode"] == "phobert-hierarchical-v1"
+    assert report["taxonomy_checksum"] == digest({"nodes": list(tree().values())})
     assert report["test"] is None and report["trained_child_nodes"] == 1
     assert report["child_quality_gate_passed"]
     assert report["dev"]["children"]["micro_f1"] >= 0.95

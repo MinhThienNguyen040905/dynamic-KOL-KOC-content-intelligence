@@ -7,6 +7,7 @@ import re
 import sqlite3
 import time
 from collections import Counter
+from contextlib import closing
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -133,10 +134,27 @@ def snapshot(root):
         warnings.append("Chưa đọc được trạng thái campaign.")
     annotation = {}
     error_note = None
+    if (
+        state.get("state") == "needs_attention"
+        and state.get("error_type") == "CampaignDeadlineExceeded"
+    ):
+        error_note = (
+            "Lượt học đã hết thời gian được cấp. Nhãn và dữ liệu đã lưu vẫn được giữ để tiếp tục."
+        )
+    if state.get("state") == "needs_attention" and state.get("error_type") == "OperationalError":
+        detail = {
+            "sqlite_busy": "Tạm thời không lấy được khóa ghi journal SQLite.",
+            "sqlite_full": "Không đủ dung lượng để ghi journal SQLite.",
+            "sqlite_io": "Lỗi đọc hoặc ghi journal SQLite.",
+            "sqlite_readonly": "Journal SQLite không cho phép ghi.",
+        }.get(state.get("error_reason"), "Lỗi thao tác với journal SQLite; chưa xác định chi tiết.")
+        error_note = detail + " Các nhãn đã lưu và reservation được giữ nguyên."
     ledger = root / "teacher.sqlite3"
     if ledger.exists():
         try:
-            with sqlite3.connect(ledger.as_uri() + "?mode=ro", uri=True, timeout=0.2) as connection:
+            with closing(
+                sqlite3.connect(ledger.as_uri() + "?mode=ro", uri=True, timeout=0.2)
+            ) as connection:
                 connection.execute("PRAGMA query_only=ON")
                 for number, reserved, proposals, errors in connection.execute(
                     "SELECT round,count(*),sum(proposal IS NOT NULL),sum(error IS NOT NULL) FROM calls GROUP BY round"

@@ -14,6 +14,17 @@ def save(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
 
 
+def test_campaign_deadline_displays_specific_error(tmp_path):
+    root = tmp_path / "campaign"
+    save(
+        root / "campaign.json",
+        {"state": "needs_attention", "error_type": "CampaignDeadlineExceeded"},
+    )
+    assert "hết thời gian" in snapshot(root)["error_note"]
+    save(root / "campaign.json", {"state": "running", "error_type": "CampaignDeadlineExceeded"})
+    assert snapshot(root)["error_note"] is None
+
+
 def render_warning_text(payloads):
     executable = shutil.which("node")
     if not executable:
