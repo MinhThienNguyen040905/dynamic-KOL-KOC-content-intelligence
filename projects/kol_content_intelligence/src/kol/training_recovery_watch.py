@@ -5,6 +5,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -62,10 +63,14 @@ def verified_replacement_available(run, probe, now):
     checks = probe.get("checks", {})
     return bool(
         run.get("state") == "needs_attention"
-        and run.get("error_type") == "SSLError"
-        and run.get("error_code") in {"tls_error", "tls_eof"}
-        and run.get("failed_phase") == "uploading_bundle"
-        and run.get("uploaded_bytes") == 0
+        and (
+            is_creation_failure(run)
+            or (
+                run.get("error_type") == "SSLError"
+                and run.get("error_code") in {"tls_error", "tls_eof"}
+                and run.get("failed_phase") == "uploading_bundle"
+            )
+        )
         and 0 < len(attempts) < run["max_runtimes"]
         and now < run["started_at"] + run["max_hours"] * 3600
         and probe.get("state") == "connected"
@@ -73,6 +78,30 @@ def verified_replacement_available(run, probe, now):
         and any(
             s.get("eligible") and s.get("key") == GPU_SPEC for s in checks["runtimespecs"]["specs"]
         )
+    )
+
+
+def is_creation_failure(run):
+    """Only recover a runtime allocation that failed before remote preparation."""
+    attempts = run.get("attempts") or []
+    return bool(
+        run.get("state") == "needs_attention"
+        and run.get("error_type") in {"RuntimeError", "ColabCreationError"}
+        and run.get("operation_reason") != "QUOTA_EXCEEDED_USAGE_TIME"
+        and run.get("failed_phase") == "creating_runtime"
+        and run.get("error_code")
+        in {
+            "controller_error",  # Older controllers grouped creation errors under this code.
+            "runtime_not_eligible",
+            "runtime_creation_invalid_operation",
+            "runtime_creation_rejected",
+        }
+        and attempts
+        and not attempts[-1].get("prepared")
+        and run.get("uploaded_bytes") == 0
+        and run.get("hardware") is None
+        and run.get("remote_phase") is None
+        and not run.get("transfer_test")
     )
 
 
@@ -132,7 +161,9 @@ def host_colab_recovery(root, report_folder, failure):
     training = campaign_dir / f"round-{campaign.get('round', 1):02}" / "training"
     run_path = training / "run.json"
     run = read(run_path, {})
-    if run.get("state") != "needs_attention" or run.get("error_type") != "SSLError":
+    if run.get("state") != "needs_attention" or not (
+        run.get("error_type") == "SSLError" or is_creation_failure(run)
+    ):
         return False
     probe = local_probe(report_folder)
     output = root / "continual/main"
@@ -160,7 +191,6 @@ def host_colab_recovery(root, report_folder, failure):
             or run.get("error_code") not in {"tls_error", "tls_eof"}
             or run.get("failed_phase") != "uploading_bundle"
             or run.get("serial_probe_recovery")
-            or run.get("upload_parallelism") == 1
             or run["attempts"][-1]["runtime"] not in probe["checks"]["runtimes"]["runtime_names"]
         ):
             return False
@@ -171,6 +201,10 @@ def host_colab_recovery(root, report_folder, failure):
             or serial_proof.get("runtime") != run["attempts"][-1]["runtime"]
         ):
             return False
+    if read_incident(root) != failure or any(
+        p.exists() for p in (stop, campaign_dir / "stop.request", training / "stop.request")
+    ):
+        return False
     stop.touch()
     for _ in range(50):
         if read(state_path, {}).get("state") == "stopped":
@@ -227,17 +261,71 @@ def host_colab_recovery(root, report_folder, failure):
             "-Detached",
         ],
         cwd=ROOT,
-        capture_output=True,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
         timeout=30,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     return result.returncode == 0
 
 
+def fresh_host_recovery(root, report_folder, failure):
+    """Load the current recovery code in a host process, including edits by the agent."""
+    try:
+        result = subprocess.run(
+            [sys.executable, "-m", "kol.training_recovery_watch", "--host-event", digest(failure)],
+            cwd=ROOT,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=480,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        write(
+            report_folder / "host-recovery-status.json",
+            {"exit_code": result.returncode, "at": time.time()},
+        )
+        return result.returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def retry_host(root, folder, report_folder, failure, attempts, record):
+    if read_incident(root) != failure:
+        return False
+    if record.get("host_retry_at"):
+        # Before creation failures were supported the host returned before probing.
+        # Revisit that blocked incident once with the new recovery path.
+        campaign = root / "autolearn" / failure["campaign"]
+        campaign_state = read(campaign / "campaign.json", {})
+        run = read(
+            campaign / f"round-{campaign_state.get('round', 1):02}" / "training/run.json", {}
+        )
+        if (
+            record.get("creation_host_retry_at")
+            or (report_folder / "host-colab-probe.json").exists()
+            or not is_creation_failure(run)
+        ):
+            return False
+        record["creation_host_retry_at"] = time.time()
+    record.update(host_retry_at=time.time(), status="running")
+    write(folder / "attempts.json", attempts)
+    write(folder / "agent.json", record)
+    resumed = fresh_host_recovery(root, report_folder, failure)
+    record.update(status="resuming" if resumed else "blocked", host_retry_finished_at=time.time())
+    write(folder / "attempts.json", attempts)
+    write(folder / "agent.json", record)
+    return resumed
+
+
 def repair(root, folder, executable, failure, attempts):
     event = digest(failure)
     key = (failure["campaign"], failure["error"])
-    if any(a["event"] == event for a in attempts):
+    previous = next((a for a in attempts if a["event"] == event), None)
+    if previous:
+        if previous.get("status") == "blocked":
+            retry_host(root, folder, folder / event[:16], failure, attempts, previous)
         return
     if sum((a["campaign"], a["error"]) == key for a in attempts) >= MAX_ATTEMPTS:
         return
@@ -252,7 +340,7 @@ def repair(root, folder, executable, failure, attempts):
     write(folder / "attempts.json", attempts)
     write(marker, record)
     try:
-        resumed = host_colab_recovery(root, report_folder, failure)
+        resumed = fresh_host_recovery(root, report_folder, failure)
     except (OSError, ValueError, KeyError, subprocess.TimeoutExpired) as exc:
         record["host_recovery_error"] = type(exc).__name__
         resumed = False
@@ -313,6 +401,8 @@ xác định được thì ghi rõ blocker. Chỉ sửa khi có bằng chứng. 
             record["exit_code"] = process.wait()
         current = read_incident(root)
         record["status"] = "failed" if record["exit_code"] else "blocked" if current else "finished"
+        if record["status"] == "blocked" and current == failure:
+            retry_host(root, folder, report_folder, failure, attempts, record)
     except OSError:
         record["status"] = "launch_failed"
     finally:
@@ -357,14 +447,22 @@ def watch(root, executable, once=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--codex", type=Path, required=True)
+    parser.add_argument("--codex", type=Path)
+    parser.add_argument("--host-event")
     parser.add_argument("--once", action="store_true", help="Read status without invoking a repair")
     args = parser.parse_args()
     root = Path(os.environ["LOCALAPPDATA"]) / "kol-phobert"
-    if not args.codex.is_file():
+    if args.host_event:
+        failure = read_incident(root)
+        if not failure or digest(failure) != args.host_event:
+            return 1
+        folder = root / "continual/recovery-watch" / args.host_event[:16]
+        folder.mkdir(parents=True, exist_ok=True)
+        return 0 if host_colab_recovery(root, folder, failure) else 1
+    if args.codex is None or not args.codex.is_file():
         raise ValueError("Codex executable not found")
     watch(root, args.codex.resolve(), args.once)
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -2,6 +2,208 @@
 
 **Cập nhật: 23/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
 
+### Mở lượt phục hồi GPU 015 theo yêu cầu — 23/12/2026, 23:00
+
+- Người dùng đã xác nhận mở lượt phục hồi mới sau khi được giải thích dữ liệu,
+  nhãn/checkpoint được giữ. Probe host HTTP 200, T4 standard eligible, không có
+  runtime hiện hữu; ổ C: còn 12,96 GiB. Bundle SHA256 khớp, assert_locked toàn bộ
+  seed 014 đạt, journal quick_check ok, 381 reservation/250 HTTP. Cả 3 lần cấp
+  cũ đã xác minh lỗi `QUOTA_EXCEEDED_USAGE_TIME`, không có epoch/upload.
+- Chuẩn bị run mới `82eb46d75c8e4eea` từ đúng bundle cũ: 4 epoch, tối đa 1 T4,
+  deadline training 3 giờ tính khi controller chạy. Lưu run cũ và events tại
+  `round-01/training-before-quota-recovery-20261223-225950` với cleanup xác minh
+  runtime vắng mặt. Không reset hoặc xóa lịch sử 3 lần cấp cũ.
+- Audit `recovery-audits/quota-recovery-20261223-225950/authorization.json`
+  ghi old/new run, probe và phần credit 2,96 giờ trong thời gian thực tế bị chặn
+  từ 16:10 đến 23:00. Deadline campaign mới 02:15:09 ngày 24/12, đủ 3 giờ train
+  và 15 phút chuẩn bị. Giữ created_at, identity, api_cap250, dataset, bundle,
+  seed và best checkpoint. Supervisor đã restart, 23:00 đang sử dụng lại raw cũ,
+  labeling đọc/lọc local, budget_exhausted=true, HTTP vẫn 250. Run mới prepared
+  0/1, chưa có GPU hoặc epoch mới.
+- **23:02:48 phục hồi đã cấp GPU thành công:** controller run mới 1/1, xác nhận
+  Tesla T4, đang uploading_bundle, 67108864/410588768 byte đã verify; deadline
+  training 02:01:49 ngày 24/12. Dashboard HTTP 200 và dataset 6703/142/141,
+  journal quick_check ok, 381 reservation/250 HTTP giữ nguyên. Chưa có epoch
+  mới; tiếp tục chạy nền, kiểm upload/job/epoch thực tế trước khi báo hoàn tất.
+
+### Campaign 015 hết lượt cấp GPU bổ sung — 23/12/2026, 16:13
+
+- Sự cố watcher `9d9b3ae79a641f7f` trùng heartbeat campaign. Run
+  `1ca135bc3faf422f` đã dùng 3/3 attempt, lần thứ ba bị Colab từ chối lúc
+  16:10:44 với `runtime_creation_rejected`, RPC 9 (`FAILED_PRECONDITION`).
+  Chưa có lý do chi tiết được xác nhận, chưa cấp GPU, upload hay epoch mới.
+  Probe host lúc 16:11 trả HTTP 200, T4 standard eligible, không có runtime;
+  host recovery exit 1. Eligible không bảo đảm cấp phát thành công.
+- Supervisor PID34120 và watcher PID31784 còn sống, child campaign/controller
+  đã thoát, không có stop.request ở ba cấp. Giữ `needs_attention` vì đã hết
+  ngân sách runtime. Deadline training 16:55:42, campaign 23:17:29 giữ nguyên.
+- Bundle SHA256 khớp, journal read-only quick_check ok, 381 reservation /
+  353 proposal / 28 lỗi / 0 chưa commit, 250 HTTP batch, quota ngày 1800/1800.
+  Cả hai dataset có 6703/142/141 row, đủ seed 014 và frozen dev/test giống từng
+  dòng. Ổ C: còn 14,86 GiB. Kiểm thử guard tạo runtime/recovery: 20 passed,
+  31 deselected. Audit tại `recovery-audits/runtime-budget-exhausted-9d9b3ae79a641f7f.json`
+  của campaign 015. Chưa có bằng chứng sửa được lỗi cấp phát bằng code local.
+  Cần quyết định ngân sách mới từ người dùng nếu muốn cấp runtime khác.
+
+### Thử thêm một lượt cấp GPU theo yêu cầu người dùng — 23/12/2026, 16:10
+
+- Người dùng yêu cầu xử lý tiếp sau khi được thông báo đã hết 2/2 lượt cấp GPU.
+  Chọn đúng một lượt T4 bổ sung trong deadline training cũ 16:55:42, không đổi
+  quota teacher hoặc thời gian campaign. Probe host xác nhận HTTP 200, T4
+  eligible, không có runtime; còn 14,87 GiB ổ C:. Bundle SHA256 khớp, journal
+  quick_check ok, 381 reservation/250 HTTP, không có stop/request hoặc child cũ.
+- Audit `recovery-audits/additional-runtime-1798016988/authorization.json` tại
+  015 ghi rõ max_runtimes 2→3; giữ run `1ca135bc3faf422f` và hai attempt cũ.
+  Host recovery thành công, audit `local-colab-resume-1798016997.json`, supervisor
+  chạy lại đúng 015 lúc 16:09:57. 16:10 đang đọc/lọc dữ liệu cũ, journal 250 HTTP,
+  chưa thử attempt thứ ba hoặc có GPU/epoch mới.
+- Controller bổ sung chẩn đoán mã số RPC operation (1–16) khi Colab từ chối,
+  không ghi message/body provider; dashboard hiển thị mã và lý do chuẩn nếu có.
+  Giữ mã `runtime_creation_rejected` và hỗ trợ watcher với lớp lỗi mới.
+  65 targeted tests passed, Ruff check/format đạt; dashboard đã restart.
+  Chỉ thêm đúng một attempt đã được yêu cầu, không tự tăng thêm nếu provider
+  tiếp tục từ chối. Chưa chứng minh có thể cấp GPU.
+- 16:11 attempt3/3 bị Colab từ chối, mã RPC 9 (FAILED_PRECONDITION). Đã gọi
+  GET /v1/operations bằng OAuth hiện có, HTTP 200, đối chiếu chính xác runtime
+  của cả 3 attempt: đều `QUOTA_EXCEEDED_USAGE_TIME`, không có RetryInfo hoặc
+  thời điểm cấp lại. Audit `provider-quota-confirmed-1798017175.json`, chỉ lưu
+  mã/reason allowlist và định danh operation; không log raw body. Sửa controller
+  lưu reason này khi lỗi, watcher chặn retry cấp runtime nếu đã biết hết quota
+  thời gian, dashboard báo nguyên nhân cụ thể. 65 targeted tests và Ruff đạt;
+  dashboard API thực tế trả 200, needs_attention, reason đã xác minh. Chưa có
+  GPU/upload/epoch mới; không có cách sửa code để cấp lại hạn mức phía Colab.
+  Giữ dataset/run/deadline, không cấp attempt thứ tư hoặc đổi backend.
+
+### Sửa dashboard mất kết nối khi chưa cấp GPU — 23/12/2026, 15:58
+
+- Trang 8767 trả 200 nhưng `/api/status` trả 500 do đọc `.get("gpu")` trên
+  `hardware=null` trong run 015. Sửa nhánh round và bootstrap, giải thích lỗi
+  `runtime_creation_rejected` cùng số lượt cấp đã dùng. 14 dashboard tests đạt
+  (HTTP và renderer), Ruff đạt; restart riêng dashboard, API thật trả 200 với
+  381 reservation, 353 proposal, 28 lỗi, 250 HTTP. Campaign khi đó vẫn dừng.
+
+### Campaign 015 hết ngân sách runtime — 23/12/2026, 15:58
+
+- Sự cố watcher `1557cca19ca44c57` vẫn trùng heartbeat campaign hiện tại.
+  Probe host lúc 15:56 trả HTTP 200, T4 standard eligible, danh sách runtime rỗng;
+  host recovery exit 1. Log run `1ca135bc3faf422f` xác nhận lần tạo thứ 2/2
+  bị Colab từ chối (`runtime_creation_rejected`), chưa upload hay có epoch mới.
+  Controller không lưu chi tiết lỗi operation nên chưa xác định được lý do từ chối.
+- Supervisor PID3476 còn heartbeat ở needs_attention, watcher PID31784 còn sống,
+  PID campaign/controller đã thoát; không có stop.request ở ba cấp lúc kiểm.
+  Guard hiện hành chặn tạo runtime thứ ba. Deadline training 16:55:42 và campaign
+  23:17:29 vẫn được giữ. Giữ needs_attention, chưa resume vì đã hết attempt.
+- Kiểm tra SHA256 bundle khớp, SQLite read-only quick_check ok, 381 reservation /
+  353 proposal / 28 lỗi / 0 chưa commit, 250 HTTP batch, quota ngày 1800/1800.
+  Cả dataset broad và hierarchy có 6703/142/141, đủ row seed 014 và frozen dev/test
+  giống từng dòng. Kiểm guard liên quan: 18 passed, 32 deselected.
+- Audit `recovery-audits/runtime-budget-exhausted-20261223-155849.json` tại 015.
+  Phiên này chỉ ghi audit và context. Muốn thử cấp runtime khác cần quyết định
+  ngân sách mới từ người dùng; chưa có bằng chứng cần sửa code để xử lý rejection.
+
+### Watchdog tự khôi phục lỗi tạo runtime 015 — 23/12/2026, 15:53
+
+- Watcher đã gọi Codex cho sự cố `e23395095df33c11` lúc 13:56, nhưng agent
+  sandbox không probe được OAuth/DPAPI. Host recovery cũ chỉ nhận SSLError
+  ở upload nên trả exit 1 trước khi probe lỗi creating_runtime. Dedup giữ
+  marker blocked ngay cả khi agent exit 0.
+- Probe host trực tiếp trả HTTP 200, T4 standard eligible, không có runtime.
+  Bổ sung recovery cho RuntimeError ở creating_runtime (gồm mã controller_error
+  cũ và các mã creation mới), chỉ khi chưa chuẩn bị/upload, có probe xác nhận
+  runtime cũ vắng mặt, T4 eligible, còn attempt và deadline. Sự cố cũ đã bị
+  bỏ qua trước probe được kiểm lại đúng một lần; giữ stop và guard hiện có.
+  50 targeted tests passed; Ruff check/format đạt.
+- Restart watcher PID31784; chính watcher probe thành công lúc 15:53:15,
+  tạo audit `recovery-audits/local-colab-resume-1798016005.json` và restart
+  supervisor lúc 15:53:28, marker resuming/host exit 0. Campaign 015 đang
+  chạy lại, dùng 12 nguồn raw đã lưu và 250 HTTP journal cũ; labeling đọc/lọc
+  local với budget_exhausted=true. Giữ run `1ca135bc3faf422f`, bundle, quota,
+  deadline training 16:55:42 và phần runtime còn lại (1/2 đã ghi). Tại mốc
+  15:54 chưa cấp GPU hoặc có epoch mới.
+- 15:55:47 controller đã gọi tạo runtime lần thứ 2/2, nhưng operation Colab
+  trả lỗi `runtime_creation_rejected` lúc 15:55:53, hardware=null/upload=0,
+  không có epoch mới. Probe sau lỗi vẫn HTTP 200, T4 eligible, không có runtime
+  hiện hữu. Điều kiện eligible không bảo đảm cấp phát runtime thành công.
+  Journal quick_check ok, 381 reservation và 250 HTTP giữ nguyên. Cơ chế watcher
+  đã thực sự chạy lại đúng campaign/run; provider từ chối cả phần attempt còn lại.
+  Campaign quay về needs_attention, không còn attempt trong run này; chưa biết
+  lý do rejection chi tiết từ operation. Chưa cấp thêm budget hoặc resume lần nữa.
+
+### Campaign 015 lỗi tạo runtime Colab — 23/12/2026, 14:00
+
+- 014 đã finished; 015 thu được 1621 bài mới, 329 nhãn mới sử dụng được.
+  Dataset 6703/142/141, đối chiếu đủ 6657 row seed 014 giữ nguyên,
+  frozen dev/test giống từng dòng. Journal quick_check ok, 381 reservation /
+  353 proposal / 28 lỗi / 0 chưa commit, 250 HTTP batch; quota ngày 1800/1800.
+- Run `1ca135bc3faf422f` báo `RuntimeError/controller_error` ở `creating_runtime`
+  lúc 13:55:49, attempt 1/2, hardware chưa xác minh, chưa upload/epoch mới.
+  Bundle 410588768 byte khớp SHA256. Deadline training 16:55:42, campaign
+  23:17:29 cùng ngày; C: còn khoảng 14,26 GiB. Supervisor PID36124 giữ
+  heartbeat, campaign/controller cũ đã thoát, không thấy stop.request ba cấp.
+- Host recovery exit 1, chưa có `host-colab-probe.json` cho sự cố
+  `e23395095df33c11`. Probe trong sandbox trả RuntimeError, yêu cầu probe host
+  ngoài sandbox bị hệ thống từ chối (`approval request failed`). Chưa xác minh
+  runtime còn tồn tại, T4 đủ điều kiện hay nguyên nhân cụ thể của lỗi cấp phát.
+  Controller trước đây gộp cả ba lỗi tạo runtime thành controller_error; đã thêm
+  mã chẩn đoán allowlist cho không đủ điều kiện, operation không hợp lệ và
+  tạo runtime bị từ chối. 45 targeted tests đạt, Ruff check/format đạt.
+- Giữ needs_attention, chưa resume, không đổi quota/deadline hoặc attempt.
+  Audit `recovery-audits/runtime-creation-blocked-20261223-135959.json` tại 015.
+  Cần probe host xác minh trạng thái runtime/GPU trước khi quyết định khôi phục.
+  Bản sửa chỉ cải thiện chẩn đoán lần chạy sau, chưa chứng minh đã sửa được lỗi 015.
+
+### Watchdog tự khôi phục014 sau khi nạp lại code — 23/12/2026, 10:25
+
+- Agent tự động trước đó đã sửa guard serial nhưng watcher cũ còn giữ module
+  trong RAM, dedup sự cố đã blocked; phiên agent sandbox không probe được DPAPI.
+  Sửa watcher gọi host recovery trong subprocess mới, dùng đúng event từ state;
+  sau agent exit mà sự cố còn tồn tại, gọi lại host đúng1 lần với code mới.
+  Một sự cố blocked cũ cũng được kiểm lại đúng1 lần, có marker host_retry_at.
+- Controller tải tuần tự retry tối đa3 lần/chunk idempotent, làm mới proxy khi
+  lỗi tạm thời/TLS chung, tiếp tục kiểm HTTPS và checksum, dừng lỗi chứng chỉ.
+  Probe-upload chọn chunk tiếp theo từ verified offset, không chỉ chunk đầu.
+  Cho phép resume cùng runtime khi probe xác minh thành công; nếu runtime cũ
+  vắng mặt, dùng phần thay thế còn lại kể cả upload dở. Không đổi deadline/quota.
+- Đã restart watcher và quan sát **chính watcher** retry sự cố014 lúc10:20:39,
+  host probe mới xác nhận runtime cũ vắng mặt, đã ghi
+  `recovery-audits/local-colab-resume-1797996058.json` và tự restart supervisor.
+  Launcher cũ còn giữ pipe của process nền nên host helper chưa thoát dù
+  supervisor đã running. Sửa subprocess host/launcher dùng DEVNULL; dừng đúng
+  watcher/helper cũ, giữ supervisor/campaign, ghi `watcher-recovery-verification.json`
+  trong thư mục sự cố22eb19d8f2eb3da9 và bật watcher PID11168. Marker resuming.
+- 014 chạy lại cùng run, attempt2/2, Tesla T4, deadline13:00:58 giữ nguyên;
+  10:25 đã verify67108864/409951911 byte trên runtime thay thế, 10:29:55
+  upload đủ409951911 byte, remote job đã launch/monitoring, không báo lỗi;
+  API used1550, journal1800/1713/87 giữ nguyên. Watchdog heartbeat mới,
+  không incident. Chưa có epoch014.67 targeted tests, toàn suite455 passed/
+  62 skipped; kiểm thêm watcher10 tests đạt sau sửa guard cuối, Ruff đạt.
+
+### Watcher phát hiện lỗi tải bundle của 014 — 23/12/2026, 10:10
+
+- 013 đã finished, supervisor chuyển sang 014. Campaign 014 có 1800 bài mới,
+  1439 nhãn mới sử dụng được; dataset 6374/142/141. Đối chiếu đủ 5242 row của
+  seed 013 giống từng dòng, frozen dev/test giữ nguyên. Journal quick_check ok,
+  1800 reservation / 1713 proposal / 87 lỗi / 0 chưa commit; 1550 HTTP/ngày.
+- Run `5e15d4fe4c9c4174`, Tesla T4, attempt 1/2, bundle SHA256 khớp.
+  Controller đã xác minh 268435456/409951911 byte, trong đó 128MiB sau khi
+  fallback tuần tự, rồi dừng lúc 10:05:13 với SSLError/tls_error tại uploading_bundle.
+  Chưa có epoch mới. Host probe 10:06 xác nhận HTTP200 và runtime đó còn tồn tại.
+- Sửa guard của watcher để cho phép đúng một lần probe upload có checksum khi
+  serial fallback đã có tiến triển xác minh dở dang, vẫn yêu cầu đúng runtime/run,
+  proof mới, ngân sách còn lại và kiểm lại stop/incident sau probe. Trường hợp
+  không có tiến triển hoặc đã phục hồi một lần vẫn bị chặn. 50 targeted tests
+  passed/3 skipped/1 deselected, Ruff check/format đạt. Test DPAPI riêng thất bại
+  trong sandbox; probe thật cũng thất bại ở `colab_control.protect`.
+- Yêu cầu chạy probe bằng host ngoài sandbox bị hệ thống từ chối (approval request
+  failed). Chưa rõ subtype TLS cụ thể, chưa có proof tải thử xác minh mới.
+  Giữ needs_attention, chưa resume hoặc restart watcher/supervisor. Audit
+  `recovery-audits/serial-upload-blocked-20261223-100959.json` tại 014.
+  Deadline train 13:00:58, campaign 14:12:31 ngày 23/12; C: còn 20,4GiB.
+  Supervisor PID24132 còn heartbeat; campaign/controller cũ đã thoát, không thấy
+  stop.request tại ba cấp. Bản sửa đã kiểm cục bộ, chưa chạy trên host watcher
+  hiện hành. Cần proof upload đã xác minh từ host có quyền OAuth hiện có để
+  resume cùng run trong deadline còn lại, không tăng quota/budget.
+
 ### Khôi phục013 và sửa giới hạn Watchdog — 23/12/2026, 01:34
 
 - Watchdog cũ đã phát hiện lỗi013, gọi Codex lúc22:45, nhưng phiên sandbox

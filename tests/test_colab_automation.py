@@ -266,6 +266,59 @@ def test_upload_checks_chunks_before_large_file_assembly(tmp_path, monkeypatch):
         Colab.upload(fake, source, "content/kol-auto-test/big")
 
 
+@pytest.mark.parametrize(
+    ("responses", "expected"),
+    [
+        ([{"runtimeSpecs": []}], "runtime_not_eligible"),
+        ([{"done": False}], "runtime_creation_invalid_operation"),
+        ([{"done": True, "error": {"message": "sensitive detail"}}], "runtime_creation_rejected"),
+    ],
+)
+def test_runtime_creation_reports_allowlisted_reason(responses, expected):
+    from kol.colab_training import GPU_SPEC, network_error_code
+
+    if "runtimeSpecs" not in responses[0]:
+        responses = [{"runtimeSpecs": [{"key": GPU_SPEC, "eligible": True}]}, *responses]
+    results = iter(responses)
+    fake = SimpleNamespace(owned="runtimes/test", api=lambda *args, **kwargs: next(results))
+    with pytest.raises(RuntimeError) as error:
+        Colab.create(fake, GPU_SPEC, "request-id")
+    assert network_error_code(error.value) == expected
+    assert network_error_code(RuntimeError("sensitive detail")) == "controller_error"
+
+
+def test_runtime_creation_rejection_keeps_only_safe_operation_status():
+    from kol.colab_training import GPU_SPEC, ColabCreationError, network_error_code
+
+    results = iter(
+        [
+            {"runtimeSpecs": [{"key": GPU_SPEC, "eligible": True}]},
+            {
+                "done": True,
+                "error": {
+                    "code": 9,
+                    "message": "private provider detail",
+                    "details": [
+                        {
+                            "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+                            "reason": "QUOTA_EXCEEDED_USAGE_TIME",
+                            "metadata": {"private": "token"},
+                        }
+                    ],
+                },
+            },
+        ]
+    )
+    fake = SimpleNamespace(owned="runtimes/test", api=lambda *args, **kwargs: next(results))
+    with pytest.raises(ColabCreationError) as error:
+        Colab.create(fake, GPU_SPEC, "request-id")
+    assert error.value.operation_status_code == 9
+    assert error.value.operation_reason == "QUOTA_EXCEEDED_USAGE_TIME"
+    assert network_error_code(error.value) == "runtime_creation_rejected"
+    assert "private" not in str(error.value)
+    assert ColabCreationError({"code": "secret"}).operation_status_code is None
+
+
 def test_tls_eof_can_retry_without_relaxing_certificate_checks(monkeypatch):
     import ssl
 
@@ -362,6 +415,42 @@ def test_parallel_tls_failure_uses_verified_serial_put_only_for_generic_tls(
         Colab.upload_parts(fake, blocks)
         assert fake.upload_parallelism == 1
         assert serial == [p for p, _ in blocks]
+
+
+@pytest.mark.parametrize("certificate", [False, True])
+def test_serial_tls_retry_refreshes_proxy_but_never_retries_certificate_error(
+    monkeypatch, certificate
+):
+    import ssl
+    from contextlib import nullcontext
+
+    import requests
+
+    calls, refresh = [], []
+    error = requests.exceptions.SSLError(
+        ssl.SSLCertVerificationError("CERTIFICATE_VERIFY_FAILED") if certificate else "unknown"
+    )
+
+    def info():
+        refresh.append(len(refresh))
+        return {"version": refresh[-1]}
+
+    def put(proxy, connection, method, path, **kwargs):
+        calls.append(connection["version"])
+        if len(calls) == 1:
+            raise error
+        return nullcontext()
+
+    monkeypatch.setattr(requests, "Session", lambda: nullcontext(object()))
+    monkeypatch.setattr("kol.colab_training.time.sleep", lambda _: None)
+    fake = SimpleNamespace(connection_info=info, proxy_request=put, upload_parallelism=1)
+    if certificate:
+        with pytest.raises(requests.exceptions.SSLError):
+            Colab.upload_parts(fake, [("content/kol-auto-test/part", b"x")])
+        assert calls == [0]
+    else:
+        Colab.upload_parts(fake, [("content/kol-auto-test/part", b"x")])
+        assert calls == [0, 1]
 
 
 def test_mcp_rate_limit_retries_same_execution_after_server_delay(monkeypatch):

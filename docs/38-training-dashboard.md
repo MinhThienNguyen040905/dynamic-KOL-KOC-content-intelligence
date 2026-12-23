@@ -1,5 +1,9 @@
 # Dashboard theo dõi training local
 
+23/12/2026: API status đọc được `hardware=null` khi Colab chưa cấp GPU, kể cả
+bootstrap. Banner `runtime_creation_rejected` hiển thị số lượt cấp runtime đã
+dùng và báo khi hết lượt. Dashboard 8767 đã restart, HTTP 200 và 14 tests đạt.
+
 Frontend ưu tiên error_note từ API, rồi mới fallback error_type. Đã kiểm cả
 renderer JavaScript thật trong Node DOM, không chỉ kiểm JSON backend.11 tests
 đạt; kiểm JS đang phục vụ qua HTTP và render payload live xác nhận banner giải

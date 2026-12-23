@@ -273,6 +273,28 @@ def snapshot(root):
                         else "Dịch vụ Colab trả lỗi"
                     )
                     error_note = f"{reason} (HTTP {http_status}) ở bước {step}. Checkpoint đã lưu trên máy được giữ nguyên."
+                elif code == "runtime_creation_rejected":
+                    error_note = (
+                        "Colab từ chối tạo runtime GPU. Chưa bắt đầu huấn luyện trên runtime này."
+                    )
+                    if training.get("operation_reason") == "QUOTA_EXCEEDED_USAGE_TIME":
+                        error_note = "Colab đã hết hạn mức thời gian sử dụng GPU của tài khoản. Cần chờ Colab cấp lại hạn mức."
+                    provider_status = training.get("operation_status_code")
+                    if type(provider_status) is int and 1 <= provider_status <= 16:
+                        reason = {
+                            7: "PERMISSION_DENIED",
+                            8: "RESOURCE_EXHAUSTED",
+                            9: "FAILED_PRECONDITION",
+                            14: "UNAVAILABLE",
+                        }.get(provider_status)
+                        error_note += f" Mã operation Colab {provider_status}"
+                        error_note += f" ({reason})." if reason else "."
+                    attempts = training.get("attempts") or []
+                    maximum = training.get("max_runtimes")
+                    if isinstance(maximum, int) and maximum > 0:
+                        error_note += f" Đã dùng {len(attempts)}/{maximum} lượt cấp runtime."
+                        if len(attempts) >= maximum:
+                            error_note += " Đã hết lượt cấp runtime của phiên training."
         manifest = read_json(folder / "dataset/manifest.json", {})
         history = read_json(folder / "training/artifacts/history.json", [])
         creators = read_json(folder / "selected-creators.json", [])
@@ -300,11 +322,13 @@ def snapshot(root):
                 "last_sync_error",
                 "error_type",
                 "error_code",
+                "operation_status_code",
+                "operation_reason",
                 "failed_phase",
             )
             if k in training
         }
-        safe_training["gpu"] = training.get("hardware", {}).get("gpu")
+        safe_training["gpu"] = (training.get("hardware") or {}).get("gpu")
         rounds.append(
             {
                 "number": number,
@@ -535,7 +559,7 @@ def snapshot(root):
             )
             if k in report
         }
-        bootstrap_training["gpu"] = report.get("hardware", {}).get("gpu")
+        bootstrap_training["gpu"] = (report.get("hardware") or {}).get("gpu")
         bootstrap_training["broad_frozen"] = supervisor.get("phobert_bootstrap", {}).get(
             "broad_frozen", False
         )

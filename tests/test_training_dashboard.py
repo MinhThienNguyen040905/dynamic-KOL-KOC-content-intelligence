@@ -205,6 +205,52 @@ def test_tls_failure_during_restore_has_specific_explanation(tmp_path):
     assert "secret-never-render" not in json.dumps(report)
 
 
+def test_creation_rejected_without_gpu_returns_status_and_explains_budget(tmp_path):
+    root = tmp_path / "autolearn/campaign"
+    save(
+        root / "campaign.json",
+        {
+            "state": "needs_attention",
+            "round": 1,
+            "heartbeat_at": 200,
+            "error_type": "RuntimeError",
+            "rounds": [{"number": 1}],
+        },
+    )
+    save(
+        root / "round-01/training/run.json",
+        {
+            "state": "needs_attention",
+            "error_type": "RuntimeError",
+            "heartbeat_at": 199,
+            "failed_phase": "creating_runtime",
+            "error_code": "runtime_creation_rejected",
+            "operation_status_code": 8,
+            "hardware": None,
+            "attempts": [{"runtime": "private-1"}, {"runtime": "private-2"}],
+            "max_runtimes": 2,
+        },
+    )
+    response = TestClient(create_app(root)).get("/api/status")
+    assert response.status_code == 200
+    report = response.json()
+    assert report["rounds"][0]["training"]["gpu"] is None
+    assert "từ chối tạo runtime" in report["error_note"]
+    assert "RESOURCE_EXHAUSTED" in report["error_note"]
+    assert "2/2" in report["error_note"] and "Đã hết lượt" in report["error_note"]
+    assert "private-1" not in json.dumps(report)
+    assert report["error_note"] in render_warning_text([report])[0]
+    run_path = root / "round-01/training/run.json"
+    run = json.loads(run_path.read_text(encoding="utf-8"))
+    save(
+        run_path,
+        {**run, "operation_status_code": 9, "operation_reason": "QUOTA_EXCEEDED_USAGE_TIME"},
+    )
+    report = snapshot(root)
+    assert "hết hạn mức thời gian sử dụng GPU" in report["error_note"]
+    assert "FAILED_PRECONDITION" in report["error_note"]
+
+
 def test_current_teacher_connection_error_has_explanation_and_clears_on_resume(tmp_path):
     root = tmp_path / "autolearn/campaign"
     state = {
@@ -244,6 +290,14 @@ def test_bootstrap_gpu_progress_is_visible_without_exposing_runtime_tokens(tmp_p
     assert report["bootstrap_training"]["gpu"] == "Tesla T4"
     assert report["bootstrap_training"]["uploaded_bytes"] == 4
     assert "secret-must-not-leak" not in json.dumps(report)
+    save(
+        tmp_path / "continual/main/phobert-bootstrap/training/run.json",
+        {
+            "phase": "creating_runtime",
+            "hardware": None,
+        },
+    )
+    assert snapshot(root)["bootstrap_training"]["gpu"] is None
 
 
 def test_local_dashboard_routes_do_not_allow_mutations_or_file_access(tmp_path):

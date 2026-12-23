@@ -34,12 +34,39 @@ class ColabHTTPError(RuntimeError):
         super().__init__(self.code)
 
 
+class ColabCreationError(RuntimeError):
+    def __init__(self, error):
+        code = error.get("code") if isinstance(error, dict) else None
+        self.operation_status_code = code if type(code) is int and 1 <= code <= 16 else None
+        self.operation_reason = None
+        if isinstance(error, dict):
+            for detail in error.get("details") or []:
+                if (
+                    isinstance(detail, dict)
+                    and detail.get("@type") == "type.googleapis.com/google.rpc.ErrorInfo"
+                    and detail.get("reason") == "QUOTA_EXCEEDED_USAGE_TIME"
+                ):
+                    self.operation_reason = "QUOTA_EXCEEDED_USAGE_TIME"
+                    break
+        super().__init__("Runtime creation rejected")
+
+
 def network_error_code(exc):
     """Allowlisted diagnostics only; exception text can contain proxy credentials."""
     import requests
 
     if isinstance(exc, ColabHTTPError):
         return exc.code
+    if isinstance(exc, ColabCreationError):
+        return "runtime_creation_rejected"
+    if type(exc) is RuntimeError:
+        creation_code = {
+            "Requested runtime is not eligible": "runtime_not_eligible",
+            "Invalid creation operation": "runtime_creation_invalid_operation",
+            "Runtime creation rejected": "runtime_creation_rejected",
+        }.get(str(exc))
+        if creation_code:
+            return creation_code
     if isinstance(exc, requests.exceptions.SSLError):
         seen, pending = set(), [exc]
         while pending:
@@ -206,7 +233,7 @@ class Colab:
             time.sleep(3)
             operation = self.api("GET", "v1/" + name)
         if operation.get("error"):
-            raise RuntimeError("Runtime creation rejected")
+            raise ColabCreationError(operation["error"])
 
     def execute(self, code):
         body = {
@@ -329,7 +356,8 @@ class Colab:
 
         info = self.connection_info()
 
-        def put(item):
+        def put(item, serial=False):
+            nonlocal info
             path, block = item
             payload = {
                 "type": "file",
@@ -342,18 +370,29 @@ class Colab:
                         with self.proxy_request(proxy, info, "PUT", path, json=payload):
                             return
                 except (requests.exceptions.RequestException, ColabHTTPError) as exc:
+                    code = network_error_code(exc)
                     if (
                         attempt == 2
                         or (isinstance(exc, ColabHTTPError) and not exc.transient)
-                        or network_error_code(exc) in {"tls_certificate", "tls_error"}
+                        or code == "tls_certificate"
+                        or (code == "tls_error" and not serial)
                     ):
                         raise
+                    if serial:
+                        if time.time() >= getattr(self, "deadline", float("inf")):
+                            raise TimeoutError("Training wall-clock budget exhausted")
+                        if getattr(self, "stop_file", None) and self.stop_file.exists():
+                            raise KeyboardInterrupt
+                        # Refresh the signed proxy connection, then retry the same immutable
+                        # chunk with normal HTTPS verification. Never bypass certificate checks.
+                        self.proxy_info = None
+                        info = self.connection_info()
                     time.sleep(2 ** (attempt + 1))
 
         parallelism = getattr(self, "upload_parallelism", 4)
         if parallelism == 1:
             for block in blocks:
-                put(block)
+                put(block, serial=True)
             return
         try:
             with ThreadPoolExecutor(max_workers=parallelism) as executor:
@@ -366,7 +405,7 @@ class Colab:
             self.upload_parallelism = 1
             print(json.dumps({"phase": "upload_serial_fallback"}), flush=True)
             for block in blocks:
-                put(block)
+                put(block, serial=True)
 
     def upload(self, source, remote, progress=None):
         """Independent chunk files avoid ambiguous append retries corrupting large uploads."""
@@ -715,7 +754,7 @@ def _controller(args):
         print(json.dumps({"phase": phase, **extra}), flush=True)
 
     config.pop("error_type", None)
-    for key in ("error_code", "failed_phase"):
+    for key in ("error_code", "failed_phase", "operation_status_code", "operation_reason"):
         config.pop(key, None)
     # Cleanup confirmation describes the current allocation, never a previous VM.
     config["cleanup_confirmed"] = False
@@ -958,12 +997,17 @@ def _controller(args):
     except BaseException as exc:
         # Keep remote checkpoint on controller/network failure; never delete before verified download.
         failed_phase = config.get("phase")
+        diagnostic = {}
+        if isinstance(exc, ColabCreationError):
+            diagnostic["operation_status_code"] = exc.operation_status_code
+            diagnostic["operation_reason"] = exc.operation_reason
         status(
             "needs_attention",
             state="needs_attention",
             error_type=type(exc).__name__,
             error_code=network_error_code(exc),
             failed_phase=failed_phase,
+            **diagnostic,
         )
         if client and isinstance(exc, (KeyboardInterrupt, TimeoutError)):
             try:
@@ -1023,9 +1067,15 @@ def main():
                 try:
                     if not client.exists():
                         raise ValueError("Owned runtime is absent")
+                    client.deadline = run["started_at"] + run["max_hours"] * 3600
+                    client.stop_file = args.output / "stop.request"
+                    index = min(
+                        run.get("uploaded_bytes", 0) // CHUNK, (bundle.stat().st_size - 1) // CHUNK
+                    )
                     with bundle.open("rb") as stream:
+                        stream.seek(index * CHUNK)
                         chunk = stream.read(CHUNK)
-                    part = f"content/kol-auto-{run['run_id']}/bundle.zip.part-00000"
+                    part = f"content/kol-auto-{run['run_id']}/bundle.zip.part-{index:05}"
                     client.upload_parallelism = 1
                     client.upload_parts([(part, chunk)])
                     expected = hashlib.sha256(chunk).hexdigest()
@@ -1039,7 +1089,11 @@ def main():
                     if proof.get("verified") is not True:
                         raise ValueError("Probe chunk checksum mismatch")
                     proof.update(
-                        run_id=run["run_id"], runtime=client.owned, size=len(chunk), at=time.time()
+                        run_id=run["run_id"],
+                        runtime=client.owned,
+                        size=len(chunk),
+                        part_index=index,
+                        at=time.time(),
                     )
                     print(json.dumps(proof))
                 finally:
