@@ -132,6 +132,18 @@ def snapshot(root):
     warnings = []
     if not state:
         warnings.append("Chưa đọc được trạng thái campaign.")
+    recovery_agent = read_json(workspace / "continual/recovery-watch/agent.json", {})
+    if state.get("state") == "needs_attention" and recovery_agent.get("campaign") == root.name:
+        if recovery_agent.get("status") == "running":
+            warnings.append("Codex đang chẩn đoán và xử lý lỗi training.")
+        elif recovery_agent.get("status") == "resuming":
+            warnings.append(
+                "Watcher đã khởi động lại controller local; đang chờ xác nhận tiến triển."
+            )
+        elif recovery_agent.get("status") in {"finished", "blocked", "failed", "launch_failed"}:
+            warnings.append(
+                "Codex đã kiểm tra nhưng lượt train vẫn cần xử lý. Xem kết quả trong recovery-watch hoặc yêu cầu agent kiểm tra lại."
+            )
     annotation = {}
     error_note = None
     if (

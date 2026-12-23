@@ -350,8 +350,23 @@ class Colab:
                         raise
                     time.sleep(2 ** (attempt + 1))
 
-        with ThreadPoolExecutor(max_workers=4) as executor:
-            list(executor.map(put, blocks))
+        parallelism = getattr(self, "upload_parallelism", 4)
+        if parallelism == 1:
+            for block in blocks:
+                put(block)
+            return
+        try:
+            with ThreadPoolExecutor(max_workers=parallelism) as executor:
+                list(executor.map(put, blocks))
+        except requests.exceptions.SSLError as exc:
+            if network_error_code(exc) != "tls_error":
+                raise
+            # A fresh verified HTTPS connection may work without parallel PUTs.
+            # Identical chunk paths and the subsequent remote checksum make this safe.
+            self.upload_parallelism = 1
+            print(json.dumps({"phase": "upload_serial_fallback"}), flush=True)
+            for block in blocks:
+                put(block)
 
     def upload(self, source, remote, progress=None):
         """Independent chunk files avoid ambiguous append retries corrupting large uploads."""
@@ -739,6 +754,7 @@ def _controller(args):
                     remote_phase=None,
                 )
                 client.create(CPU_SPEC if args.transfer_test else GPU_SPEC, attempt["request_id"])
+            client.upload_parallelism = config.get("upload_parallelism", 4)
             if not attempt.get("prepared"):
                 client.deadline = deadline
                 client.stop_file = output / "stop.request"
@@ -762,6 +778,7 @@ def _controller(args):
                         "uploading_bundle",
                         uploaded_bytes=count,
                         bundle_bytes=args.bundle.stat().st_size,
+                        upload_parallelism=client.upload_parallelism,
                     ),
                 )
                 client.upload(
@@ -976,7 +993,7 @@ def _controller(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["plan", "run", "status", "stop"])
+    parser.add_argument("command", choices=["plan", "run", "status", "stop", "probe-upload"])
     parser.add_argument("--bundle", type=Path)
     parser.add_argument("--bundle-sha256")
     parser.add_argument("--output", type=Path, required=True)
@@ -985,6 +1002,60 @@ def main():
     parser.add_argument("--max-runtimes", type=int, choices=[1, 2], default=2)
     parser.add_argument("--transfer-test", action="store_true")
     args = parser.parse_args()
+    if args.command == "probe-upload":
+        try:
+            with run_lock(args.output):
+                run = json.loads((args.output / "run.json").read_text())
+                if (
+                    run.get("state") != "needs_attention"
+                    or run.get("failed_phase") != "uploading_bundle"
+                    or run.get("error_code") not in {"tls_error", "tls_eof"}
+                    or not re.fullmatch(r"[a-f0-9]{16}", run["run_id"])
+                    or time.time() >= run["started_at"] + run["max_hours"] * 3600
+                    or (args.output / "stop.request").exists()
+                ):
+                    raise ValueError("Upload probe is not eligible")
+                bundle = Path(run["bundle"])
+                if digest(bundle) != run["bundle_sha256"]:
+                    raise ValueError("Bundle checksum mismatch")
+                settings = json.loads((CONTROL / "config.json").read_text(encoding="utf-8-sig"))
+                client = Colab(settings["quota_project"], run["attempts"][-1]["runtime"])
+                try:
+                    if not client.exists():
+                        raise ValueError("Owned runtime is absent")
+                    with bundle.open("rb") as stream:
+                        chunk = stream.read(CHUNK)
+                    part = f"content/kol-auto-{run['run_id']}/bundle.zip.part-00000"
+                    client.upload_parallelism = 1
+                    client.upload_parts([(part, chunk)])
+                    expected = hashlib.sha256(chunk).hexdigest()
+                    proof = client.execute(
+                        "import hashlib,json\nfrom pathlib import Path\np=Path("
+                        + repr("/" + part)
+                        + ")\nprint(json.dumps({'verified':hashlib.sha256(p.read_bytes()).hexdigest()=="
+                        + repr(expected)
+                        + "}))"
+                    )
+                    if proof.get("verified") is not True:
+                        raise ValueError("Probe chunk checksum mismatch")
+                    proof.update(
+                        run_id=run["run_id"], runtime=client.owned, size=len(chunk), at=time.time()
+                    )
+                    print(json.dumps(proof))
+                finally:
+                    client.close()
+            return 0
+        except Exception as exc:
+            print(
+                json.dumps(
+                    {
+                        "verified": False,
+                        "error_type": type(exc).__name__,
+                        "error_code": network_error_code(exc),
+                    }
+                )
+            )
+            return 1
     if args.command == "status":
         print((args.output / "run.json").read_text(encoding="utf-8"))
         return 0

@@ -3,12 +3,13 @@
 import argparse
 import json
 import os
+import re
 import subprocess
 import time
 from pathlib import Path
 
-from kol.autotrain import ROOT, child_alive
-from kol.colab_training import run_lock, write
+from kol.autotrain import ROOT, campaign_deadline, child_alive
+from kol.colab_training import GPU_SPEC, run_lock, write
 from kol.continual_training import read
 from kol.multimodal import digest
 
@@ -55,6 +56,184 @@ def read_incident(root):
     return incident(state, campaign, time.time(), (supervisor_dir / "stop.request").exists())
 
 
+def verified_replacement_available(run, probe, now):
+    """A fresh authenticated probe may justify the remaining existing replacement."""
+    attempts = run.get("attempts") or []
+    checks = probe.get("checks", {})
+    return bool(
+        run.get("state") == "needs_attention"
+        and run.get("error_type") == "SSLError"
+        and run.get("error_code") in {"tls_error", "tls_eof"}
+        and run.get("failed_phase") == "uploading_bundle"
+        and run.get("uploaded_bytes") == 0
+        and 0 < len(attempts) < run["max_runtimes"]
+        and now < run["started_at"] + run["max_hours"] * 3600
+        and probe.get("state") == "connected"
+        and all(a["runtime"] not in checks["runtimes"]["runtime_names"] for a in attempts)
+        and any(
+            s.get("eligible") and s.get("key") == GPU_SPEC for s in checks["runtimespecs"]["specs"]
+        )
+    )
+
+
+def local_probe(report_folder):
+    """Use the existing host OAuth controller; expose only its allowlisted probe report."""
+    try:
+        result = subprocess.run(
+            [
+                "powershell.exe",
+                "-NoProfile",
+                "-File",
+                str(ROOT / "scripts/colab-control.ps1"),
+                "-Command",
+                "probe",
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            timeout=120,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        report = json.loads(result.stdout)
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        report = {"state": "probe_failed"}
+    write(report_folder / "host-colab-probe.json", report)
+    return report
+
+
+def local_upload_probe(root, training, report_folder):
+    try:
+        result = subprocess.run(
+            [
+                str(root.parent / "kol-colab-control/venv/Scripts/python.exe"),
+                str(ROOT / "scripts/colab-training.py"),
+                "probe-upload",
+                "--output",
+                str(training),
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            timeout=180,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        proof = json.loads(result.stdout)
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        proof = {"verified": False}
+    write(report_folder / "host-upload-probe.json", proof)
+    return proof
+
+
+def host_colab_recovery(root, report_folder, failure):
+    name = failure["campaign"]
+    if not re.fullmatch(r"kol-continuous-\d{8}-\d{3}", name):
+        return False
+    campaign_dir = root / "autolearn" / name
+    campaign_path = campaign_dir / "campaign.json"
+    campaign = read(campaign_path, {})
+    training = campaign_dir / f"round-{campaign.get('round', 1):02}" / "training"
+    run_path = training / "run.json"
+    run = read(run_path, {})
+    if run.get("state") != "needs_attention" or run.get("error_type") != "SSLError":
+        return False
+    probe = local_probe(report_folder)
+    output = root / "continual/main"
+    state_path = output / "state.json"
+    stop = output / "stop.request"
+    if (
+        read_incident(root) != failure
+        or any(p.exists() for p in (stop, campaign_dir / "stop.request", training / "stop.request"))
+        or time.time() + 60 >= campaign_deadline(campaign)
+        or time.time() + 60 >= run["started_at"] + run["max_hours"] * 3600
+    ):
+        return False
+    for marker in (
+        campaign_dir / "supervisor.process.json",
+        training.parent / "training.process.json",
+    ):
+        process = read(marker, {})
+        if process and child_alive(process):
+            return False
+    replacement = verified_replacement_available(run, probe, time.time())
+    serial_proof = {}
+    if not replacement:
+        if (
+            probe.get("state") != "connected"
+            or run.get("error_code") not in {"tls_error", "tls_eof"}
+            or run.get("failed_phase") != "uploading_bundle"
+            or run.get("serial_probe_recovery")
+            or run.get("upload_parallelism") == 1
+            or run["attempts"][-1]["runtime"] not in probe["checks"]["runtimes"]["runtime_names"]
+        ):
+            return False
+        serial_proof = local_upload_probe(root, training, report_folder)
+        if (
+            not serial_proof.get("verified")
+            or serial_proof.get("run_id") != run["run_id"]
+            or serial_proof.get("runtime") != run["attempts"][-1]["runtime"]
+        ):
+            return False
+    stop.touch()
+    for _ in range(50):
+        if read(state_path, {}).get("state") == "stopped":
+            break
+        time.sleep(1)
+    else:
+        return False
+    with run_lock(output), run_lock(campaign_dir), run_lock(training):
+        state = read(state_path)
+        cycle = state["cycles"][-1]
+        if cycle["name"] != name or cycle["state"] != "needs_attention" or read(run_path) != run:
+            return False
+        if (
+            time.time() >= run["started_at"] + run["max_hours"] * 3600
+            or (replacement and not verified_replacement_available(run, probe, time.time()))
+            or (not replacement and time.time() - serial_proof["at"] > 180)
+        ):
+            return False
+        audit = campaign_dir / "recovery-audits" / f"local-colab-resume-{int(time.time())}.json"
+        write(
+            audit,
+            {
+                "previous_state": state,
+                "previous_run": run,
+                "probe": probe,
+                "serial_verification": serial_proof,
+                "at": time.time(),
+            },
+        )
+        if replacement:
+            run.update(
+                cleanup_confirmed=True,
+                cleanup_reason="observed_absent",
+                cleanup_checked_at=time.time(),
+            )
+        else:
+            run.update(upload_parallelism=1, serial_probe_recovery=str(audit))
+        write(run_path, run)
+        cycle["state"] = "stopped"
+        cycle.pop("error_type", None)
+        state.pop("error_type", None)
+        state.setdefault("recovery_history", []).append(
+            {"at": time.time(), "campaign": name, "audit": str(audit)}
+        )
+        write(state_path, state)
+    result = subprocess.run(
+        [
+            "powershell.exe",
+            "-NoProfile",
+            "-File",
+            str(ROOT / "scripts/continual-training.ps1"),
+            "-Action",
+            "run",
+            "-Detached",
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        timeout=30,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    return result.returncode == 0
+
+
 def repair(root, folder, executable, failure, attempts):
     event = digest(failure)
     key = (failure["campaign"], failure["error"])
@@ -72,8 +251,23 @@ def repair(root, folder, executable, failure, attempts):
     attempts.append(record)
     write(folder / "attempts.json", attempts)
     write(marker, record)
+    try:
+        resumed = host_colab_recovery(root, report_folder, failure)
+    except (OSError, ValueError, KeyError, subprocess.TimeoutExpired) as exc:
+        record["host_recovery_error"] = type(exc).__name__
+        resumed = False
+    if resumed:
+        record.update(
+            status="resuming",
+            finished_at=time.time(),
+            result=str(report_folder / "host-colab-probe.json"),
+        )
+        write(folder / "attempts.json", attempts)
+        write(marker, record)
+        return
     prompt = f"""Người dùng đã ủy quyền agent local tự chẩn đoán và sửa lỗi training PhoBERT.
 Sự cố được watcher quan sát: {json.dumps(failure, ensure_ascii=False)}.
+Nếu tệp {report_folder / "host-colab-probe.json"} tồn tại, dùng kết quả probe do controller host ghi để kiểm tra Colab.
 Đọc AGENTS.md, docs/PROJECT_CONTEXT.md, kiểm tra Git và trạng thái supervisor/campaign/run/log/journal hiện tại.
 Nếu lỗi đã được xử lý hoặc người dùng đã stop, kết thúc mà không thay đổi gì.
 Nếu lỗi còn tồn tại, xác định nguyên nhân bằng bằng chứng, sửa code hoặc khôi phục an toàn trong phạm vi training,
@@ -117,7 +311,8 @@ xác định được thì ghi rõ blocker. Chỉ sửa khi có bằng chứng. 
             record.update(pid=process.pid, executable=str(executable))
             write(marker, record)
             record["exit_code"] = process.wait()
-        record["status"] = "finished" if record["exit_code"] == 0 else "failed"
+        current = read_incident(root)
+        record["status"] = "failed" if record["exit_code"] else "blocked" if current else "finished"
     except OSError:
         record["status"] = "launch_failed"
     finally:

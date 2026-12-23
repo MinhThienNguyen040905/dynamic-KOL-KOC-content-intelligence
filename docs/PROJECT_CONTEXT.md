@@ -1,6 +1,58 @@
 # Ngữ cảnh và tiến độ dự án cho phiên làm việc mới
 
-**Cập nhật: 22/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+**Cập nhật: 23/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+
+### Khôi phục013 và sửa giới hạn Watchdog — 23/12/2026, 01:34
+
+- Watchdog cũ đã phát hiện lỗi013, gọi Codex lúc22:45, nhưng phiên sandbox
+  bị chặn Windows DPAPI khi probe OAuth; agent exit0 mà campaign vẫn lỗi,
+  marker cũ ghi finished. Người dùng phát hiện lỗi chưa sửa và yêu cầu xử lý.
+- Host `colab-control.ps1 -Command probe` trả HTTP200, T4 eligible, runtime
+  cũ vắng mặt. Người dùng giao chọn phương án khôi phục: cấp đúng1 runtime
+  thay thế, lượt khôi phục mới3h vì deadline cũ còn khoảng20 phút (012 mất42
+  phút); giữ dataset, bundle SHA, campaign và journal208/182/26/143 HTTP.
+  Audit `tls-recovery-new-budget-20261223-012753.json`; old run đã ghi cleanup
+  observed_absent và lưu `round-01/training-before-tls-recovery-20261223-012753`.
+  Run mới `50c665fa75184d44` max_runtimes1, không gọi lại teacher.
+- Runtime thay thế Tesla T4 đạt nhưng song song PUT vẫn SSLError/tls_error
+  trước khi có upload progress. Host probe PUT nhỏ và 4MiB thật tuần tự trên
+  chính runtime này thành công, checksum remote khớp phần đầu bundle; lưu
+  `training/serial-upload-verification.json`. Audit `serial-upload-rejoin-20261223-013207.json`
+  rồi resume cùng run/runtime/deadline mới, `upload_parallelism=1`.
+- Controller hỗ trợ fallback PUT tuần tự khi TLS chung gặp ở nhóm song song,
+  vẫn kiểm kết nối TLS và checksum mỗi nhóm; lỗi chứng chỉ dừng. CLI mới
+  `probe-upload` kiểm đúng runtime/bundle hiện hành, truyền và xác minh một
+  chunk. Watchdog chạy probe qua controller host có quyền DPAPI đã có, chỉ
+  resume trong ngân sách còn lại nếu probe xác minh runtime vắng/được thay
+  hoặc chunk tuần tự thành công trên runtime còn sống. Không chạy lệnh tùy ý
+  ngoài sandbox. Exit0 mà vẫn needs_attention được đánh dấu blocked và
+  dashboard báo rõ.58 targeted tests, toàn suite446 passed/62 skipped, Ruff đạt. Chưa kiểm toàn bộ nhánh tự
+  phục hồi mới bằng lỗi thật tiếp theo; hiện host đã xử lý trực tiếp sự cố013.
+- Supervisor PID24132, watcher mới PID8028, dashboard hoạt động.01:34 upload
+  tuần tự113→180MB/406MB, lúc01:36 đã314MB/406MB đã xác minh.01:38 upload
+  đủ406028787 byte, remote đã qua verifying_bundle sang installing_dependencies;
+  controller đang backoff Colab60s theo limit, API running/training_colab,
+  chưa có epoch mới. Watcher heartbeat mới. Kiểm thêm host serial-probe rejoin
+  giả lập giữ runtime/deadline đạt (4 watcher tests).
+
+### Watcher phát hiện lỗi upload Colab của 013 — 22/12/2026, 22:48
+
+- 013 có 1303 bài mới, đã build dataset và bundle. Campaign báo RuntimeError
+  lúc22:44:59; `round-01/training/run.json` xác định SSLError / tls_error tại
+  uploading_bundle, uploaded_bytes=0, đã cấp Tesla T4, chưa có epoch mới.
+- Journal quick_check ok, 208 reservation / 182 proposal / 26 lỗi / 0 chưa
+  commit, 143 HTTP batch; quota ngày1800/1800. Bundle SHA256 khớp run.json,
+  C: còn23,7GiB. Supervisor PID34432 còn sống ở needs_attention; PID campaign
+  và controller đã kết thúc. Không thấy stop.request tại ba cấp lúc kiểm tra.
+- Kiểm GET runtime/proxy bằng phiên OAuth hiện có bị chặn ở Windows DPAPI
+  trong sandbox; yêu cầu chạy ngoài sandbox bị từ chối (approval request failed).
+  Chưa xác định được subtype TLS, runtime còn sống hay cleanup đã hoàn tất.
+  Theo policy TLS chưa rõ, giữ needs_attention và không retry mù.
+- Audit `recovery-audits/tls-upload-blocked-20261222-224830.json` tại013.
+  Chưa resume; cần kiểm được runtime/proxy với quyền phiên OAuth hiện có,
+  kiểm stop và deadline trước khi phục hồi đúng lượt. Deadline train01:44:12,
+  campaign07:45:41 ngày23/12, attempt1/2; không cấp thêm budget, không sửa
+  code/credential/state hoặc gọi API gán nhãn. Chưa xác nhận tiến triển train.
 
 ### Giám sát và gọi Codex tự phục hồi lỗi training — 22/12/2026, 16:48
 

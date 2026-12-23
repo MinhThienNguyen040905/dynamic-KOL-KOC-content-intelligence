@@ -329,6 +329,41 @@ def test_parallel_upload_uses_independent_sessions_and_sends_every_part(monkeypa
     assert received == dict(blocks)
 
 
+@pytest.mark.parametrize("certificate", [False, True])
+def test_parallel_tls_failure_uses_verified_serial_put_only_for_generic_tls(
+    monkeypatch, certificate
+):
+    import ssl
+    import threading
+    from contextlib import nullcontext
+
+    import requests
+
+    serial = []
+    main_thread = threading.get_ident()
+    error = requests.exceptions.SSLError(
+        ssl.SSLCertVerificationError("CERTIFICATE_VERIFY_FAILED") if certificate else "unknown"
+    )
+
+    def put(proxy, info, method, path, **kwargs):
+        if threading.get_ident() != main_thread:
+            raise error
+        serial.append(path)
+        return nullcontext()
+
+    monkeypatch.setattr(requests, "Session", lambda: nullcontext(object()))
+    fake = SimpleNamespace(connection_info=lambda: {}, proxy_request=put)
+    blocks = [(f"content/kol-auto-test/{i}", b"x") for i in range(4)]
+    if certificate:
+        with pytest.raises(requests.exceptions.SSLError):
+            Colab.upload_parts(fake, blocks)
+        assert not serial
+    else:
+        Colab.upload_parts(fake, blocks)
+        assert fake.upload_parallelism == 1
+        assert serial == [p for p, _ in blocks]
+
+
 def test_mcp_rate_limit_retries_same_execution_after_server_delay(monkeypatch):
     calls, sleeps = [], []
     monkeypatch.setattr("kol.colab_training.time.sleep", sleeps.append)
