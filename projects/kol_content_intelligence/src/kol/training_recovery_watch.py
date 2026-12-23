@@ -57,6 +57,28 @@ def read_incident(root):
     return incident(state, campaign, time.time(), (supervisor_dir / "stop.request").exists())
 
 
+def failure_training_run(root, failure):
+    """Associate a controller failure with its current training run, not an older campaign run."""
+    name = failure["campaign"]
+    if not re.fullmatch(r"kol-continuous-\d{8}-\d{3}", name):
+        return {}
+    campaign = root / "autolearn" / name
+    state = read(campaign / "campaign.json", {})
+    run = read(campaign / f"round-{state.get('round', 1):02}" / "training/run.json", {})
+    failed_at = failure.get("observed_failure_at")
+    heartbeat = run.get("heartbeat_at")
+    created = run.get("created_at")
+    if (
+        run.get("state") == "needs_attention"
+        and run.get("run_id")
+        and all(isinstance(value, (int, float)) for value in (failed_at, heartbeat, created))
+        and created <= failed_at
+        and abs(failed_at - heartbeat) <= 300
+    ):
+        return run
+    return {}
+
+
 def verified_replacement_available(run, probe, now):
     """A fresh authenticated probe may justify the remaining existing replacement."""
     attempts = run.get("attempts") or []
@@ -327,15 +349,32 @@ def repair(root, folder, executable, failure, attempts):
         if previous.get("status") == "blocked":
             retry_host(root, folder, folder / event[:16], failure, attempts, previous)
         return
-    if sum((a["campaign"], a["error"]) == key for a in attempts) >= MAX_ATTEMPTS:
-        return
     if read_incident(root) != failure:
+        return
+    run = failure_training_run(root, failure)
+    run_id = run.get("run_id")
+    prior_attempts = [a for a in attempts if (a["campaign"], a["error"]) == key]
+    if run_id:
+        # Historical records predate run IDs; count them if they occurred in this run.
+        prior_attempts = [
+            a
+            for a in prior_attempts
+            if a.get("training_run_id") == run_id
+            or (
+                not a.get("training_run_id")
+                and isinstance(a.get("observed_failure_at"), (int, float))
+                and a["observed_failure_at"] >= run["created_at"]
+            )
+        ]
+    if len(prior_attempts) >= MAX_ATTEMPTS:
         return
 
     report_folder = folder / event[:16]
     report_folder.mkdir(exist_ok=True)
     marker = folder / "agent.json"
     record = {**failure, "event": event, "status": "running", "started_at": time.time()}
+    if run_id:
+        record["training_run_id"] = run_id
     attempts.append(record)
     write(folder / "attempts.json", attempts)
     write(marker, record)

@@ -85,6 +85,50 @@ def test_existing_blocked_incident_gets_one_fresh_host_retry(tmp_path, monkeypat
     assert attempts[0]["status"] == "resuming"
 
 
+def test_new_training_run_has_own_recovery_limit_without_resetting_history(tmp_path, monkeypatch):
+    from kol.multimodal import digest
+
+    name = "kol-continuous-20261223-015"
+    failure = {
+        "campaign": name,
+        "stage": "needs_attention",
+        "error": "RuntimeError",
+        "observed_failure_at": 400,
+    }
+    campaign = tmp_path / "autolearn" / name
+    write(campaign / "campaign.json", {"round": 1})
+    write(
+        campaign / "round-01/training/run.json",
+        {
+            "run_id": "new-run",
+            "state": "needs_attention",
+            "created_at": 300,
+            "heartbeat_at": 399,
+        },
+    )
+    attempts = []
+    for at in (100, 150, 200):
+        old = {**failure, "observed_failure_at": at}
+        attempts.append({**old, "event": digest(old), "status": "blocked"})
+    host_calls = []
+    monkeypatch.setattr("kol.training_recovery_watch.read_incident", lambda root: failure)
+    monkeypatch.setattr(
+        "kol.training_recovery_watch.fresh_host_recovery",
+        lambda *args: host_calls.append(args) or True,
+    )
+    repair(tmp_path, tmp_path, tmp_path / "codex.exe", failure, attempts)
+    assert len(host_calls) == 1
+    assert len(attempts) == 4
+    assert attempts[-1]["training_run_id"] == "new-run"
+    for at in (401, 402):
+        legacy = {**failure, "observed_failure_at": at}
+        attempts.append({**legacy, "event": digest(legacy), "status": "blocked"})
+    failure = {**failure, "observed_failure_at": 403}
+    repair(tmp_path, tmp_path, tmp_path / "codex.exe", failure, attempts)
+    assert len(host_calls) == 1  # Still capped for the same training run.
+    assert len(attempts) == 6
+
+
 def test_host_recovery_requires_absent_runtime_and_remaining_budget():
     run = {
         "state": "needs_attention",

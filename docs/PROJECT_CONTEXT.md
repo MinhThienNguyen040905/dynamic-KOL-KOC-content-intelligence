@@ -2,6 +2,20 @@
 
 **Cập nhật: 23/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
 
+### Watcher phục vụ cả lượt phục hồi mới — 23/12/2026, 23:09
+
+- Watcher cũ còn heartbeat nhưng giới hạn 3 sự cố cùng loại/campaign đã chạm
+  ngưỡng từ 3 lỗi RuntimeError của run cũ. Sửa giới hạn theo đúng training run
+  khi đối chiếu được heartbeat lỗi controller; record legacy được tính theo
+  thời điểm tạo run. Giữ tất cả attempts/history, dedup sự cố và giới hạn 3
+  lần cho cùng loại lỗi trong một run; lỗi ngoài training vẫn theo campaign.
+  52 targeted tests đạt, Ruff check/format đạt. Không thay ngân sách GPU/API.
+- Restart riêng watcher PID30976, heartbeat mới, không có incident/agent đang
+  chạy. Campaign 015 run `82eb46d75c8e4eea` giữ nguyên, Tesla T4, upload đủ
+  410588768 byte, remote phase `training`/controller `monitoring` lúc 23:09,
+  chưa có epoch đã đồng bộ. Không restart supervisor hoặc controller. Chưa
+  xảy ra lỗi thật mới để kiểm toàn bộ cơ chế tự sửa của lần train này.
+
 ### Mở lượt phục hồi GPU 015 theo yêu cầu — 23/12/2026, 23:00
 
 - Người dùng đã xác nhận mở lượt phục hồi mới sau khi được giải thích dữ liệu,
