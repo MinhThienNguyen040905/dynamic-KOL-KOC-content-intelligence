@@ -1,6 +1,144 @@
 # Ngữ cảnh và tiến độ dự án cho phiên làm việc mới
 
-**Cập nhật: 23/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+**Cập nhật: 24/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+
+### Khôi phục 017 sau khi đổi tài khoản Colab — 24/12/2026, 15:41
+
+- Người dùng cấp quyền Service Usage Consumer trên `crawl-data-se363`. Probe
+  ban đầu trả `USER_PROJECT_DENIED`, sau khi quyền có hiệu lực trả HTTP 200,
+  T4 Standard eligible, danh sách runtime rỗng trong kết nối hiện tại.
+- Run mới `7710d8f34098453b` dùng lại bundle và dataset 8176/142/141, một lượt
+  cấp T4, 4 epoch tối đa 3 giờ, deadline campaign giữ đến 19:58:01.
+  Journal 017 quick_check đạt và giữ 20 HTTP. Audit tại
+  `recovery-audits/colab-identity-recovery-20261224-154052/resume.json` trong 017.
+  Giữ run cũ và log trong `round-01/training-before-identity-recovery-20261224-154052`.
+- 15:42 Colab cấp Tesla T4, controller xác minh 134217728/413975948 byte upload.
+  Supervisor `campaign_running`, tổng ngày 1819 HTTP, chưa có epoch.
+
+### Lượt phục hồi GPU mới cho 017 — 24/12/2026, 12:59
+
+- Người dùng xác nhận mở lượt phục hồi. Chuẩn bị run `3606d0b47e76417e`, một lượt
+  cấp T4, tối đa 3 giờ training tính từ lúc controller chạy. Giữ deadline
+  campaign 19:58:01. Kiểm tra SHA-256 của bundle, seed và SQLite trước khi resume.
+- Lưu run cũ ở `round-01/training-before-quota-recovery-20261224-125904` sau khi
+  probe xác nhận không còn runtime. Audit tại
+  `recovery-audits/authorized-quota-recovery-20261224-125904/resume.json` của 017.
+  Supervisor đã khởi động cùng campaign. Dataset 8176/142/141 và journal 017
+  20 HTTP được tái sử dụng.
+- 13:00 Colab từ chối lượt cấp T4 duy nhất của run mới với
+  `QUOTA_EXCEEDED_USAGE_TIME`. Campaign về `needs_attention`, chưa có GPU,
+  upload hoặc epoch. Tổng HTTP gán nhãn ngày vẫn 1819. Không cấp thêm lượt thử.
+- Kiểm tra incident `7cf179fe27c3d512` lúc 13:01–13:02. Run
+  `3606d0b47e76417e` đã dùng 1/1 lượt cấp runtime, upload 0 byte và chưa
+  xác nhận cleanup. Host recovery thoát mã 1, không có probe cho incident này.
+  Journal SQLite `quick_check=ok`, 20 batch cho 102 bài và cap campaign 20 HTTP.
+  Supervisor còn hoạt động ở `needs_attention`, tiến trình campaign đã thoát.
+  Giữ nguyên deadline và ngân sách. Audit
+  `recovery-audits/colab-quota-blocked-7cf179fe27c3d512.json` trong 017.
+
+### Khôi phục controller Colab của 017 — 24/12/2026, 12:39
+
+- Run `04f2fe9c47ff4757` dừng ở `resuming_controller` với `controller_error`.
+  Kiểm tra từ host trả HTTP 404 cho runtime cũ, danh sách runtime rỗng và T4
+  standard đủ điều kiện. Mã HTTP của lỗi ban đầu chưa được ghi. Sửa `Colab.exists`
+  để lưu mã HTTP an toàn khi truy vấn trạng thái thất bại. 55 test controller và
+  watcher đạt, Ruff đạt.
+- Xác minh bundle SHA-256, dataset giữ toàn bộ mẫu seed và journal SQLite hợp lệ.
+  Resume cùng campaign/run với attempt còn lại, deadline cũ và cap gán nhãn 20.
+  Audit `recovery-audits/runtime-status-recovery-1798090754/resume.json` trong 017.
+  Lượt gán nhãn bổ sung đã gửi riêng 18 HTTP cho 98 bài, lưu 88 proposal và 10 lỗi
+  output thiếu trong `manual-deepseek-017-20261224-121827-de37f`. Dataset đóng gói
+  của run 017 vẫn dùng nhãn đã chốt trước đó.
+- 12:40 đã vượt qua bước khởi động controller nhưng Colab từ chối cấp T4 ở
+  attempt 2/2 với `QUOTA_EXCEEDED_USAGE_TIME`. Supervisor trở về `needs_attention`,
+  chưa có GPU, upload hoặc epoch. Tổng HTTP gán nhãn trong ngày là 1819, gồm 18
+  của lượt bổ sung và 1 request thử. Chưa tăng thêm ngân sách GPU.
+- Kiểm tra incident `00b1ae71667e4c66` lúc 12:42 xác nhận run đã dùng 2/2
+  lượt cấp runtime, chưa upload byte nào và chưa xác nhận cleanup. Host recovery
+  thoát mã 1, không có probe cho incident này. Journal 017 có 20 batch và
+  `quick_check=ok`. Giữ 017 ở `needs_attention` vì đã hết lượt cấp runtime.
+  Audit `recovery-audits/colab-quota-blocked-00b1ae71667e4c66.json` trong 017.
+
+### Campaign 017 tiếp tục từ raw đã lưu — 24/12/2026, 11:16
+
+- Incident `8001ca3780186dd3` ghi `RuntimeError` lúc 11:11:46 ở stage
+  `crawling`. Nguồn `creator-07` dừng giữa chừng, hai PID crawler đã thoát,
+  97 bản ghi đã lưu đọc được qua adapter V2. Log campaign chỉ ghi loại lỗi.
+  Nhánh timeout của subprocess phù hợp dấu vết, chưa xác minh được thông báo
+  ngoại lệ cụ thể. Chưa có run Colab cho 017 hay probe host của incident này.
+- Journal `quick_check=ok`, trước resume có 0 reservation và 0 HTTP; quota
+  ngày 1780/1800, cap 017 là 20, deadline 19:58:01. Hash manifest, labels và
+  baseline metrics của seed 016 khớp identity 017. Run 016 đã xác nhận cleanup.
+- Resume một lần qua supervisor sau khi supervisor cũ thoát. 017 đã đi qua
+  8 nguồn raw hiện có, tái sử dụng đủ 97 bản ghi của `creator-07`, và bắt đầu
+  `crawl-08` trong cùng round, đã ghi 7 bản ghi raw mới tại mốc kiểm.
+  Audit `recovery-audits/crawl-interrupted-8001ca3780186dd3.json`.
+  41 test liên quan đạt. Mốc này mới xác nhận tiến triển crawler, chưa xác nhận
+  gán nhãn, cấp GPU hoặc training.
+
+### Phục hồi 017 bằng nén checkpoint lossless — 24/12/2026, 09:01
+
+- Agent watcher đã chẩn đoán lỗi dung lượng lúc 08:00 và blocked, không tự
+  giảm ngưỡng 12 GiB hoặc xóa dữ liệu. 08:55 C: còn 9,02 GiB, D: 6,16 GiB.
+  Thử `compact.exe /C` trên một object SHA256 của 010 finished: hash sau nén
+  khớp nguyên vẹn, giảm 236689753 byte allocated. Không đổi đường dẫn/hardlink.
+- Thêm `kol.training_storage`: preflight campaign dưới 12 GiB tự nén NTFS
+  object lớn của run finished/cleanup_confirmed, kiểm SHA trước/sau, audit,
+  tối đa 3 file song song, dừng khi đủ 13 GiB hoặc hết file/deadline/stop.
+  Nếu vẫn dưới 12 GiB báo `CampaignDiskSpaceError`; dashboard hiện stage/lỗi.
+  43 targeted tests đạt, Ruff đạt; dashboard restart/HTTP 200.
+- Resume đúng 017 với audit `lossless-storage-recovery-1798077638.json` giữ
+  identity/cap20/deadline19:58:01, journal 0, không tạo campaign/Colab mới.
+  09:01 stage `reclaiming_storage`, audit `storage-compression-1798077644.json`,
+  đang nén 3 object, chưa đạt ngưỡng và chưa bắt đầu cào/gán nhãn/train.
+- Nén song song trên máy này quá chậm (3 object đầu ~6 phút, timeout nhưng
+  hash sau nén vẫn khớp, giảm ~0,60 GiB). Đổi code cho các lượt sau sang nén
+  tuần tự và phân biệt nén một phần đã kiểm hash. 09:14 đã chuyển 9 thư mục
+  bundle của các round finished sang `D:\Data\kol-phobert-bundle-archive`,
+  kiểm SHA của từng ZIP và export, tạo junction NTFS giữ nguyên đường dẫn C:
+  cũ, chỉ dọn bản trùng sau khi kiểm cả đích và junction. Audit
+  `bundle-archive-resume-1798078191.json`; thử tạo junction đầu đã rollback
+  nguồn và tái sử dụng bản copy đã kiểm, audit `bundle-archive-*.json`.
+  Ổ C: đã 13,3 GiB, D: 2,76 GiB; campaign còn chờ nhóm nén đang chạy kết thúc
+  và tự kiểm lại dung lượng. Không chuyển/xóa checkpoint, dataset hoặc journal.
+- **09:18:46 đã tự vượt guard dung lượng:** audit compression status
+  `space_available`, 6 object đã kiểm hash, C: 13,75 GiB; 017 chuyển sang
+  `selecting_creators`, supervisor campaign_running, watcher không incident.
+  Quota ngày 1780/1800 và cap 017 là 20 giữ nguyên tại mốc kiểm. Code nén
+  tuần tự cho lượt tiếp theo đã chạy lại 43 tests đạt và Ruff đạt; process
+  017 hiện hành đã dùng bản song song, không cần restart thêm.
+
+### Campaign 017 bị chặn bởi dung lượng ổ C: — 24/12/2026, 08:00
+
+- Incident watcher `85b23157887e85b5`: campaign `kol-continuous-20261224-017`
+  ở `needs_attention/RuntimeError` từ 07:58:02. Journal quick_check OK, 0
+  reservation/0 HTTP, round-01 trống, chưa có run Colab. Log chỉ ghi loại lỗi.
+  Đối chiếu thứ tự thực thi trong `autotrain.campaign` và dung lượng thực tế
+  9,01 GiB xác định guard tối thiểu 12 GiB trước selecting_creators là nguyên
+  nhân phù hợp với toàn bộ bằng chứng. Thiếu khoảng 2,99 GiB.
+- Supervisor PID34564 và watcher PID30976 còn sống, child PID9032 đã thoát,
+  không có stop.request ở ba cấp. Host recovery exit 1, không có host-colab-probe.json.
+  Run trước `7133ef275cff4536` (016) finished, cleanup_confirmed=true.
+  Hash manifest, combined-labels và baseline metrics của seed 016 khớp identity 017.
+  Quota HTTP ngày 1780/1800, cap 017 vẫn 20; deadline campaign 19:58:01.
+- Audit `recovery-audits/disk-space-blocked-85b23157887e85b5.json` trong 017.
+  Giữ nguyên guard, dữ liệu, checkpoint, state và ngân sách. Chưa resume vì
+  cần bổ sung dung lượng ổ C: đạt ngưỡng 12 GiB trong deadline hiện hành.
+
+### Campaign 015 phục hồi đã train xong, chuyển sang 016 — 24/12/2026, 00:05
+
+- Run `82eb46d75c8e4eea` finished lúc 23:56:24 ngày 23/12, 4 epoch, best epoch3,
+  cleanup_confirmed=true, checkpoint tồn tại. Dataset 6703/142/141, chưa đo test.
+  Broad dev micro .653543/macro .428116; so best012 .650350/.445229, micro tăng
+  nhưng macro giảm nên supervisor giữ best012. So 014 (.666667/.430801), cả hai
+  điểm broad giảm; không tuyên bố 015 là model tốt nhất.
+- Child dev micro .454308/precision .664122/recall .345238, gate đạt; 227/263
+  child head (61 cấp2,153 cấp3,13 cấp4). 014 có .458427/.528497/.404762 và 226
+  head; 015 tăng precision, giảm recall/micro. All-node dev micro .533752.
+  Registry phobert-latest trỏ 015, seed_round cũng đã cập nhật 015; best pointer
+  vẫn 012. Điểm dựa vào nhãn AI, chưa benchmark nhãn người và chưa deploy.
+- Supervisor tự bắt đầu `kol-continuous-20261224-016`, đang crawling lúc 00:05,
+  quota ngày mới 0/1800 tại mốc kiểm. Watcher heartbeat mới, không incident.
 
 ### Watcher phục vụ cả lượt phục hồi mới — 23/12/2026, 23:09
 

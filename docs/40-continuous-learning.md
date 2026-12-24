@@ -1,5 +1,12 @@
 # Bộ điều phối học liên tục
 
+**Lưu trữ checkpoint 24/12:** trước mỗi campaign, nếu ổ training còn dưới
+12 GiB, Windows tự thử nén NTFS các object checkpoint có tên SHA-256 thuộc
+run đã finished và xác nhận cleanup. Kiểm tra hash trước/sau nén, giữ nguyên
+đường dẫn và dữ liệu, ghi audit sau từng file, dừng khi đạt 13 GiB
+hoặc hết object/ngân sách. Chỉ tiếp tục khi thực tế còn ít nhất 12 GiB trống;
+nếu thiếu vẫn báo `CampaignDiskSpaceError`. Không xóa checkpoint/raw/volume.
+
 **Dataset continuation21/12:**010 từng bị chặn do duplicate conflict làm rơi1
 mẫu train frozen. Đã sửa policy giữ mọi row cũ và quarantine bài nối mới, kiểm
 dataset3312/142/141 +hierarchy projection đạt, resume010. [Chi tiết](48-frozen-dataset-continuation.md).

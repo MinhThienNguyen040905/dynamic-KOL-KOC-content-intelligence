@@ -153,6 +153,11 @@ def snapshot(root):
         error_note = (
             "Lượt học đã hết thời gian được cấp. Nhãn và dữ liệu đã lưu vẫn được giữ để tiếp tục."
         )
+    if (
+        state.get("state") == "needs_attention"
+        and state.get("error_type") == "CampaignDiskSpaceError"
+    ):
+        error_note = "Ổ lưu training vẫn chưa đủ 12 GiB trống sau khi nén checkpoint đã hoàn tất. Cần bổ sung dung lượng để tiếp tục."
     if state.get("state") == "needs_attention" and state.get("error_type") == "OperationalError":
         detail = {
             "sqlite_busy": "Tạm thời không lấy được khóa ghi journal SQLite.",

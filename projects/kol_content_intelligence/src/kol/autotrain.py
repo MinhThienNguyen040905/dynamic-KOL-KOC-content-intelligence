@@ -28,6 +28,7 @@ from kol.source_pool import creator_key, social_candidates, source_platform, val
 from kol.taxonomy import load_taxonomy
 from kol.training_data import build as build_dataset
 from kol.training_data import normalize_text
+from kol.training_storage import MIN_CAMPAIGN_FREE_BYTES, reclaim_finished_checkpoints
 
 ROOT = Path(__file__).resolve().parents[4]
 PROMO_END = datetime(2026, 12, 25, 17, tzinfo=timezone.utc)
@@ -37,6 +38,10 @@ CAMPAIGN_SECONDS = 12 * 3600
 
 class CampaignDeadlineExceeded(TimeoutError):
     """The campaign's allotted working time has elapsed."""
+
+
+class CampaignDiskSpaceError(RuntimeError):
+    """The campaign drive still lacks space after lossless maintenance."""
 
 
 def campaign_deadline(state):
@@ -1148,8 +1153,14 @@ def campaign(args, root):
                 previous = directory / "dataset"
                 all_labels = directory / "combined-labels.jsonl"
                 continue
-            if shutil.disk_usage(root).free < 12 * 1024**3:
-                raise RuntimeError("Need at least 12 GiB free on campaign drive")
+            if shutil.disk_usage(root).free < MIN_CAMPAIGN_FREE_BYTES:
+                status("reclaiming_storage", round=number)
+                reclaim_finished_checkpoints(
+                    training_root, root, stop_file, campaign_deadline(state)
+                )
+                check_annotation_stop(stop_file, campaign_deadline(state))
+                if shutil.disk_usage(root).free < MIN_CAMPAIGN_FREE_BYTES:
+                    raise CampaignDiskSpaceError("Need at least 12 GiB free on campaign drive")
             if stop_file.exists():
                 raise RuntimeError("Campaign stopped")
             status("selecting_creators", round=number)

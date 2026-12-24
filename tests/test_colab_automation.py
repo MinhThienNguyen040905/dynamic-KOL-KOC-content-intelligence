@@ -319,6 +319,22 @@ def test_runtime_creation_rejection_keeps_only_safe_operation_status():
     assert ColabCreationError({"code": "secret"}).operation_status_code is None
 
 
+@pytest.mark.parametrize(("status", "exists"), [(200, True), (404, False), (503, None)])
+def test_runtime_lookup_distinguishes_absence_from_api_failure(status, exists):
+    from kol.colab_training import ColabHTTPError, network_error_code
+
+    fake = SimpleNamespace(
+        owned="runtimes/test",
+        _api_request=lambda *args, **kwargs: SimpleNamespace(status_code=status),
+    )
+    if exists is None:
+        with pytest.raises(ColabHTTPError) as error:
+            Colab.exists(fake)
+        assert network_error_code(error.value) == "api_http_503"
+    else:
+        assert Colab.exists(fake) is exists
+
+
 def test_tls_eof_can_retry_without_relaxing_certificate_checks(monkeypatch):
     import ssl
 

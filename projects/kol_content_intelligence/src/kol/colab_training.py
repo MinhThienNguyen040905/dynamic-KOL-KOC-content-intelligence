@@ -208,7 +208,7 @@ class Colab:
         if response.status_code == 404:
             return False
         if response.status_code != 200:
-            raise RuntimeError("Runtime status unavailable")
+            raise ColabHTTPError("api", response.status_code)
         return True
 
     def create(self, spec, request_id):

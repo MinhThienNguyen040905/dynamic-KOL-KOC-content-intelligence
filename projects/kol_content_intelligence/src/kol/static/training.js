@@ -3,6 +3,7 @@ const titles = {selecting_creators:'Chọn creator',crawling:'Cào dữ liệu',
 Object.assign(titles,{restoring_checkpoint:'Khôi phục checkpoint',blocked_colab_environment:'Colab bị chặn bởi Windows Application Control',training_colab_bootstrap:'Train PhoBERT trên dataset đã lưu',phobert_bootstrap_finished:'Đã hoàn tất lượt PhoBERT đầu',training_hierarchy:'Train nhãn con',training_lexical:'Train từ/ký tự (CPU)',campaign_running:'Đang chạy vòng học',waiting_interval:'Chờ lượt kế tiếp',waiting_daily_budget:'Chờ ngân sách ngày mới',blocked_free_offer_expired:'Dừng API: hết ưu đãi miễn phí',waiting_ledger:'Chờ đọc journal',cycle_finished:'Hoàn tất lượt học',ready:'Sẵn sàng lượt mới'});
 const title = value => titles[value] || value || 'Chưa có';
 titles.waiting_network = 'Chờ mạng để kết nối lại';
+titles.reclaiming_storage = 'Đang nén checkpoint cũ để giải phóng dung lượng';
 const fmt = value => value == null ? '—' : new Intl.NumberFormat('vi-VN').format(value);
 const score = value => value == null ? '—' : value.toFixed(4);
 const duration = seconds => seconds==null?'—':seconds<60?Math.round(seconds)+' giây':Math.floor(seconds/60)+' phút '+Math.round(seconds%60)+' giây';

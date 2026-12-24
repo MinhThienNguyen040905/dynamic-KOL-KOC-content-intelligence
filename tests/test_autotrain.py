@@ -506,6 +506,9 @@ def test_complete_campaign_selects_crawls_labels_builds_trains_and_keeps_test_lo
 
     monkeypatch.setattr(autotrain, "ROOT", project)
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "appdata"))
+    monkeypatch.setattr(
+        autotrain.shutil, "disk_usage", lambda _: SimpleNamespace(free=20 * 1024**3)
+    )
     monkeypatch.setattr(autotrain, "command", fake_command)
     monkeypatch.setattr(autotrain, "read_inputs", lambda paths: (requests, []))
     monkeypatch.setattr(autotrain, "annotations", lambda *args: new)
