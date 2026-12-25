@@ -373,7 +373,9 @@ def test_native_child_tracking_is_read_only_and_checks_our_executable():
     assert not child_alive({"pid": os.getpid(), "executable": "C:/wrong-executable.exe"})
 
 
-@pytest.mark.parametrize("method", ["colab", "colab_hierarchy", "lexical", "lexical_hierarchy"])
+@pytest.mark.parametrize(
+    "method", ["colab", "colab_hierarchy", "colab_saved", "lexical", "lexical_hierarchy"]
+)
 def test_complete_campaign_selects_crawls_labels_builds_trains_and_keeps_test_locked(
     tmp_path, monkeypatch, method
 ):
@@ -533,10 +535,35 @@ def test_complete_campaign_selects_crawls_labels_builds_trains_and_keeps_test_lo
         baseline_metrics=tmp_path / "baseline.json",
     )
     args.baseline_metrics.write_text('{"dev":{"micro_f1":0.6}}')
+    if method == "colab_saved":
+        args.saved_requests = True
+        args.seed_round = tmp_path / "seed"
+        args.seed_round.mkdir()
+        import shutil
+
+        shutil.copytree(initial, args.seed_round / "dataset")
+        shutil.copyfile(labels, args.seed_round / "combined-labels.jsonl")
+        round_dir = args.output / "round-01"
+        round_dir.mkdir(parents=True)
+        autotrain.write_rows(
+            round_dir / "requests.jsonl",
+            [request.model_dump(mode="json") for request in requests[:-1]],
+        )
+        autotrain.write_rows(round_dir / "recovered-proposals.jsonl", new[-1:])
+
+        def fake_annotation(inputs, *args):
+            assert inputs == requests[:-1]
+            return new[:-1]
+
+        monkeypatch.setattr(autotrain, "annotations", fake_annotation)
     assert execute_campaign(args) == 0
     state = json.loads((args.output / "campaign.json").read_text())
     assert state["state"] == "finished" and state["rounds"][0]["improved"]
-    assert len(calls) == (4 if method == "lexical_hierarchy" else 3)
+    assert len(calls) == (
+        1 if method == "colab_saved" else 4 if method == "lexical_hierarchy" else 3
+    )
+    if method == "colab_saved":
+        assert state["rounds"][0]["usable_new_labels"] == 10
     assert_locked(initial, args.output / "round-01/dataset")
     candidate = json.loads((args.output / "best-candidate.json").read_text())
     assert candidate["deployed"] is False and candidate["selection_split"] == "dev"

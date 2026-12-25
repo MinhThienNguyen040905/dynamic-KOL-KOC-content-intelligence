@@ -1,5 +1,6 @@
 import json
 import sqlite3
+from contextlib import closing
 
 import pytest
 
@@ -221,3 +222,99 @@ def test_budget_exhaustion_queues_only_unsent_and_next_cycle_consumes_once(tmp_p
     assert http_reservations(old.connection) + http_reservations(new.connection) == 2
     old.connection.close()
     new.connection.close()
+
+
+def test_batch_recovers_size_and_keeps_committed_labels_when_offer_ends(tmp_path, monkeypatch):
+    from kol import autotrain
+
+    calls = []
+    autotrain.write(tmp_path / "batch-progress.json", {"batch_size": 1})
+
+    def message(self, body):
+        items = json.loads(body["messages"][1]["content"])["items"]
+        calls.append(len(items))
+        return answer([{"id": item["id"], "decision": decision()} for item in items])
+
+    def offer(settings):
+        if len(calls) == 4:
+            raise autotrain.FreeTeacherOfferUnavailable("test promotion ended")
+        return {"discount_percent": 100}
+
+    monkeypatch.setattr(BeeknoeeBatchAnnotator, "message", message)
+    monkeypatch.setattr(autotrain, "check_free_offer", offer)
+    monkeypatch.setattr(autotrain, "verify_teacher_usage", lambda settings: None)
+    monkeypatch.setattr(autotrain.time, "sleep", lambda seconds: None)
+    ledger = LabelLedger(tmp_path / "journal.sqlite3", 10)
+    with closing(ledger.connection):
+        proposals = autotrain.annotations_batched(
+            [article(i) for i in range(10)],
+            tmp_path,
+            ledger,
+            BeeknoeeSettings(),
+            1,
+            tmp_path / "stop",
+            None,
+            10,
+        )
+        assert calls == [1, 1, 1, 2]
+        assert len(proposals) == 5 and http_reservations(ledger.connection) == 4
+    assert json.loads((tmp_path / "batch-progress.json").read_text())["free_offer_unavailable"]
+    assert len(autotrain.rows(tmp_path / "pending-annotation.jsonl")) == 5
+
+
+def test_stop_labeling_keeps_saved_labels_and_skips_provider(tmp_path, monkeypatch):
+    from kol import autotrain
+
+    monkeypatch.setattr(autotrain, "check_free_offer", lambda settings: {"discount_percent": 100})
+    monkeypatch.setattr(autotrain, "verify_teacher_usage", lambda settings: None)
+    monkeypatch.setattr(autotrain.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(
+        BeeknoeeBatchAnnotator,
+        "message",
+        lambda self, body: answer([{"id": "p0", "decision": decision()}]),
+    )
+    ledger = LabelLedger(tmp_path / "journal.sqlite3", 10)
+    with closing(ledger.connection):
+        arguments = (tmp_path, ledger, BeeknoeeSettings(), 1, tmp_path / "stop", None, 10)
+        saved = autotrain.annotations_batched([article(0)], *arguments)
+        (tmp_path / "stop-labeling.request").touch()
+
+        def unexpected_offer(settings):
+            pytest.fail("Stopped labeling must not contact the provider")
+
+        monkeypatch.setattr(autotrain, "check_free_offer", unexpected_offer)
+        assert autotrain.annotations_batched([article(0), article(1)], *arguments) == saved
+        assert http_reservations(ledger.connection) == 1
+    assert json.loads((tmp_path / "batch-progress.json").read_text())["stopped_by_user"]
+    assert len(autotrain.rows(tmp_path / "pending-annotation.jsonl")) == 1
+
+
+def test_batch_connection_failure_advances_to_unsent_items(tmp_path, monkeypatch):
+    from kol import autotrain
+
+    sent = []
+
+    def message(self, body):
+        payload = json.loads(body["messages"][1]["content"])["items"]
+        sent.append(payload)
+        if len(sent) == 1:
+            raise BeeknoeeError("beeknoee_connection_failed_no_retry")
+        return answer([{"id": item["id"], "decision": decision()} for item in payload])
+
+    monkeypatch.setattr(BeeknoeeBatchAnnotator, "message", message)
+    monkeypatch.setattr(autotrain, "check_free_offer", lambda settings: {"discount_percent": 100})
+    monkeypatch.setattr(autotrain, "verify_teacher_usage", lambda settings: None)
+    monkeypatch.setattr(autotrain.time, "sleep", lambda seconds: None)
+    ledger = LabelLedger(tmp_path / "journal.sqlite3", 4)
+    requests = [article(i, f"Nội dung riêng số {i}") for i in range(4)]
+    with closing(ledger.connection):
+        proposals = autotrain.annotations_batched(
+            requests, tmp_path, ledger, BeeknoeeSettings(), 1, tmp_path / "stop", None, 2
+        )
+        failed = ledger.connection.execute(
+            "SELECT count(*) FROM calls WHERE error = 'beeknoee_connection_failed_no_retry'"
+        ).fetchone()[0]
+        assert failed == 2 and len(proposals) == 2
+        assert http_reservations(ledger.connection) == 2
+    assert list(map(len, sent)) == [2, 2]
+    assert sent[0] != sent[1]

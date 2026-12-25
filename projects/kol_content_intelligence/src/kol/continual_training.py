@@ -143,6 +143,8 @@ def cycle_args(training_root, state, cycle):
         params += ["--backfill-known"]
     if profile.get("continue_known"):
         params += ["--continue-known"]
+    if profile.get("saved_requests"):
+        params += ["--saved-requests"]
     if profile.get("training_method") == "colab":
         params += ["--hierarchy", "--epochs", "4"]
     return params
@@ -436,6 +438,8 @@ def supervise(training_root, output):
                     status("needs_attention", error_type=active.get("error_type"))
                 break
             status("cycle_finished", next_cycle_at=time.time() + POLICY["interval_seconds"])
+            if active.get("profile", {}).get("saved_requests"):
+                break
         state.update(state="stopped", stage="stopped", heartbeat_at=time.time())
         write(state_path, state)
     return 0

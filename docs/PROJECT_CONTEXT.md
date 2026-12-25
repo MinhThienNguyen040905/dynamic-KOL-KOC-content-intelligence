@@ -1,6 +1,44 @@
 # Ngữ cảnh và tiến độ dự án cho phiên làm việc mới
 
-**Cập nhật: 24/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+**Cập nhật: 25/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+
+### Campaign 018 tận dụng bài đã cào — 25/12/2026
+
+- Người dùng yêu cầu train tiếp từ phần 4.496 bài đã cào chưa có trong dataset 017.
+  Đã đối chiếu theo content key. Có 2.007 bài có chữ chưa gửi gán nhãn, 265 đề
+  xuất classified có thể đưa qua bộ lọc, 622 bài đã có đề xuất trong seed, 1.526
+  bài đã có reservation trước đó và 76 bản ghi bị quarantine khi đọc nguồn.
+- Supervisor đã khởi động campaign `kol-continuous-20261225-018` từ dataset 017.
+  Chế độ `--saved-requests` đọc danh sách request đã khóa và tái sử dụng đề xuất
+  đã lưu. Nó đi qua gán nhãn, lọc trùng, kiểm tra split frozen rồi train PhoBERT
+  trên Colab. Supervisor kết thúc sau lượt xử lý dữ liệu đã lưu. Chi tiết chọn
+  mẫu trong `round-01/saved-input-selection.json` của 018.
+- Đã xác minh ưu đãi Beeknoee 100% trước khi chạy, quota ngày trước lượt là 0,
+  cap campaign là 1.800 HTTP và batch tối đa 10 bài. 40 test liên quan và Ruff đạt.
+- 21:16 lượt 018 còn 1.222 bài chờ. Code batch giảm kích thước sau phản hồi lỗi
+  và từng giữ ở 1 dù các lượt sau thành công. Bản sửa nạp kích thước gần nhất từ
+  tiến độ và tăng gấp đôi sau 3 batch đầy đủ thành công, tối đa 10. Khi ưu đãi
+  kết thúc, giữ các request chưa gửi và trả nhãn đã commit để pipeline có thể
+  tạo dataset và train nếu đủ mẫu. 50 test liên quan đạt.
+- Đã dừng ở ranh giới batch và xác minh journal có 436 HTTP đã ghi nhận,
+  không có item chưa commit. Khởi động lại đúng 018 với code mới, log đã vào
+  lại stage labeling. Giữ nguyên danh sách request, cap API và deadline.
+- Sau khi resume, tiến độ thực tế đã tăng từ 1 lên 2 bài/request sau chuỗi
+  batch đạt điều kiện. Đã reserve 441 HTTP tại mốc kiểm, còn 1.216 bài theo
+  snapshot batch gần nhất. Chưa xác nhận giữ ổn định 10 bài/request.
+- 22:10 lượt đã trở lại 10 bài/request. Batch 507 dừng lượt do lỗi kết nối
+  `beeknoee_connection_failed_no_retry`, journal lưu 1.289 proposal và 46 lỗi.
+  Sau khi xác minh ưu đãi 100% và usage, khôi phục đúng 018 từ bài chưa gửi,
+  audit `recovery-audits/teacher-transport-recovery-1798211902.json`. Bản sửa
+  giữ batch đã lỗi, tiếp tục batch mới sau lỗi kết nối lẻ và dừng nếu 3 lỗi kết
+  nối liên tiếp. Đã ghi thành công batch 508 với 5 bài sau resume. Khởi động
+  lại watcher PID23224 vì tiến trình theo dõi cũ đã dừng. 51 test đạt.
+- 23:03 người dùng yêu cầu dừng gán nhãn và tiếp tục train từ kết quả đã có.
+  Dừng sau batch đang chạy, journal `quick_check=ok`, 561 HTTP, 1.687 proposal,
+  98 lỗi và 222 bài chưa gửi. Thêm marker `round-01/stop-labeling.request` để
+  chuyển tiếp bằng proposal đã lưu và giữ hàng chờ. Khởi động lại 018 sau audit
+  `recovery-audits/finish-labeling-1798214718.json`. Probe Colab kết nối tốt,
+  T4 đủ điều kiện, chưa cấp runtime tại mốc đó. 52 test liên quan đạt.
 
 ### Khôi phục 017 sau khi đổi tài khoản Colab — 24/12/2026, 15:41
 

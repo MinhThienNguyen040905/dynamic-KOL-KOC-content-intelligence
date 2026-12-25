@@ -324,6 +324,10 @@ def promotion_free(model, now):
     )
 
 
+class FreeTeacherOfferUnavailable(RuntimeError):
+    """The configured teacher no longer qualifies for free requests."""
+
+
 def check_free_offer(settings):
     headers = {"Authorization": "Bearer " + settings.credential, "User-Agent": "kol-autotrain/1.0"}
     with httpx.Client(timeout=30, follow_redirects=False, trust_env=False) as client:
@@ -332,7 +336,7 @@ def check_free_offer(settings):
         raise RuntimeError("Cannot verify free teacher model")
     selected = next((m for m in response.json().get("data", []) if m.get("model_id") == MODEL), {})
     if not promotion_free(selected, datetime.now(timezone.utc)):
-        raise RuntimeError("Free promotion unavailable; paid fallback disabled")
+        raise FreeTeacherOfferUnavailable("Free promotion unavailable; paid fallback disabled")
     return {
         "model": MODEL,
         "discount_percent": 100,
@@ -660,20 +664,38 @@ def annotations_batched(
         ).fetchone():
             continue
         pending.append((clean, original, key))
-    size, completed, started = batch_size, 0, time.time()
+    progress_path = directory / "batch-progress.json"
+    size = batch_size
+    if progress_path.exists():
+        previous_size = json.loads(progress_path.read_text(encoding="utf-8")).get("batch_size")
+        if type(previous_size) is int and 1 <= previous_size <= batch_size:
+            size = previous_size
+    completed, successful_batches, consecutive_connection_failures = 0, 0, 0
+    started = time.time()
+
+    def defer_pending(
+        *, budget_exhausted=False, free_offer_unavailable=False, stopped_by_user=False
+    ):
+        retain_pending(directory, [x[1] for x in pending])
+        write(
+            progress_path,
+            {
+                "http_requests": http_reservations(ledger.connection),
+                "batch_size": size,
+                "pending_this_process": len(pending),
+                "budget_exhausted": budget_exhausted,
+                "free_offer_unavailable": free_offer_unavailable,
+                "stopped_by_user": stopped_by_user,
+            },
+        )
+
     while pending:
         check_annotation_stop(stop_file, deadline)
+        if (directory / "stop-labeling.request").exists():
+            defer_pending(stopped_by_user=True)
+            break
         if http_reservations(ledger.connection) >= ledger.cap:
-            retain_pending(directory, [x[1] for x in pending])
-            write(
-                directory / "batch-progress.json",
-                {
-                    "http_requests": http_reservations(ledger.connection),
-                    "batch_size": size,
-                    "pending_this_process": len(pending),
-                    "budget_exhausted": True,
-                },
-            )
+            defer_pending(budget_exhausted=True)
             break
         group = pending[:size]
         while True:
@@ -693,7 +715,11 @@ def annotations_batched(
                 group = group[: max(1, len(group) // 2)]
         if not group:
             continue
-        write(directory / "teacher-offer.json", check_free_offer(settings))
+        try:
+            write(directory / "teacher-offer.json", check_free_offer(settings))
+        except FreeTeacherOfferUnavailable:
+            defer_pending(free_offer_unavailable=True)
+            break
         identifier = ledger.reserve_batch([x[2] for x in group], round_number)
         pending = pending[len(group) :]
         if not identifier:
@@ -705,13 +731,27 @@ def annotations_batched(
             code = getattr(exc, "code", type(exc).__name__)
             batch_error = code
             results = [(None, code)] * len(group)
-            if getattr(exc, "quota", False) or code not in {
+            if code == "beeknoee_connection_failed_no_retry":
+                consecutive_connection_failures += 1
+                if consecutive_connection_failures >= 3:
+                    fatal = RuntimeError("Batch teacher connection repeatedly failed")
+            elif getattr(exc, "quota", False) or code not in {
                 "beeknoee_incomplete_output",
                 "beeknoee_invalid_batch",
                 "beeknoee_stream_limit",
             }:
                 fatal = RuntimeError("Batch teacher stopped; inspect safe journal")
-            size = max(1, len(group) // 2)
+            else:
+                size = max(1, len(group) // 2)
+        if batch_error != "beeknoee_connection_failed_no_retry":
+            consecutive_connection_failures = 0
+        if batch_error or any(error for _, error in results) or len(group) != size:
+            successful_batches = 0
+        else:
+            successful_batches += 1
+            if successful_batches == 3 and size < batch_size:
+                size = min(batch_size, size * 2)
+                successful_batches = 0
         items = []
         for index, ((clean, original, key), (result, error)) in enumerate(zip(group, results)):
             proposal = (
@@ -739,7 +779,7 @@ def annotations_batched(
         completed += len(group)
         write_rows(directory / "labels.jsonl", ledger.proposals(round_number))
         write(
-            directory / "batch-progress.json",
+            progress_path,
             {
                 "http_requests": http_reservations(ledger.connection),
                 "batch_size": size,
@@ -752,7 +792,7 @@ def annotations_batched(
         verify_teacher_usage(settings)
         if fatal:
             raise fatal
-        time.sleep(2)
+        time.sleep(10 * consecutive_connection_failures if consecutive_connection_failures else 2)
     return ledger.proposals(round_number)
 
 
@@ -1060,6 +1100,12 @@ def campaign(args, root):
     }
     if getattr(args, "batch_size", 1) > 1:
         identity["batch_size"] = args.batch_size
+    saved_requests = getattr(args, "saved_requests", False)
+    if saved_requests:
+        identity["saved_requests"] = file_digest(root / "round-01/requests.jsonl")
+        recovered = root / "round-01/recovered-proposals.jsonl"
+        if recovered.exists():
+            identity["recovered_proposals"] = file_digest(recovered)
     if getattr(args, "backfill_known", False):
         identity["creator_depth_target"] = args.posts
     if getattr(args, "continue_known", False):
@@ -1163,9 +1209,12 @@ def campaign(args, root):
                     raise CampaignDiskSpaceError("Need at least 12 GiB free on campaign drive")
             if stop_file.exists():
                 raise RuntimeError("Campaign stopped")
-            status("selecting_creators", round=number)
+            if not saved_requests:
+                status("selecting_creators", round=number)
             coverage_path = directory / "coverage.json"
-            if coverage_path.exists():
+            if saved_requests:
+                ranking = []
+            elif coverage_path.exists():
                 ranking = json.loads(coverage_path.read_text(encoding="utf-8"))
             else:
                 ranking = rank_topics(previous, topics)
@@ -1182,7 +1231,7 @@ def campaign(args, root):
                     )
                 write(coverage_path, ranking)
             selection_path = directory / "selected-creators.json"
-            if not selection_path.exists():
+            if not saved_requests and not selection_path.exists():
                 candidates = []
                 if any(p != "youtube" for p in platforms):
                     candidates, diagnostics = social_candidates(
@@ -1277,11 +1326,14 @@ def campaign(args, root):
                         for c in selected
                     ]
                 write(selection_path, selected)
-            selected = json.loads(selection_path.read_text(encoding="utf-8"))
-            if not selected:
+            selected = (
+                [] if saved_requests else json.loads(selection_path.read_text(encoding="utf-8"))
+            )
+            if not saved_requests and not selected:
                 status("no_verified_sources", state="finished", stop_reason="no_verified_sources")
                 return 0
-            status("crawling", selected_creators=len(selected))
+            if not saved_requests:
+                status("crawling", selected_creators=len(selected))
             raw_inputs = []
             crawl_results = []
             for index, creator in enumerate(selected):
@@ -1409,6 +1461,8 @@ def campaign(args, root):
                 from kol.multimodal import PreparationRequest
 
                 requests = [PreparationRequest.model_validate(r) for r in rows(request_file)]
+                if saved_requests and len(requests) > args.max_posts:
+                    raise ValueError("Saved requests exceed the campaign input limit")
             else:
                 write_rows(request_file, [r.model_dump(mode="json") for r in requests])
             round_state["new_contents"] = len(requests)
@@ -1423,6 +1477,8 @@ def campaign(args, root):
                 campaign_deadline(state),
                 *([args.batch_size] if getattr(args, "batch_size", 1) > 1 else []),
             )
+            if saved_requests and recovered.exists():
+                proposals = proposals + rows(recovered)
             kept = filter_duplicate_proposals(proposals, previous)
             write_rows(directory / "accepted-ai-proposals.jsonl", kept)
             round_state["usable_new_labels"] = len(kept)
@@ -1529,9 +1585,16 @@ def main():
     parser.add_argument("--query-variant", type=int, default=0)
     parser.add_argument("--exclude-history", action="store_true")
     parser.add_argument(
+        "--saved-requests",
+        action="store_true",
+        help="Use prepared round-01 requests without crawling",
+    )
+    parser.add_argument(
         "--platforms", nargs="+", choices=["youtube", "tiktok", "instagram", "facebook"]
     )
     args = parser.parse_args()
+    if args.saved_requests and (not args.seed_round or args.rounds != 1):
+        parser.error("--saved-requests requires a seed and exactly one round")
     if args.continue_known and not args.backfill_known:
         parser.error("--continue-known requires --backfill-known")
     if args.resume_no_gain and args.action != "run":
@@ -1560,7 +1623,7 @@ def main():
         1 <= args.rounds <= 2
         and 1 <= args.creators <= 12
         and 1 <= args.posts <= 150
-        and 1 <= args.max_posts <= 1800
+        and 1 <= args.max_posts <= (5000 if args.saved_requests else 1800)
         and 1 <= args.api_cap <= 1800
         and 1 <= args.batch_size <= 10
         and 1 <= args.epochs <= 8
