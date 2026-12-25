@@ -2,6 +2,12 @@
 
 **Cập nhật: 25/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
 
+### Bàn giao góp ý giảng viên SE363 và gán nhãn người — 25/12/2026, 23:44
+
+- Đã đối chiếu năm hạng mục với dữ liệu và kết quả hiện có. Snapshot xuất có 11.665 bài/video đã cào. PhoBERT 017 đã hoàn tất trên 8.176/142/141 mẫu train/dev/test với 64,56% dev micro-F1. Checkpoint 016 là mốc tốt nhất đã kiểm tra, 67,38% dev micro-F1 trên nhãn AI, chưa triển khai. Có baseline TF-IDF/SVM và demo Kafka/Spark hoàn tất 3 bài.
+- Ưu tiên hai người gán độc lập và kiểm chứng nhãn nguồn. Hai file Excel trong `outputs/se363-iaa/` đã có guideline cho 8 nhóm cấp 1, 25 bài thử và 300 bài chính thức. Chờ hai phiếu thử trước khi chốt guideline cho vòng chính thức. Gói điều phối có đề xuất AI, giữ kín tới khi có nhãn người đã chốt. Chưa có điểm kappa từ người gán.
+- Bộ 300 có 219 bài khớp tập train 017. Cần khóa tập test nhãn người riêng, loại bài và bản gần trùng đã dùng để train/tune trước khi so sánh SVM, PhoBERT và Qwen3-VL. Kế hoạch còn gồm thống kê nhãn, benchmark pipeline và hồ sơ nộp. [Năm hạng mục, artifact và bước bàn giao](49-se363-review-followup.md)
+
 ### Campaign 018 tận dụng bài đã cào — 25/12/2026
 
 - Người dùng yêu cầu train tiếp từ phần 4.496 bài đã cào chưa có trong dataset 017.
@@ -39,6 +45,9 @@
   chuyển tiếp bằng proposal đã lưu và giữ hàng chờ. Khởi động lại 018 sau audit
   `recovery-audits/finish-labeling-1798214718.json`. Probe Colab kết nối tốt,
   T4 đủ điều kiện, chưa cấp runtime tại mốc đó. 52 test liên quan đạt.
+- 23:44 đã kiểm tra dataset 018 có 9.650 train, 142 dev và 141 test, tăng 1.474
+  mẫu train so với 017. Run `1e0b800f2db545f1` đã tải đủ bundle, Tesla T4 đang
+  báo phase training, chưa ghi điểm dev cuối tại mốc kiểm tra.
 
 ### Khôi phục 017 sau khi đổi tài khoản Colab — 24/12/2026, 15:41
 

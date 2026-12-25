@@ -7,6 +7,10 @@ cần báo precision của node mới qua người phân xử, mức trùng/ng�
 tỷ lệ rollback, độ ổn định theo thời gian và chi phí/latency proposal + review. Hiện
 chưa có phép đo chất lượng này; test mock chỉ kiểm tra luồng/version/guard.
 
+## Thực nghiệm ưu tiên sau góp ý giảng viên
+
+Hai người dùng chung guideline, gán độc lập vòng thử 25 bài và vòng chính thức 300 bài. Tính Cohen’s kappa theo từng nhãn từ hai phiếu nguyên bản, phân xử rồi mới mở đề xuất AI để đối chiếu chất lượng nhãn nguồn. Hai phiếu đã chuẩn bị có 219 bài thuộc train 017, phù hợp cho kiểm tra nhãn nguồn. Đánh giá TF-IDF/SVM, PhoBERT và Qwen3-VL trên một tập test nhãn người riêng đã khóa và kiểm tra bản gần trùng với dữ liệu train/tune. Chọn ngưỡng chuyển ca khó trên dev riêng. Benchmark streaming dùng cùng lô bài và máy, báo bài hoàn tất/phút và độ trễ p50/p95. [Phạm vi, minh chứng và trạng thái từng việc](49-se363-review-followup.md)
+
 ## Mục tiêu
 
 Đánh giá **phân loại chủ đề theo cây từ input đa phương thức/đa nền tảng** và pipeline streaming. Theo cập nhật nhóm 29/11/2026, video dùng transcript + thumbnail, post dùng text + ảnh và transcript/thumbnail của video đính kèm. Các tiêu chí ABSA/sentiment/entity extraction không áp dụng. Khóa taxonomy, chính sách nhãn, dataset split và mục tiêu trước test cuối. Xem [thiết kế hệ thống](15-multimodal-system.md).

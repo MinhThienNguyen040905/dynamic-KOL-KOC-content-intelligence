@@ -1,6 +1,17 @@
 # Dynamic KOL/KOC Content Intelligence — Ngữ cảnh đầy đủ cho chat AI
 
-**Mốc mới nhất21/12:** bootstrap PhoBERT đầu đã train3 epoch, broad best60,50%
+**Bàn giao 25/12/2026 về góp ý giảng viên SE363:** ưu tiên hai người gán độc lập
+cùng 300 bài theo 8 nhóm cấp 1, tính Cohen’s kappa trước khi phân xử rồi kiểm tra
+đề xuất AI bằng nhãn người đã chốt. Đã có hai phiếu Excel riêng, mỗi phiếu gồm
+guideline, 25 bài thử và 300 bài chính thức. Đang chờ hai phiếu thử. Bộ 300 có
+219 bài khớp tập train 017. Kế hoạch so sánh TF-IDF/SVM, PhoBERT và Qwen3-VL
+dùng tập test nhãn người riêng đã kiểm tra trùng với dữ liệu train/tune. Snapshot
+xuất có 11.665 bài đã cào. PhoBERT 017 đã train trên 8.176 mẫu, mốc tốt nhất đã
+kiểm tra là 016 với 67,38% dev micro-F1 trên nhãn AI. Tại 23:44 ngày 25/12, 018
+đang train trên Colab với 9.650 mẫu train. Có demo Kafka/Spark, còn benchmark
+so sánh bài/phút và độ trễ. [Kế hoạch, artifact và việc còn lại](docs/49-se363-review-followup.md)
+
+**Mốc huấn luyện lịch sử 21/12:** bootstrap PhoBERT đầu đã train3 epoch, broad best60,50%
 dev micro-F1, child guard fallback F1=0; controller sync lỗi/runtime mất. Đã
 phục hồi predictor có checksum, sửa snapshot sync và child training, chạy lượt
 `phobert-bootstrap-repair-v2` trên T4: giữ encoder PhoBERT, train đầu nhãn con.
@@ -11,7 +22,7 @@ dataset3312/142/141, mọi mẫu cũ giữ nguyên, đang chuẩn bị bundle Co
 Đọc [docs48](docs/48-frozen-dataset-continuation.md) và [docs47](docs/47-phobert-repair.md)
 và state.phobert_bootstrap.directory; đường bootstrap cũ là lượt lỗi đã lưu.
 
-**Quyết định mới nhất21/12:** người dùng yêu cầu chuyển model chính sang PhoBERT
+**Quyết định về mô hình ngày 21/12:** người dùng yêu cầu chuyển model chính sang PhoBERT
 trên Colab; SVC giữ làm baseline. Đã đổi cấu hình có audit, giữ raw/journal và
 chuẩn bị bundle2634/142/141, gồm nhãn con canonical. Windows Application Control
 từng chặn DLL Google auth. Đã sửa user OAuth, giữ chính sách

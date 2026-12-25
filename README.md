@@ -2,6 +2,8 @@
 
 Đồ án **SE363**: phân loại từng bài/video KOL/KOC theo cây chủ đề và cập nhật profile theo thời gian qua Kafka/Spark. AI sản phẩm chỉ phân loại chủ đề; video dùng text, transcript STT ngoài và một thumbnail, không dùng chuỗi frame. Một bài gốc luôn là một đơn vị.
 
+Xem các việc còn lại theo góp ý giảng viên, bộ phiếu gán nhãn và mốc dữ liệu/huấn luyện ngày 25/12/2026. [Tiến độ và minh chứng SE363](docs/49-se363-review-followup.md)
+
 Để chuyển ngữ cảnh sang chat AI khác, sao chép toàn bộ [bản tổng quan độc lập cho AI](PROJECT_OVERVIEW_FOR_AI.md), gồm kiến trúc, trạng thái, giới hạn và các hướng đang thảo luận.
 
 **Bình luận tạm ngưng từ 17/12 theo yêu cầu người dùng.** Hệ thống mặc định tập trung phân tích bài/video.

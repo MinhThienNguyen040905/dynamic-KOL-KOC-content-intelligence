@@ -12,6 +12,8 @@ Ngày **25/11/2026**, nhóm xác nhận giảng viên giới hạn AI của đ�
 
 Taxonomy chưa được giảng viên cung cấp. Chưa chốt một nội dung có một hay nhiều đường dẫn nhãn, số tầng và khả năng dừng ở nút cha. Không xem cây minh họa là yêu cầu chính thức.
 
+**Góp ý slide tiến độ xem ngày 22/12/2026.** Giảng viên yêu cầu kiểm chứng độ đồng thuận của hai người gán cùng 300 bài trong phạm vi 6–10 nhóm, nộp guideline và minh chứng, so sánh mô hình trên cùng test, thống kê phân bố nhãn, đo hiệu năng Kafka/Spark và bổ sung thông tin thành viên. Nhóm đã chuẩn bị thí nghiệm 8 nhóm cấp 1 theo bản nháp để đáp ứng phần gán nhãn. [Đối chiếu góp ý với tiến độ ngày 25/12](49-se363-review-followup.md)
+
 **Cập nhật của nhóm 29/11/2026:** mục tiêu đầu vào là video YouTube/TikTok và bài Facebook/Instagram có nhiều media. Thiết kế cây v0.2 và chính sách đa nhãn/dừng tại cha vẫn là đề xuất. Hợp đồng V2 chuẩn bị đầu vào đã có; yêu cầu bên dưới chỉ hoàn thành khi có minh chứng tích hợp, không chỉ schema. Xem [thiết kế đa phương thức](15-multimodal-system.md).
 
 ## Yêu cầu chức năng mục tiêu
