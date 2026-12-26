@@ -12,7 +12,9 @@
 | **4. Chạy Kafka/Spark và đo bài/phút** | Có demo streaming ngày 18/12 hoàn tất 3 bài, gồm 1 bài phân loại và 2 bài cần rà soát. Artifact có số liệu độ trễ của lượt demo nhỏ. [Minh chứng streaming](../data/experiments/drive-stream-demo-20261218.json) | Dùng cùng lô bài và cấu hình máy để đo số bài hoàn tất/phút, độ trễ đầu-cuối p50/p95 và số lỗi. Đo VLM cho mọi bài và đo phương án mô hình nhẹ kết hợp VLM sau khi tích hợp mô hình đã train vào pipeline. |
 | **5. Ghi tên, MSSV và bổ sung minh chứng khi nộp** | Có mã nguồn trong repo và gói minh chứng cục bộ với dữ liệu cào, đề xuất AI, các tập dữ liệu và kết quả PhoBERT 016/017. Chưa xác minh slide cuối đã có tên, MSSV và các liên kết nộp. | Bổ sung thông tin thành viên, link repo và gói minh chứng lên slide hoặc hồ sơ nộp. Ghi nguồn nhãn bên cạnh mỗi kết quả F1. Bổ sung hồ sơ độ đồng thuận sau khi hai người gán xong. |
 
-Góp ý còn yêu cầu minh họa **chủ đề thay đổi theo thời gian**. Pipeline đã có profile theo người sáng tạo và mốc thời gian. Phần minh chứng nên chọn 5–10 KOL, lấy khoảng 50 bài gần nhất mỗi người và trình bày tỷ trọng chủ đề theo tháng, kèm số bài từng tháng. Chưa xác minh đã có biểu đồ báo cáo theo thiết kế này.
+Góp ý còn yêu cầu minh họa **chủ đề thay đổi theo thời gian**. Hồ sơ bổ sung đã có biểu đồ cho 5 tài khoản, mỗi tài khoản 50 bài gần nhất có nhãn AI trong snapshot 017. Biểu đồ ghi mẫu số theo tháng, dùng ngày đăng UTC+7 và kèm danh sách 250 bài nguồn. Tỷ trọng phản ánh mẫu đã gán nhãn trong snapshot.
+
+Hồ sơ cục bộ nằm ở `outputs/se363-ho-so-nop/SE363_Nhom25_Ho_so_bo_sung.zip`. Gói gồm slide bổ sung, bảng đối chiếu góp ý, kết quả hai phiếu đang chờ xác minh độc lập, dữ liệu và snapshot mã nguồn. Đã chạy lại script từ ZIP và đối chiếu hai bảng kappa. Kiểm tra MSSV và danh sách thành viên trước khi gửi.
 
 ## Bàn giao vòng gán nhãn
 
