@@ -1,15 +1,18 @@
 # Dynamic KOL/KOC Content Intelligence — Ngữ cảnh đầy đủ cho chat AI
 
-**Bàn giao 25/12/2026 về góp ý giảng viên SE363:** ưu tiên hai người gán độc lập
+**Bàn giao 26/12/2026 về góp ý giảng viên SE363.** Ưu tiên hai người gán độc lập
 cùng 300 bài theo 8 nhóm cấp 1, tính Cohen’s kappa trước khi phân xử rồi kiểm tra
 đề xuất AI bằng nhãn người đã chốt. Đã có hai phiếu Excel riêng, mỗi phiếu gồm
-guideline, 25 bài thử và 300 bài chính thức. Đang chờ hai phiếu thử. Bộ 300 có
+guideline, 25 bài thử và 300 bài chính thức. Hai phiếu đã gửi điền đủ, trùng tất
+cả nhãn, ngày và ghi chú. Cần xác minh nguồn hai bản trước khi báo cáo kappa.
+Hai bản `_MO_PHONG_AI.xlsx` dùng thử quy trình tính kappa. Bộ 300 có
 219 bài khớp tập train 017. Kế hoạch so sánh TF-IDF/SVM, PhoBERT và Qwen3-VL
 dùng tập test nhãn người riêng đã kiểm tra trùng với dữ liệu train/tune. Snapshot
-xuất có 11.665 bài đã cào. PhoBERT 017 đã train trên 8.176 mẫu, mốc tốt nhất đã
-kiểm tra là 016 với 67,38% dev micro-F1 trên nhãn AI. Tại 23:44 ngày 25/12, 018
-đang train trên Colab với 9.650 mẫu train. Có demo Kafka/Spark, còn benchmark
-so sánh bài/phút và độ trễ. [Kế hoạch, artifact và việc còn lại](docs/49-se363-review-followup.md)
+xuất có 11.665 bài đã cào. PhoBERT 017 đạt 64,56% với 8.176 mẫu train. Lượt 018
+hoàn tất và xác nhận cleanup Colab, đạt 66,90% với 9.650 mẫu train. Trong các lượt
+016–018, 016 vẫn cao nhất ở mức 67,38%. Các điểm là dev micro-F1 trên nhãn AI.
+Đã có demo Kafka/Spark. Còn benchmark bài/phút và độ trễ, thống kê theo nhãn,
+biểu đồ hồ sơ theo tháng và hồ sơ nộp. [Kế hoạch và minh chứng SE363](docs/49-se363-review-followup.md)
 
 **Mốc huấn luyện lịch sử 21/12:** bootstrap PhoBERT đầu đã train3 epoch, broad best60,50%
 dev micro-F1, child guard fallback F1=0; controller sync lỗi/runtime mất. Đã

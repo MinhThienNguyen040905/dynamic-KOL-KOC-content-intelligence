@@ -2,7 +2,7 @@
 
 Đồ án **SE363**: phân loại từng bài/video KOL/KOC theo cây chủ đề và cập nhật profile theo thời gian qua Kafka/Spark. AI sản phẩm chỉ phân loại chủ đề; video dùng text, transcript STT ngoài và một thumbnail, không dùng chuỗi frame. Một bài gốc luôn là một đơn vị.
 
-Xem các việc còn lại theo góp ý giảng viên, bộ phiếu gán nhãn và mốc dữ liệu/huấn luyện ngày 25/12/2026. [Tiến độ và minh chứng SE363](docs/49-se363-review-followup.md)
+Tiến độ ngày 26/12/2026. PhoBERT 018 đã hoàn tất và đạt 66,90% dev micro-F1 trên nhãn AI. Lượt 016 vẫn cao nhất trong ba lượt 016–018 ở mức 67,38%. Đã nhận hai phiếu gán nhãn điền đủ và cần xác minh chúng được điền độc lập. [Góp ý giảng viên và minh chứng SE363](docs/49-se363-review-followup.md)
 
 Để chuyển ngữ cảnh sang chat AI khác, sao chép toàn bộ [bản tổng quan độc lập cho AI](PROJECT_OVERVIEW_FOR_AI.md), gồm kiến trúc, trạng thái, giới hạn và các hướng đang thảo luận.
 
@@ -206,6 +206,6 @@ cùng `source + creator_id` được gom qua các lượt nhập, mỗi bài ngu
 lần. Chọn creator để xem hồ sơ; chuyển **Xem theo → Phiên dữ liệu** để kiểm tra
 riêng một phiên và phân loại lại. Chưa tự gộp tài khoản khác nền tảng/cùng tên.
 
-V2 có Drive/media, STT segmentation, OCR, Ollama text/vision/chunking, canonical PostgreSQL/profile, reprocess và DAG. Collector ở tool ngoài repo. Taxonomy `draft-0.2` chưa được duyệt; nhánh tự mở rộng là experimental. Chưa có dataset nhãn chuẩn, F1/ablation/benchmark hoặc nghiệm thu chất lượng model. Test/schema hợp lệ không chứng minh nhãn đúng.
+V2 có Drive/media, STT segmentation, OCR, Ollama text/vision/chunking, canonical PostgreSQL/profile, reprocess và DAG. Collector ở tool ngoài repo. Taxonomy `draft-0.2` chưa được duyệt và nhánh tự mở rộng đang thử nghiệm. Điểm F1 hiện có dựa trên nhãn AI. Đánh giá trên nhãn người, ablation và benchmark vẫn còn mở.
 
 Xem [mục lục tài liệu](docs/README.md), [phạm vi](docs/01-project-proposal.md), [đánh giá](docs/06-evaluation-plan.md) và [taxonomy tự động](docs/18-automatic-taxonomy.md). Các mốc lịch sử phải đọc cùng context mới nhất.

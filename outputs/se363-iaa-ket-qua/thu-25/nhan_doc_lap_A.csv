@@ -1,0 +1,26 @@
+﻿ma_bai,nguoi_gan,ngay_gan,guideline,tinh_trang,technology,beauty,fashion,food,travel,sports,entertainment,gaming,ghi_chu
+T001,Nguyễn Minh Thiện,2026-12-26,v1.0,Hợp lệ,0,1,0,0,0,0,0,0,
+T002,Nguyễn Minh Thiện,2026-12-26,v1.0,Thiếu,0,0,0,0,0,0,0,0,"Câu quá ngắn, chỉ có tên kênh #mixigaming; không đủ chữ xác định chủ đề"
+T003,Nguyễn Minh Thiện,2026-12-26,v1.0,Hợp lệ,0,0,0,0,0,1,0,0,"Chỉ có hashtag chủ đề bóng đá/bình luận thể thao, không có câu mô tả"
+T004,Nguyễn Minh Thiện,2026-12-26,v1.0,Hợp lệ,0,0,1,0,0,0,0,0,
+T005,Nguyễn Minh Thiện,2026-12-26,v1.0,Hợp lệ,0,0,1,0,0,0,0,0,Bỏ qua quảng cáo grooming lặp trong mô tả
+T006,Nguyễn Minh Thiện,2026-12-26,v1.0,Hợp lệ,0,0,0,0,0,1,0,0,
+T007,Nguyễn Minh Thiện,2026-12-26,v1.0,Hợp lệ,0,1,0,0,0,0,0,0,
+T008,Nguyễn Minh Thiện,2026-12-26,v1.0,Hợp lệ,1,0,0,0,0,0,0,0,
+T009,Nguyễn Minh Thiện,2026-12-26,v1.0,Ngoài,0,0,0,0,0,0,0,0,"So sánh đô thị/cuộc sống Nhật-Việt, ngoài 8 nhóm"
+T010,Nguyễn Minh Thiện,2026-12-26,v1.0,Ngoài,0,0,0,0,0,0,0,0,Đi chợ xem giá thực phẩm ở Nhật; sát ranh giới Ẩm thực/Ngoài
+T011,Nguyễn Minh Thiện,2026-12-26,v1.0,Hợp lệ,0,0,0,0,0,0,0,1,Bỏ qua thông tin thiết bị lặp (iPad) trong mô tả
+T012,Nguyễn Minh Thiện,2026-12-26,v1.0,Hợp lệ,0,0,0,0,0,0,0,1,Bỏ qua thông tin thiết bị lặp (iPad) trong mô tả
+T013,Nguyễn Minh Thiện,2026-12-26,v1.0,Hợp lệ,0,0,0,0,0,1,0,0,
+T014,Nguyễn Minh Thiện,2026-12-26,v1.0,Hợp lệ,0,0,0,0,0,0,1,0,Tóm tắt/lịch sử phim Game of Thrones; bỏ qua quảng cáo lặp
+T015,Nguyễn Minh Thiện,2026-12-26,v1.0,Hợp lệ,0,0,1,0,0,0,0,0,Bỏ qua quảng cáo grooming lặp trong mô tả
+T016,Nguyễn Minh Thiện,2026-12-26,v1.0,Hợp lệ,0,0,0,0,0,0,0,1,Bỏ qua thông tin thiết bị lặp (iPad) trong mô tả
+T017,Nguyễn Minh Thiện,2026-12-26,v1.0,Ngoài,0,0,0,0,0,0,0,0,"Chia sẻ thu nhập/lương ở Nhật, ngoài 8 nhóm"
+T018,Nguyễn Minh Thiện,2026-12-26,v1.0,Hợp lệ,0,0,0,0,0,0,1,1,"Gameshow sinh nhật FC Mobile, rõ cả chương trình giải trí lẫn game"
+T019,Nguyễn Minh Thiện,2026-12-26,v1.0,Hợp lệ,1,0,0,0,0,0,0,0,
+T020,Nguyễn Minh Thiện,2026-12-26,v1.0,Ngoài,0,0,0,0,0,0,0,0,Vlog đời sống bắt tôm hùm đất ở Nhật; sát ranh giới Ẩm thực/Ngoài
+T021,Nguyễn Minh Thiện,2026-12-26,v1.0,Hợp lệ,0,0,0,1,0,0,0,0,Bữa ăn tối ở nhà hàng Nhật Bản (phần lương TikTok là ngoài lề)
+T022,Nguyễn Minh Thiện,2026-12-26,v1.0,Hợp lệ,0,0,0,1,0,0,0,0,Đi chợ mua đồ nấu cơm tối; sát ranh giới vlog đời sống/Ngoài
+T023,Nguyễn Minh Thiện,2026-12-26,v1.0,Hợp lệ,0,0,0,0,0,0,1,0,Tóm tắt/lịch sử phim Game of Thrones; bỏ qua quảng cáo lặp
+T024,Nguyễn Minh Thiện,2026-12-26,v1.0,Hợp lệ,0,0,0,0,1,0,0,0,Bỏ qua quảng cáo khóa học tiếng Đức lặp; sát ranh giới Ngoài
+T025,Nguyễn Minh Thiện,2026-12-26,v1.0,Hợp lệ,0,1,0,0,0,0,0,0,

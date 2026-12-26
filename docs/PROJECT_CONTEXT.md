@@ -1,12 +1,13 @@
 # Ngữ cảnh và tiến độ dự án cho phiên làm việc mới
 
-**Cập nhật: 25/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md); đối chiếu code/artifact hiện tại vì snapshot này có thể cũ sau các thay đổi tiếp theo.
+**Cập nhật: 26/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md) và đối chiếu code, artifact hiện tại.
 
-### Bàn giao góp ý giảng viên SE363 và gán nhãn người — 25/12/2026, 23:44
+### Bàn giao góp ý giảng viên SE363 và gán nhãn người — 26/12/2026
 
-- Đã đối chiếu năm hạng mục với dữ liệu và kết quả hiện có. Snapshot xuất có 11.665 bài/video đã cào. PhoBERT 017 đã hoàn tất trên 8.176/142/141 mẫu train/dev/test với 64,56% dev micro-F1. Checkpoint 016 là mốc tốt nhất đã kiểm tra, 67,38% dev micro-F1 trên nhãn AI, chưa triển khai. Có baseline TF-IDF/SVM và demo Kafka/Spark hoàn tất 3 bài.
-- Ưu tiên hai người gán độc lập và kiểm chứng nhãn nguồn. Hai file Excel trong `outputs/se363-iaa/` đã có guideline cho 8 nhóm cấp 1, 25 bài thử và 300 bài chính thức. Chờ hai phiếu thử trước khi chốt guideline cho vòng chính thức. Gói điều phối có đề xuất AI, giữ kín tới khi có nhãn người đã chốt. Chưa có điểm kappa từ người gán.
-- Bộ 300 có 219 bài khớp tập train 017. Cần khóa tập test nhãn người riêng, loại bài và bản gần trùng đã dùng để train/tune trước khi so sánh SVM, PhoBERT và Qwen3-VL. Kế hoạch còn gồm thống kê nhãn, benchmark pipeline và hồ sơ nộp. [Năm hạng mục, artifact và bước bàn giao](49-se363-review-followup.md)
+- Snapshot xuất có 11.665 bài/video đã cào. PhoBERT 017 đạt 64,56% dev micro-F1 trên 8.176/142/141 mẫu train/dev/test. Lượt 018 đã hoàn tất trên 9.650/142/141 mẫu, đạt 66,90% và xác nhận cleanup Colab. Trong ba lượt 016–018, 016 vẫn cao nhất với 67,38%. Các điểm dev dùng nhãn AI, cả ba checkpoint chưa triển khai. Có baseline TF-IDF/SVM và demo Kafka/Spark hoàn tất 3 bài.
+- Ưu tiên kiểm chứng nhãn nguồn. Hai mẫu Excel trong `outputs/se363-iaa/` có guideline cho 8 nhóm cấp 1, 25 bài thử và 300 bài chính thức. Đã nhận hai phiếu điền đủ v1.0, nhưng nhãn, ngày và mọi ghi chú trùng nhau ở cả hai vòng. Kappa giữa hai file là 1,000. Cần xác minh hai bản gốc được điền độc lập trước khi dùng làm minh chứng hoặc đối chiếu với đề xuất AI. Báo cáo kiểm tra cục bộ nằm ở `outputs/se363-iaa-ket-qua/`.
+- Hai bản Excel cục bộ trong `outputs/se363-iaa-mo-phong/` do cùng AI tạo để kiểm thử, với phiếu B điều chỉnh một số ca ranh giới từ phiếu A. Minh chứng nộp giảng viên cần hai phiếu do hai người thực sự gán độc lập, ghi đúng người gán và tính kappa trước khi phân xử.
+- Bộ 300 có 219 bài khớp tập train 017. Cần khóa tập test nhãn người riêng, loại bài và bản gần trùng đã dùng để train/tune trước khi so sánh SVM, PhoBERT và Qwen3-VL. Việc còn lại gồm thống kê theo nhãn, benchmark pipeline, biểu đồ hồ sơ theo tháng và hoàn thiện slide/hồ sơ nộp. [Năm hạng mục, artifact và bước bàn giao](49-se363-review-followup.md)
 
 ### Campaign 018 tận dụng bài đã cào — 25/12/2026
 
@@ -48,6 +49,10 @@
 - 23:44 đã kiểm tra dataset 018 có 9.650 train, 142 dev và 141 test, tăng 1.474
   mẫu train so với 017. Run `1e0b800f2db545f1` đã tải đủ bundle, Tesla T4 đang
   báo phase training, chưa ghi điểm dev cuối tại mốc kiểm tra.
+- Mốc cuối của run lúc 00:44:43 ngày 26/12 ghi `finished` và
+  `cleanup_confirmed=true`. Đối chiếu `round-01/training/run.json`,
+  `round-01/dataset/manifest.json` và `best-candidate.json`: 66,90% dev
+  micro-F1 trên nhãn AI, checkpoint ghi `deployed=false`.
 
 ### Khôi phục 017 sau khi đổi tài khoản Colab — 24/12/2026, 15:41
 
