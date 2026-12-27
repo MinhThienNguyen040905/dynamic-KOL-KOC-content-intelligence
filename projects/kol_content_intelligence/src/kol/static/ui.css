@@ -58,10 +58,8 @@ dialog::backdrop { background: #102e3b70; backdrop-filter: blur(4px); }
 .operations-history .context-heading h2 { font-size: 18px; }
 .operations-tools h2 { font-size: 18px; }
 .technical-links { border-top: 1px solid var(--line); padding-top: 20px; font-size: 12px; }
-.live-panel .panel-head, .activity-panel .panel-head, .attention-panel .panel-head { padding-top: 22px; }
-.live-empty { font-size: 13px; padding: 20px 0; }
-.recent-copy strong { color: var(--ink); }
-.recent-copy small, .post-sub, .creator-name { color: var(--muted); }
+.live-panel .panel-head, .attention-panel .panel-head { padding-top: 22px; }
+.post-sub, .creator-name { color: var(--muted); }
 body.standalone { margin: 0; padding: 0; max-width: none; background: var(--bg); color: var(--ink); font-size: 14px; line-height: 1.6; }
 .app-sidebar { position: fixed; inset: 0 auto 0 0; width: 224px; background: #142e34; padding: 28px 18px; color: #d8e9e7; display: flex; flex-direction: column; gap: 32px; }
 .app-brand { display: flex; align-items: center; gap: 10px; padding: 0 10px; color: white; text-decoration: none; font-size: 17px; font-weight: 750; }

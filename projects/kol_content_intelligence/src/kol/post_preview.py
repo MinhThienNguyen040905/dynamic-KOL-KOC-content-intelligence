@@ -2,6 +2,7 @@
 
 import os
 import re
+from pathlib import Path
 
 from fastapi import HTTPException
 from fastapi.responses import Response
@@ -9,21 +10,37 @@ from fastapi.responses import Response
 from kol.media_io import image_bytes
 
 
+def _cached_drive_image(asset):
+    uri = asset.get("storage_uri") or asset.get("source_uri") or ""
+    if asset.get("status") != "pending" or not re.fullmatch(r"drive://[A-Za-z0-9_-]+", uri):
+        return None
+    # DriveReader.materialize stores verified assets under this checksum-based path.
+    cache = Path(os.getenv("V2_MEDIA_ROOT", "data/raw")).absolute() / "drive"
+    for suffix in (".jpg", ".png", ".webp"):
+        path = cache / f"{asset['sha256']}{suffix}"
+        if path.is_file():
+            return {**asset, "storage_uri": path.as_uri()}
+    return None
+
+
 def representative_image(content):
-    assets = [
-        asset
-        for asset in content.get("media", [])
-        if asset.get("kind") == "image"
-        and asset.get("status") == "ready"
-        and asset.get("role", "attachment") in ("thumbnail", "attachment")
-        and (asset.get("storage_uri") or "").startswith("file:")
-        and re.fullmatch(r"[a-f0-9]{64}", asset.get("sha256") or "")
-    ]
-    return min(
-        assets,
+    assets = sorted(
+        (
+            asset
+            for asset in content.get("media", [])
+            if asset.get("kind") == "image"
+            and asset.get("role", "attachment") in ("thumbnail", "attachment")
+            and re.fullmatch(r"[a-f0-9]{64}", asset.get("sha256") or "")
+        ),
         key=lambda asset: (asset.get("role") != "thumbnail", asset.get("position", 0)),
-        default=None,
     )
+    for asset in assets:
+        if asset.get("status") == "ready" and (asset.get("storage_uri") or "").startswith("file:"):
+            return asset
+        cached = _cached_drive_image(asset)
+        if cached is not None:
+            return cached
+    return None
 
 
 def thumbnail_url(content, job_id):
@@ -41,6 +58,11 @@ def thumbnail_response(job_id, expected=None):
         raise HTTPException(404, "Post image unavailable")
     request = (job.get("result") or {}).get("request") or job["request"]
     asset = representative_image(request.get("content", {}))
+    # An already-rendered dashboard row can outlive the transition to an analyzed request.
+    if expected is not None and request is not job["request"] and (
+        asset is None or asset["sha256"] != expected
+    ):
+        asset = representative_image(job["request"].get("content", {}))
     if asset is None or (expected is not None and expected != asset["sha256"]):
         raise HTTPException(404, "Post image unavailable")
     try:

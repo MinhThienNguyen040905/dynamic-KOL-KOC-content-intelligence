@@ -25,15 +25,12 @@ creator lên trên hồ sơ, giới hạn chiều cao danh sách để giữ n�
 Trang kiểm thử riêng `/simulation` dùng để phát lại bài từ Drive, đặt nhịp gửi,
 chọn STT/OCR và điều khiển phiên. Mở trang bằng địa chỉ trực tiếp khi kiểm thử.
 Xem [cơ chế và giới hạn replay](23-streaming-handoff.md).
-Khung **Bài đang được xử lý** cập nhật mỗi 5 giây khi mở Tổng quan, hiển thị tối đa
-20 bài có job queued/running/awaiting_sink, mỗi content chỉ một thẻ, ưu tiên running.
-Danh sách trong khung này và **Tiến độ gần đây** có giới hạn chiều cao và cuộn riêng.
-Thẻ ghi tiêu đề, ảnh có sẵn, tài khoản trong link nguồn, thời gian từ lúc tạo job
-và ba trạng thái Chờ xử lý / Phân tích / Lưu kết quả. Running bao gồm chuẩn bị
-media và inference; chưa có tiến độ chi tiết từng bước OCR/STT/model hoặc phần trăm hoàn tất.
-Hiệu ứng nhẹ có hỗ trợ giảm chuyển động. Mất kết nối đánh dấu trạng thái cũ và dừng hiệu ứng.
-Thông báo hoàn tất chỉ xuất hiện khi bài từng ở khung đang xử lý được quan sát
-completed/failed trong danh sách kết quả gần đây.
+Khung **Hoạt động xử lý** cập nhật mỗi 5 giây khi mở Tổng quan. Ba tab dùng cùng
+một vùng danh sách và hiển thị tối đa 4 bài mỗi trang. **Đang xử lý** cho biết bài
+đang phân tích hoặc lưu, **Hàng đợi** hiển thị bài chờ với thời gian chờ, **Kết quả
+mới** hiển thị bài đã hoàn tất hoặc lỗi. API cung cấp tối đa 20 bài hoạt động và
+6 kết quả gần đây, mỗi bài gốc một mục. Nhịp làm mới giữ tab đã chọn. Mất kết nối
+đánh dấu dữ liệu cũ. Thông báo hoàn tất theo dõi các bài chuyển trạng thái.
 Trang bình luận hiển thị ba chỉ số theo creator và danh sách bình luận dạng thẻ, lọc riêng theo bài.
 Danh sách nội dung có nút Bình luận mở chi tiết bài. Ngay dưới nội dung bài là mẫu bình luận
 của đúng content_key, kèm số đã thu và số có kết quả. Mục tổng hợp nhóm các thẻ theo tiêu đề bài nguồn.
@@ -74,9 +71,10 @@ sổ mở đúng lượt đó trong lịch sử. Ưu tiên thumbnail có sẵn c
 attachment đầu theo position. Không tạo keyframe hoặc đếm ảnh thành bài riêng.
 Ảnh thiếu/lỗi dùng khung “Chưa có ảnh”, link gốc vẫn dùng bình thường.
 
-Ảnh đi qua `/v2/pipeline/jobs/{job_id}/thumbnail?sha256=...`, chỉ chọn image ready
-trong request/result đã lưu của job, dùng root guard, checksum và bộ giải mã ảnh
-có giới hạn. Trả JPEG với nosniff/cache private 5 phút; không nhận URI tùy ý,
+Ảnh đi qua `/v2/pipeline/jobs/{job_id}/thumbnail?sha256=...`. Ảnh lấy từ request/result
+đã lưu của job, gồm ảnh ready và ảnh Drive đang pending đã có file theo checksum
+trong cache cục bộ. Endpoint kiểm tra đường dẫn, checksum và giới hạn giải mã ảnh.
+Trả JPEG với nosniff/cache private 5 phút; không nhận URI tùy ý,
 không phục vụ nguyên file raw/SVG, không gọi CDN/Drive/model để lấy ảnh. UI chỉ
 nhận URL ảnh cùng origin ở endpoint này. Có `thumbnail_url` trong evidence/recent;
 không đổi dữ liệu gốc/profile/input_version. Thumbnail vẫn được giữ theo chính
@@ -99,6 +97,7 @@ Kết quả có citations cho mở phần bằng chứng; quote nguyên văn và
   đang xử lý. Đây là trạng thái hàng đợi, không phải đo CPU hoặc chất lượng model.
 - `recent`: tối đa sáu bài hiện hành, ưu tiên trạng thái đang xử lý rồi cập nhật
   mới nhất. Không phải toàn bộ lịch sử job.
+- `recent_results`: tối đa sáu kết quả hiện hành đã hoàn tất hoặc lỗi, dùng trong tab kết quả.
 - `watches`: số nguồn bật và lịch kế tiếp. Trạng thái collector, lỗi/quarantine
   của lượt thu gần nhất vẫn lấy từ automation API. Bản ghi quarantine không được
   cộng thành bài đã phân loại; chưa khẳng định số bản ghi đó là số bài gốc duy nhất.

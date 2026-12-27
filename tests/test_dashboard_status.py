@@ -60,6 +60,10 @@ def test_active_progress_deduplicates_jobs_for_same_post_and_prioritizes_running
     assert body["processing"].get("running", 0) == before["processing"].get("running", 0) + 1
     assert body["processing"].get("queued", 0) == before["processing"].get("queued", 0) + 1
     assert any(r["content_key"] == other.request.content.content_key for r in body["recent"])
+    assert all(r["state"] in {"completed", "failed"} for r in body["recent_results"])
+    assert all(
+        r["content_key"] != other.request.content.content_key for r in body["recent_results"]
+    )
     selected = [
         r for r in body["active_items"] if r["content_key"] == first.request.content.content_key
     ]
@@ -105,7 +109,7 @@ def test_profile_and_overview_share_verified_post_image_without_changing_counts(
     url = selected["evidence"][0]["thumbnail_url"]
     recent = next(
         row
-        for row in snapshot()["recent"]
+        for row in snapshot()["recent_results"]
         if row["content_key"] == envelope.request.content.content_key
     )
     assert recent["thumbnail_url"] == url

@@ -4,6 +4,16 @@ from kol.creator_profiles import CANONICAL
 from kol.db import connect
 from kol.post_preview import thumbnail_url
 
+RECENT_POSTS = (
+    CANONICAL
+    + """SELECT content_key,source,state,updated_at,desired_job_id,
+      request->'content'->>'url' AS url,
+      coalesce(result->'request',request)->'content'->'media' AS media,
+      coalesce(nullif(request->'content'->>'title',''),
+        nullif(request->'content'->>'text',''),nullif(request->'content'->>'caption',''),
+        'Bài đăng chưa có tiêu đề') AS title FROM canonical """
+)
+
 
 def snapshot():
     with connect() as conn:
@@ -25,16 +35,15 @@ def snapshot():
             ) SELECT state,count(*) AS contents FROM active GROUP BY state"""
         ).fetchall()
         recent = conn.execute(
-            CANONICAL
-            + """SELECT content_key,source,state,updated_at,desired_job_id,
-              request->'content'->>'url' AS url,
-              coalesce(result->'request',request)->'content'->'media' AS media,
-              coalesce(nullif(request->'content'->>'title',''),
-                nullif(request->'content'->>'text',''),nullif(request->'content'->>'caption',''),
-                'Bài đăng chưa có tiêu đề') AS title
-            FROM canonical ORDER BY CASE state WHEN 'running' THEN 0 WHEN 'awaiting_sink' THEN 1
+            RECENT_POSTS
+            + """ORDER BY CASE state WHEN 'running' THEN 0 WHEN 'awaiting_sink' THEN 1
               WHEN 'queued' THEN 2 WHEN 'failed' THEN 3 ELSE 4 END,updated_at DESC NULLS LAST
             LIMIT 6"""
+        ).fetchall()
+        recent_results = conn.execute(
+            RECENT_POSTS
+            + """WHERE state IN ('completed','failed')
+            ORDER BY updated_at DESC NULLS LAST,content_key LIMIT 6"""
         ).fetchall()
         active_items = conn.execute(
             """WITH active AS (
@@ -54,7 +63,7 @@ def snapshot():
                 CASE state WHEN 'running' THEN 0 WHEN 'awaiting_sink' THEN 1 ELSE 2 END,
                 created_at,content_key LIMIT 20"""
         ).fetchall()
-        for item in recent + active_items:
+        for item in recent + active_items + recent_results:
             content = {"media": item.pop("media") or []}
             item["thumbnail_url"] = thumbnail_url(content, item.pop("desired_job_id"))
         watches = conn.execute(
@@ -68,6 +77,7 @@ def snapshot():
         "current": current,
         "processing": {row["state"]: row["contents"] for row in processing},
         "recent": recent,
+        "recent_results": recent_results,
         "active_items": active_items,
         "watches": watches,
     }

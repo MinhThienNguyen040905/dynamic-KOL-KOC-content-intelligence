@@ -78,6 +78,31 @@ def test_no_remote_fetch_or_preview_for_nonready_assets(image_job, change):
     assert TestClient(app).get(f"/v2/pipeline/jobs/{JOB}/thumbnail").status_code == 404
 
 
+def test_pending_drive_preview_uses_local_cache_without_changing_request(image_job):
+    file, asset, body = image_job
+    drive_uri = "drive://private-file"
+    asset.update(status="pending", storage_uri=drive_uri)
+    job = v2_store.job_status(JOB)
+    job["result"] = None
+    cache = file.parent / "drive"
+    cache.mkdir()
+    cached_file = cache / f"{asset['sha256']}.jpg"
+    file.rename(cached_file)
+
+    url = thumbnail_url(body["content"], JOB)
+    assert url == f"/v2/pipeline/jobs/{JOB}/thumbnail?sha256={asset['sha256']}"
+    client = TestClient(app)
+    response = client.get(url)
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/jpeg"
+    assert asset["status"] == "pending" and asset["storage_uri"] == drive_uri
+
+    job["result"] = {"request": {"content": {"media": []}}}
+    assert client.get(url).status_code == 200
+    cached_file.write_bytes(b"changed bytes")
+    assert client.get(url).status_code == 404
+
+
 @pytest.mark.parametrize("failure", ["checksum", "missing", "outside", "svg", "stale_hash"])
 def test_endpoint_refuses_missing_changed_outside_or_nonimage_bytes(image_job, failure, tmp_path):
     file, asset, body = image_job

@@ -2,6 +2,16 @@
 
 **Cập nhật: 27/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md) và đối chiếu code, artifact hiện tại.
 
+### Hiện ảnh bài đang xử lý và chờ — 27/12/2026
+
+- Preview dùng được ảnh Drive pending nếu file theo checksum đã có trong cache cục bộ. Endpoint kiểm tra checksum trước khi trả JPEG. Chỉ dùng cache có sẵn, giữ trạng thái media và provenance.
+- Đã triển khai riêng API. 14 test preview đạt. API live trả JPEG hợp lệ cho 1 bài đang xử lý và 19 bài trong hàng đợi được trả về trong lần kiểm tra.
+
+### Thiết kế lại bảng Hoạt động xử lý — 27/12/2026
+
+- Gộp hai danh sách Tổng quan vào một bảng với ba tab **Đang xử lý**, **Hàng đợi** và **Kết quả mới**, 4 bài/trang. Giữ số bài chờ toàn hệ thống, trạng thái từng bước của bài đang chạy và liên kết bài gốc. API thêm `recent_results` cho bài hoàn tất/lỗi, tách khỏi nhóm job đang chạy/chờ.
+- Đã triển khai, 3 test PostgreSQL trong schema riêng và bộ kiểm tra DOM đạt. Kiểm tra ở 1440 px và 390 px với hàng đợi thử 54 bài, phản hồi API live có 6 kết quả gần đây.
+
 ### Khôi phục dashboard khi API tải hồ sơ quá lâu — 27/12/2026
 
 - Log API ghi nhận lỗi DNS tạm thời khi kết nối PostgreSQL trong lúc giả lập đang chạy. Thêm một lần thử lại chỉ với lỗi phân giải tên tạm thời. Dashboard tải lịch sử job riêng khi mở lịch sử ở Vận hành, giữ hồ sơ đã hiển thị khi lỗi và xóa cảnh báo hồ sơ khi lần tải sau thành công.
