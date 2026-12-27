@@ -12,6 +12,9 @@ if (-not (Test-Path -LiteralPath $taskPython)) { $taskPython = 'python' }
 Push-Location $taskRoot
 $taskPreviousRemote = $env:REMOTE_OLLAMA_URL
 try {
+    if (Test-Path -LiteralPath '.local/phobert-predictor.json') {
+        & "$PSScriptRoot/local/start-phobert-predictor.ps1"
+    }
     $taskArgs = @('scripts/prepare_docker.py')
     if ($DriveConfig) { $taskArgs += @('--drive-config', $DriveConfig) }
     if ($CrawlerRoot) { $taskArgs += @('--crawler-root', $CrawlerRoot) }

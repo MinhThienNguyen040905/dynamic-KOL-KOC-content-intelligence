@@ -2,6 +2,14 @@
 
 Cập nhật 19/12/2026 theo yêu cầu giữ kiến trúc hiện tại và bổ sung lựa chọn thử model train. Đã train baseline PhoBERT frozen + head cho 16 nhóm lớn; chưa có dịch vụ suy luận HTTP thật cho checkpoint đó.
 
+## Predictor PhoBERT trên Windows — 27/12/2026
+
+`kol.phobert_predictor` phục vụ checkpoint PhoBERT Colab 016 trên CPU. Predictor dùng VnCoreNLP đã ghim phiên bản, giữ cách chia token và gộp đặc trưng khi train, rồi chạy head cấp 1 và head nhãn con. Checkpoint chỉ nhận cây `draft-0.2` có checksum khớp. Nó phân loại từ văn bản nguồn, transcript và chữ OCR.
+
+Máy dự án lưu đường dẫn môi trường Python, checkpoint, cache VnCoreNLP và digest của artifact trong `.local/phobert-predictor.json`. `scripts/start.ps1` gọi launcher local nếu file này tồn tại. Predictor bind `127.0.0.1:8003`. Docker Desktop gọi qua `TRAINED_CLASSIFIER_URL=http://host.docker.internal:8003/predict`. `/ready` của predictor báo digest đã nạp.
+
+`V2_DEFAULT_CLASSIFIER=trained` chọn sẵn PhoBERT trên các form tạo lượt mới của dashboard khi endpoint đã cấu hình. Khi không đặt biến, dashboard dùng Ollama. Nguồn đã đăng ký lưu lựa chọn riêng qua API đổi mô hình. Giữ fallback Ollama để xử lý ảnh trực tiếp khi không có chữ hoặc khi predictor không dùng được. Các job đã xếp hàng và kết quả lịch sử vẫn gắn với policy của chúng.
+
 ## Hành vi
 
 - Mặc định vẫn dùng `ollama`: Llama cho chữ, Qwen cho chữ + ảnh theo cơ chế hiện có.
@@ -14,7 +22,7 @@ Cập nhật 19/12/2026 theo yêu cầu giữ kiến trúc hiện tại và bổ
 
 ## Thao tác trên giao diện
 
-Trường **Mô hình phân tích** xuất hiện khi nhập Drive, giả lập streaming, đăng ký nguồn theo dõi và phân loại lại. Model hiện tại luôn là lựa chọn ban đầu. Khi chưa cấu hình endpoint trained, lựa chọn trained hiện **chưa cấu hình** và bị vô hiệu hóa.
+Trường **Mô hình phân tích** xuất hiện khi nhập Drive, giả lập streaming, đăng ký nguồn theo dõi và phân loại lại. Giá trị ban đầu lấy từ cấu hình dashboard. Khi chưa cấu hình endpoint trained, lựa chọn trained hiện **chưa cấu hình** và bị vô hiệu hóa.
 
 Với nguồn theo dõi đã có: Vận hành → nguồn → **Đổi mô hình** → chọn model và chính sách dự phòng → **Lưu cho các lượt thu tiếp theo**. Việc này không thay đổi các job đã xếp hàng. Các job đó tiếp tục dùng policy đã lưu; collector chụp policy nguồn khi claim lượt thu mới. Các form nhập/giả lập/phân loại lại giữ lựa chọn cho chính lượt được tạo, không có công tắc toàn cục làm thay đổi các job khác.
 

@@ -36,7 +36,7 @@ Thí nghiệm cải thiện sau vòng train không tăng điểm:
 [giữ encoder và refit head](docs/37-phobert-head-refit.md).
 [Ứng viên từ/ký tự](docs/39-lexical-topic-model.md) đã tăng dev/test F1 trên bộ
 nhãn AI hiện có; giữ riêng để đánh giá, chưa triển khai.
-Đã train PhoBERT cho 16 nhóm lớn và fine-tune tiếp hai block cuối; chưa tích hợp predictor vào hệ thống.
+Đã train PhoBERT cho 16 nhóm lớn và fine-tune tiếp hai block cuối. Predictor cục bộ hiện dùng checkpoint Colab 016.
 Đã có [model phân cấp thử nghiệm](docs/43-hierarchical-topic-training.md) cho16 nhóm
 lớn và122 nhãn con đủ dữ liệu; giữ riêng để đánh giá, chưa triển khai.
 Code, dữ liệu, lịch sử và credential bình luận được giữ để nâng cấp sau. Hai service bình luận thuộc
@@ -81,9 +81,10 @@ Vận hành. Xem [bố cục và ý nghĩa số liệu](docs/26-dashboard-worksp
 
 Airflow dùng tài khoản `admin`; mật khẩu khởi tạo lấy từ `AIRFLOW_ADMIN_PASSWORD` trong `.env`, mặc định local là `airflow_local_dev`. Volume auth giữ mật khẩu sau lần đầu.
 
-Có thể chọn **model hiện tại** hoặc kết nối **model đã train cho văn bản** khi nhập Drive,
-giả lập, theo dõi nguồn và phân loại lại. Model hiện tại vẫn là mặc định; chưa có
-checkpoint thì lựa chọn trained hiển thị chưa cấu hình. Xem [cấu hình và chính sách dự phòng](docs/30-trained-classifier.md).
+Có thể chọn **Ollama** hoặc **model đã train cho văn bản** khi nhập Drive,
+giả lập, theo dõi nguồn và phân loại lại. Máy dự án dùng PhoBERT 016 qua predictor
+local. Cấu hình `V2_DEFAULT_CLASSIFIER` xác định lựa chọn ban đầu trên dashboard.
+Xem [cách khởi động predictor và chính sách dự phòng](docs/30-trained-classifier.md).
 
 Gán nhãn đề xuất cho dataset Drive bằng `scripts/annotate-drive.ps1`: dùng lại media/STT/OCR
 của V2, ưu tiên Claude rồi chuyển local khi đạt cap/quota, có checkpoint và nhãn chờ duyệt.

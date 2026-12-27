@@ -1,6 +1,26 @@
 # Ngữ cảnh và tiến độ dự án cho phiên làm việc mới
 
-**Cập nhật: 26/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md) và đối chiếu code, artifact hiện tại.
+**Cập nhật: 27/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md) và đối chiếu code, artifact hiện tại.
+
+### Dọn dung lượng C: và D: — 27/12/2026
+
+- Dọn 81 mục cache build có thể tạo lại của project. Cache Docker giảm từ 16,19 GB còn 3,846 GB. Sau TRIM và lần thu gọn DiskPart được người dùng cho phép, file `D:\Docker_Data\DockerDesktopWSL\disk\docker_data.vhdx` giảm từ 43,38 xuống 31,63 GiB. Giữ các image đang dùng, volume và checkpoint streaming.
+- Trên D: gỡ bản tải Ollama `qwen3-vl:2b` không dùng, thu hồi 1,76 GiB. Giữ `qwen3-vl:2b-instruct` và `llama3.2:3b` đang cấu hình. Theo xác nhận riêng của người dùng, xóa đúng một MP4 7,25 GiB trong thư mục staging của lượt crawler `13-47-1-12` đã hủy. Giữ metadata và lịch sử, không thay đổi Drive. Hai kết nối Drive báo lỗi refresh token khi kiểm tra bản sao của video.
+- Trên C: nén NTFS 10 object của các lượt đã hoàn tất, giảm tổng dung lượng cấp phát 2.306.554.746 byte (~2,15 GiB). SHA-256 của các object mới nén khớp trước và sau. Cả 12 snapshot resume của 010–015 được giữ ở đúng đường dẫn và đã nén, trong đó sáu bản đã được nén từ trước. Sau đợt dọn, C: còn khoảng 16,7 GiB và D: khoảng 22,7 GiB.
+- Đã khởi động lại stack bằng `scripts/start.ps1`. Health của pipeline và Airflow đạt, dashboard vẫn chọn backend trained, PhoBERT 016 báo sẵn sàng, lượt thử trước đó vẫn lưu ở PostgreSQL và bình luận vẫn tắt.
+
+### PhoBERT 016 triển khai cục bộ — 27/12/2026
+
+- Nạp checkpoint Colab 016 vào predictor phân cấp chạy CPU trên Windows tại `127.0.0.1:8003`. Dùng lại VnCoreNLP, chunking, pooling và các ngưỡng đã lưu. Digest artifact `dbd08c80f3b32adc8f9ebea57acc512b2a575a01807e8354449c2fc07a47e30e`. Cây `draft-0.2` được kiểm tra theo checksum. `scripts/start.ps1` khởi động predictor theo cấu hình `.local/phobert-predictor.json`.
+- Dashboard chọn sẵn model đã train qua `V2_DEFAULT_CLASSIFIER=trained`. Nguồn TikTok đang bật đã chuyển các lượt tiếp theo sang trained, có fallback Ollama. Đầu vào API cũ không gửi policy backend tiếp tục theo mặc định cũ. Không phân loại lại hàng loạt.
+- Job tổng hợp `phobert-016-deployment-smoke-20261227` đi qua Kafka/Spark/worker và hoàn tất ở PostgreSQL, ghi `backend=trained`, `fallback=false`, hai đường dẫn Làm đẹp. Kiểm tra predictor với checksum cây sai trả 409. Có 30 test adapter đạt và script kiểm tra dashboard đạt. Đây là kiểm chứng tích hợp. Điểm dev của 016 vẫn dựa trên nhãn AI.
+- Lượt triển khai dùng image cục bộ đóng gói mã nguồn hiện tại trên lớp phụ thuộc Docker sẵn có. Build đầy đủ dừng ở bước tạo wheel PySpark. Airflow báo healthy và bình luận vẫn tắt. [Vận hành predictor](30-trained-classifier.md)
+
+### Khởi động hệ thống — 27/12/2026
+
+- Khởi động Docker Desktop rồi chạy `scripts/start.ps1` với cấu hình hiện có. Compose hoàn tất `--wait`, toàn bộ dịch vụ dài hạn V2 và Airflow healthy, ba container khởi tạo thoát mã 0.
+- Dashboard, pipeline health, AI readiness và Airflow health trả HTTP 200. Airflow báo metadatabase, scheduler, triggerer và DAG processor healthy. API báo bình luận tắt, hai container bình luận vẫn dừng và hai DAG bình luận vẫn pause.
+- Kiểm tra lần này xác nhận khởi động và readiness. Benchmark và đánh giá chất lượng phân loại vẫn theo kế hoạch ở mục bàn giao góp ý giảng viên.
 
 ### Bàn giao góp ý giảng viên SE363 và gán nhãn người — 26/12/2026
 

@@ -19,6 +19,7 @@ class TrainedSettings:
     url: str = ""
     timeout: float = 120
     max_text_bytes: int = 131072
+    default_backend: str = "ollama"
 
     @classmethod
     def from_env(cls):
@@ -26,6 +27,7 @@ class TrainedSettings:
             url=os.getenv("TRAINED_CLASSIFIER_URL", "").strip(),
             timeout=float(os.getenv("TRAINED_CLASSIFIER_TIMEOUT_SECONDS", "120")),
             max_text_bytes=int(os.getenv("TRAINED_CLASSIFIER_MAX_TEXT_BYTES", "131072")),
+            default_backend=os.getenv("V2_DEFAULT_CLASSIFIER", "ollama"),
         )
 
 
@@ -49,7 +51,9 @@ class TrainedPrediction(Contract):
 
 def classifier_options(settings):
     return {
-        "default": "ollama",
+        "default": "trained"
+        if settings.url and settings.default_backend == "trained"
+        else "ollama",
         "classifiers": [
             {"id": "ollama", "label": "Model hiện tại (chữ + ảnh)", "configured": True},
             {
