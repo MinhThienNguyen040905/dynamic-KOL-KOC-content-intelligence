@@ -51,11 +51,8 @@ dialog::backdrop { background: #102e3b70; backdrop-filter: blur(4px); }
 .overview-metrics strong { font-size: 34px; }
 .activity-hero { padding: 24px; }
 .activity-copy h2 { font-size: 23px; }
-.source-tools, .operations-history { border: 1px solid var(--line); border-radius: 14px; background: white; margin-bottom: 24px; }
-.source-tools > summary, .operations-history > summary { cursor: pointer; padding: 20px 24px; font-weight: 650; font-size: 14px; }
-.source-tools .simulation-panel { border: 0; box-shadow: none; margin: 0; }
-.source-tools .simulation-body { padding-top: 0; }
-.simulation-intro { color: var(--muted); margin-bottom: 18px; font-size: 13px; line-height: 1.7; }
+.operations-history { border: 1px solid var(--line); border-radius: 14px; background: white; margin-bottom: 24px; }
+.operations-history > summary { cursor: pointer; padding: 20px 24px; font-weight: 650; font-size: 14px; }
 .operations-history > .context-bar { border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: 0; margin: 0; padding: 20px 24px; }
 .operations-history .jobs-panel { border: 0; box-shadow: none; margin: 0; }
 .operations-history .context-heading h2 { font-size: 18px; }

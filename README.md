@@ -82,7 +82,8 @@ Vận hành. Xem [bố cục và ý nghĩa số liệu](docs/26-dashboard-worksp
 Airflow dùng tài khoản `admin`; mật khẩu khởi tạo lấy từ `AIRFLOW_ADMIN_PASSWORD` trong `.env`, mặc định local là `airflow_local_dev`. Volume auth giữ mật khẩu sau lần đầu.
 
 Có thể chọn **Ollama** hoặc **model đã train cho văn bản** khi nhập Drive,
-giả lập, theo dõi nguồn và phân loại lại. Máy dự án dùng PhoBERT 016 qua predictor
+theo dõi nguồn và phân loại lại. Kiểm thử phát lại bài từ Drive ở trang riêng
+`http://localhost:8000/simulation`. Máy dự án dùng PhoBERT 016 qua predictor
 local. Cấu hình `V2_DEFAULT_CLASSIFIER` xác định lựa chọn ban đầu trên dashboard.
 Xem [cách khởi động predictor và chính sách dự phòng](docs/30-trained-classifier.md).
 

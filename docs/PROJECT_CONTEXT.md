@@ -2,10 +2,40 @@
 
 **Cập nhật: 27/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md) và đối chiếu code, artifact hiện tại.
 
+### Khôi phục dashboard khi API tải hồ sơ quá lâu — 27/12/2026
+
+- Log API ghi nhận lỗi DNS tạm thời khi kết nối PostgreSQL trong lúc giả lập đang chạy. Thêm một lần thử lại chỉ với lỗi phân giải tên tạm thời. Dashboard tải lịch sử job riêng khi mở lịch sử ở Vận hành, giữ hồ sơ đã hiển thị khi lỗi và xóa cảnh báo hồ sơ khi lần tải sau thành công.
+- Đã triển khai lại API, kiểm tra DOM và retry DNS bằng mock. Sau deploy đo ba lượt health và hồ sơ TikTok đều HTTP 200, khoảng 2,1 giây từ host khi giả lập còn chạy và có 41 job chờ, 1 job running ở mốc cuối.
+
+### Mở nhánh phân loại của từng bài — 27/12/2026
+
+- Nhãn trong **Chủ đề / Kết quả** mở trực tiếp chi tiết phân tích và hiển thị đầy đủ đường dẫn cấp cha → cấp con đã lưu. Nếu danh sách dùng kết quả lịch sử, mở đúng job từ bài đang hiển thị. Đã triển khai, kiểm tra DOM với đường dẫn nhiều cấp và lượt lịch sử, kiểm tra bấm nhãn trên dữ liệu live.
+
+### Giới hạn chiều cao hai danh sách Tổng quan — 27/12/2026
+
+- Khung **Bài đang được xử lý** và **Tiến độ gần đây** cuộn riêng và giữ vị trí cuộn khi dữ liệu làm mới. Đã triển khai và kiểm tra trình duyệt 1366 px và 390 px với phản hồi thử 20 bài đang xử lý và 6 mục gần đây. Giới hạn số bài của API giữ nguyên.
+
+### Kiểm tra Groq STT — 27/12/2026
+
+- Worker V2 đọc được cấu hình STT người dùng vừa điền. Một request thật qua đường tách âm thanh của worker gửi mẫu tiếng Anh tổng hợp ngắn tới Groq `whisper-large-v3-turbo`; kết quả trả đúng câu thử, `cached=false`, `database_persisted=false`. Mẫu dùng thiết lập ngôn ngữ riêng cho phép thử. Chưa đánh giá STT tiếng Việt trên video thật.
+- Trang `/simulation` tích sẵn STT cho lượt mới theo yêu cầu người dùng. Đã xác nhận HTML live và kiểm tra form gửi đúng policy khi giữ hoặc bỏ chọn.
+
+### Khôi phục kết nối Google Drive — 27/12/2026
+
+- Crawler và Docker cùng trỏ tới thư mục hiện có nhưng Google trả `invalid_grant`. Người dùng đã xác nhận lại OAuth. Đã xác minh tài khoản đọc được thư mục cũ trước khi cập nhật token cục bộ của crawler và Docker.
+- API `/v2/pipeline/drive-runs` trả HTTP 200 với 7 lượt. Lượt `tiktok-3-12-5-18` trả 9 creator qua API danh sách creator, và container simulator đọc được cả 7 lượt. Kiểm tra chỉ đọc metadata, chưa khởi tạo lượt phát bài.
+- Trong 7 lượt đang thấy, 4 lượt có creator hợp lệ, 3 lượt trả danh sách rỗng. Trang `/simulation` đã hiển thị trạng thái tải, rỗng hoặc lỗi ngay cạnh ô Creator. Kiểm tra trực tiếp lượt `13-47-1-12` báo rỗng và lượt `tiktok-3-12-5-18` chọn được creator.
+
+### Tách công cụ kiểm thử streaming khỏi dashboard — 27/12/2026
+
+- Chuyển form phát lại Drive, chọn creator và điều khiển phiên sang trang `/simulation`. Dashboard chính đã bỏ các điều khiển và không gọi API trạng thái giả lập. Cả hai trang dùng cùng API và pipeline V2 hiện có.
+- API đã phục vụ trang riêng. Kiểm tra DOM cho chọn creator, cấu hình model, retry Drive, tạm dừng/tiếp tục/dừng đạt. Kiểm tra trực tiếp ở 1366 px và 390 px xác nhận dashboard không gửi request giả lập và trang riêng chọn PhoBERT theo mặc định local.
+
 ### Giả lập streaming Drive theo creator — 27/12/2026
 
 - Dashboard tải danh sách creator từ metadata của lượt Drive đang chọn. Phiên giả lập có thể lọc chính xác theo nền tảng và ID creator trước khi áp giới hạn số bài. Bộ lọc được giữ khi chế độ liên tục kiểm tra dữ liệu mới trong cùng lượt Drive. Migration `014` giữ tương thích với phiên cũ.
 - Kiểm thử schema PostgreSQL riêng xác nhận outbox chỉ nhận bài đúng creator qua nhiều lần quét; 16 test đạt và bộ kiểm tra DOM đạt. Đối chiếu thêm bản sao cục bộ của lượt Drive có 9 creator: chọn một tài khoản, 8/8 bài được chuẩn bị đều khớp. Không tạo lượt giả lập trên dashboard live trong lúc kiểm tra. API và simulator đã được cập nhật; Drive live trả lỗi refresh token nên chưa chạy thử qua tài khoản Drive thật. [Vận hành giả lập](23-streaming-handoff.md)
+- Google từ chối làm mới đăng nhập với `invalid_grant`, API danh sách Drive trả HTTP 503. Đã triển khai thông báo cạnh ô chọn và nút tải lại danh sách, kiểm tra trực tiếp cả hai trong trình duyệt. Cần cấp lại quyền Drive để khôi phục danh sách thật.
 
 ### Đặt lại dữ liệu dashboard V2 — 27/12/2026
 

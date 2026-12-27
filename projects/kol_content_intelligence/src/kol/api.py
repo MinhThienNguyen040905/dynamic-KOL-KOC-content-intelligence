@@ -43,6 +43,11 @@ def streaming_dashboard():
     return FileResponse(Path(__file__).parent / "static" / "streaming.html")
 
 
+@app.get("/simulation", include_in_schema=False)
+def simulation_page():
+    return FileResponse(Path(__file__).parent / "static" / "simulation.html")
+
+
 @app.get("/assets/ui.css", include_in_schema=False)
 def ui_styles():
     return FileResponse(Path(__file__).parent / "static" / "ui.css", media_type="text/css")

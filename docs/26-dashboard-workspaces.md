@@ -5,8 +5,7 @@ Dashboard `/` có bốn mục, đổi bằng sidebar hoặc hash URL:
 Giao diện dùng chung `static/ui.css` qua route `/assets/ui.css` để đồng bộ màu,
 kiểu chữ, bảng, form, dialog và trạng thái focus. Streaming và Prototype V1
 có khung điều hướng cùng phong cách. Nhánh bình luận vẫn theo cờ bật/tắt hiện hành.
-Tổng quan ưu tiên tiến độ bài; cấu hình nguồn/giả lập nằm trong mục mở rộng,
-tự mở khi có lượt giả lập hoạt động. Vận hành ưu tiên nguồn theo dõi; lịch sử
+Tổng quan ưu tiên tiến độ bài. Vận hành ưu tiên nguồn theo dõi; lịch sử
 xử lý, phạm vi và phân loại lại nằm trong mục mở rộng. Bookmark processing tự mở mục này.
 
 | Mục | Nội dung |
@@ -23,11 +22,12 @@ Chọn creator khác về tab Tổng quan; bấm chủ đề trong tóm tắt ho
 tab Bài đăng với bộ lọc nhánh. Bộ lọc thời gian có nút riêng ở đầu hồ sơ;
 phạm vi, phiên bản và biểu đồ mặc định thu gọn. Màn hình nhỏ xếp danh sách
 creator lên trên hồ sơ, giới hạn chiều cao danh sách để giữ nội dung dễ tiếp cận.
-Tổng quan có chọn chế độ Giả lập streaming từ Drive, giới hạn bài/nhịp gửi,
-STT/OCR và nút bắt đầu/dừng. Theo dõi tiến độ gửi riêng với tiến độ AI;
-xem [cơ chế và giới hạn replay](23-streaming-handoff.md).
+Trang kiểm thử riêng `/simulation` dùng để phát lại bài từ Drive, đặt nhịp gửi,
+chọn STT/OCR và điều khiển phiên. Mở trang bằng địa chỉ trực tiếp khi kiểm thử.
+Xem [cơ chế và giới hạn replay](23-streaming-handoff.md).
 Khung **Bài đang được xử lý** cập nhật mỗi 5 giây khi mở Tổng quan, hiển thị tối đa
 20 bài có job queued/running/awaiting_sink, mỗi content chỉ một thẻ, ưu tiên running.
+Danh sách trong khung này và **Tiến độ gần đây** có giới hạn chiều cao và cuộn riêng.
 Thẻ ghi tiêu đề, ảnh có sẵn, tài khoản trong link nguồn, thời gian từ lúc tạo job
 và ba trạng thái Chờ xử lý / Phân tích / Lưu kết quả. Running bao gồm chuẩn bị
 media và inference; chưa có tiến độ chi tiết từng bước OCR/STT/model hoặc phần trăm hoàn tất.
@@ -68,7 +68,9 @@ Bookmark cũ `#topics`, `#source`, `#processing` được chuyển tới mục c
 
 Danh sách bài trong hồ sơ và hoạt động gần đây có ảnh đại diện. Bấm vùng ảnh/
 tiêu đề mở **link bài gốc trong tab mới**; nút **Phân tích** và nút thêm chủ đề mở
-chi tiết nội bộ. Ưu tiên thumbnail có sẵn của video, nếu là bài ảnh thì lấy ảnh
+chi tiết nội bộ. Bấm nhãn trong cột **Chủ đề / Kết quả** để xem đầy đủ đường dẫn
+từ chủ đề cấp 1 đến nhánh được gán. Nếu danh sách đang lọc theo phiên bản cũ, cửa
+sổ mở đúng lượt đó trong lịch sử. Ưu tiên thumbnail có sẵn của video, nếu là bài ảnh thì lấy ảnh
 attachment đầu theo position. Không tạo keyframe hoặc đếm ảnh thành bài riêng.
 Ảnh thiếu/lỗi dùng khung “Chưa có ảnh”, link gốc vẫn dùng bình thường.
 

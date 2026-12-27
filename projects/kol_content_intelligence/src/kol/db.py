@@ -1,4 +1,5 @@
 from pathlib import Path
+from time import sleep
 
 import psycopg
 from psycopg.rows import dict_row
@@ -9,7 +10,14 @@ from kol.models import Analysis, Event
 
 
 def connect():
-    return psycopg.connect(settings.database_url, row_factory=dict_row, connect_timeout=10)
+    options = {"row_factory": dict_row, "connect_timeout": 10}
+    try:
+        return psycopg.connect(settings.database_url, **options)
+    except psycopg.OperationalError as exc:
+        if "temporary failure in name resolution" not in str(exc).lower():
+            raise
+    sleep(0.25)
+    return psycopg.connect(settings.database_url, **options)
 
 
 def migrate():

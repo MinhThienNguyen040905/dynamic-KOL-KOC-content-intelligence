@@ -7,17 +7,18 @@ const assert = require('node:assert/strict');
 const localRequire = createRequire(path.resolve('.local/dashboard-checks/package.json'));
 const { JSDOM, VirtualConsole } = localRequire('jsdom');
 const html = fs.readFileSync('projects/kol_content_intelligence/src/kol/static/v2.html', 'utf8');
+const simulationHtml = fs.readFileSync('projects/kol_content_intelligence/src/kol/static/simulation.html', 'utf8');
 const taxonomy = JSON.parse(fs.readFileSync('data/taxonomies/kol-topics-draft-v0.2.json', 'utf8'));
 const errors = [], calls = [], scrollEvents=[], sourceClicks=[];
 const previewUrl='/v2/pipeline/jobs/'+'a'.repeat(64)+'/thumbnail?sha256='+'b'.repeat(64);
-let simulation=null,trainedConfigured=false;
+let simulation=null,trainedConfigured=false,driveUnavailable=false;
 const mutations=[];
 let releaseProfile, overviewFailure=false, sourceFailure=false, mobile=false, schedulerOnline=true, profileStatus=200;
 let snapshot={checked_at:'2026-12-15T09:00:00Z',current:{total:30,completed:22,failed:0,needs_review:0},processing:{running:2,queued:4},watches:{enabled:1,next_run_at:'2026-12-15T15:00:00Z'},recent:[{title:'<img src=x onerror=alert(1)>',source:'tiktok',state:'running',updated_at:'2026-12-15T09:00:00Z'}]};
 snapshot.recent[0].url='https://www.tiktok.com/@fixture/video/123';snapshot.recent[0].thumbnail_url=previewUrl;
 snapshot.recent[0].content_key='active-post';snapshot.active_items=[{...snapshot.recent[0],created_at:'2026-12-15T08:59:00Z'}];
 const profile={creator:{creator_id:'Creator thử nghiệm',source:'tiktok'},total_contents:10,processing_states:{completed:8,running:1,failed:1},coverage:{total_contents:10,with_analysis:8},partitions:[],evidence:[],run_ids:['fixture-only']};
-const topicAnalysis={status:'classified',taxonomy_version:'draft-0.2',model_version:'fixture-only',topic_paths:[['food'],['beauty'],['technology'],['travel']]};
+const topicAnalysis={status:'classified',taxonomy_version:'draft-0.2',model_version:'fixture-only',topic_paths:[['food'],['beauty'],['technology','technology.devices','technology.devices.smartphones'],['travel']]};
 profile.evidence=[{content_key:'fixture-post',creator_id:'native-id',title:'Bài thử nhiều chủ đề',published_at:'2026-12-15T09:00:00Z',url:'https://www.tiktok.com/@fixture/video/123',analysis:topicAnalysis}];
 profile.evidence[0].thumbnail_url=previewUrl;
 const vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e.message));
@@ -43,7 +44,8 @@ const dom=new JSDOM(html,{url:'http://localhost:8000',runScripts:'dangerously',p
     if(url.includes('/contents/fixture-post'))return Response.json({content:{desired_job_id:'current',request:{content:{title:'Bài thử nhiều chủ đề',source:'tiktok',creator_id:'native-id',source_revision:'r1',published_at:'2026-12-15T09:00:00Z'}}},history:[{job_id:'older',state:'completed',attempts:1,updated_at:'2026-12-14T09:00:00Z',result:{result:{analysis:{...topicAnalysis,topic_paths:[['beauty']]}}}},{job_id:'current',state:'completed',attempts:1,updated_at:'2026-12-15T09:00:00Z',result:{result:{analysis:topicAnalysis}}}]});
     if(url.includes('/profile')){if(!releaseProfile)await new Promise(resolve=>{releaseProfile=resolve;});if(profileStatus!==200)return Response.json({detail:'Person not found'},{status:profileStatus});return Response.json(profile);}
     if(url.includes('/jobs'))return Response.json([{job_id:'old-error',content_key:'post-1',state:'failed',attempts:1,error:{http_status:502},updated_at:'2026-12-14T09:00:00Z'}]);
-    if(url.endsWith('/drive-runs'))return Response.json([{name:'Drive fixture'}]);
+    if(url.endsWith('/drive-runs'))return driveUnavailable?Response.json({detail:'Drive connection unavailable'},{status:503}):Response.json([{name:'Drive fixture'},{name:'Empty fixture'}]);
+    if(url.includes('/drive-run-creators?')&&url.includes('Empty+fixture'))return Response.json([]);
     if(url.includes('/drive-run-creators?'))return Response.json([
       {source:'tiktok',creator_id:'creator-a',sample_url:'https://www.tiktok.com/@fixture/video/123',posts:3},
       {source:'youtube',creator_id:'creator-a',sample_url:'https://www.youtube.com/watch?v=test',posts:1},
@@ -63,6 +65,7 @@ const dom=new JSDOM(html,{url:'http://localhost:8000',runScripts:'dangerously',p
   };
 }});
 const w=dom.window,$=id=>w.document.getElementById(id);
+let simulationDom;
 w.document.addEventListener('click',event=>{const link=event.target.closest('a[target="_blank"]');if(link){event.preventDefault();sourceClicks.push(link.href);}},true);
 async function waitFor(predicate){for(let i=0;i<150;i++){if(predicate())return;await new Promise(r=>setTimeout(r,10));}throw Error('DOM check timed out');}
 function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').click();}
@@ -107,44 +110,72 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   assert.equal($('livePosts').querySelectorAll('.live-post.running').length,1);
   assert.equal($('livePosts').querySelector('[aria-current=step]').textContent,'Phân tích');
   assert($('livePosts').querySelector('[data-live-time]').textContent.includes('Trong hàng đợi'));
-  const liveCard=$('livePosts').firstChild;w.renderOverview();assert.equal($('livePosts').firstChild,liveCard);
+  for(const id of ['livePosts','recentWork']){
+    assert($(id).classList.contains('overview-list'));
+    assert.equal($(id).tabIndex,0);
+  }
+  const liveCard=$('livePosts').firstChild,recentCard=$('recentWork').firstChild;
+  w.renderOverview();assert.equal($('livePosts').firstChild,liveCard);assert.equal($('recentWork').firstChild,recentCard);
   assert.equal($('metricTotal').textContent,'—'); // A slow selected profile cannot block global progress.
   releaseProfile();await waitFor(()=>$('metricTotal').textContent==='10');
   assert.equal($('globalTotal').textContent,'30'); // Creator scope cannot overwrite global counts.
+  assert(!calls.some(url=>url.includes('/jobs')));
   assert.equal($('attentionItems').textContent.includes('bài đang có lỗi'),false); // Old failed jobs stay in history.
   assert.equal($('recentWork').querySelectorAll('img').length,1);assert.match($('recentWork').querySelector('strong').textContent,/<img/);
   $('recentWork').querySelector('.recent-link').click();assert.equal(sourceClicks.length,1);assert.equal($('detailDialog').open,false);
   const ids=[...w.document.querySelectorAll('[id]')].map(n=>n.id);assert.equal(ids.length,new Set(ids).size);
-  for(const prefix of ['import','reprocess','simulation','watch']){
+  for(const prefix of ['import','reprocess','watch']){
     assert.equal($(prefix+'Classifier').value,'ollama');
     assert.equal($(prefix+'Classifier').options[1].disabled,true);
     assert.equal($(prefix+'FallbackRow').hidden,true);
     assert.match($(prefix+'ClassifierNote').textContent,/chưa được cấu hình/);
   }
-  $('simulationMode').value='replay';await $('simulationMode').onchange();
-  $('simulationDrive').value='Drive fixture';
-  await $('simulationDrive').onchange();
-  assert.equal($('simulationCreator').options.length,3);
-  assert.match($('simulationCreator').options[1].textContent,/@fixture/);
-  $('simulationCreator').selectedIndex=1;
-  await $('simulationForm').onsubmit({preventDefault(){}});
-  assert.match($('simulationText').textContent,/1\/3/);
-  assert.equal($('simulationStart').disabled,true);
-  await $('simulationPause').onclick();assert.equal(simulation.state,'paused');
-  await $('simulationPause').onclick();assert.equal(simulation.state,'running');
-  await $('simulationStop').onclick();assert.match($('simulationText').textContent,/Đã dừng/);
-  assert.equal($('simulationStart').disabled,false);
+  assert.equal($('simulationForm'),null);assert(!calls.some(url=>url.includes('/simulations')));
+  driveUnavailable=true;
+  simulationDom=new JSDOM(simulationHtml,{url:'http://localhost:8000/simulation',runScripts:'dangerously',virtualConsole:vc,beforeParse(window){
+    window.AbortSignal=global.AbortSignal;window.fetch=w.fetch;window.setInterval=()=>0;
+  }});
+  const sim=id=>simulationDom.window.document.getElementById(id);
+  await waitFor(()=>!sim('simulationDriveRetry').hidden);
+  assert.equal(sim('simulationDrive').disabled,true);assert.equal(sim('simulationCreator').disabled,true);
+  assert.equal(sim('simulationStart').disabled,true);
+  assert.match(sim('simulationDriveStatus').textContent,/đăng nhập lại Google Drive/);
+  driveUnavailable=false;await sim('simulationDriveRetry').onclick();
+  assert.equal(sim('simulationDrive').disabled,false);assert.equal(sim('simulationDriveRetry').hidden,true);
+  sim('simulationDrive').value='Empty fixture';await sim('simulationDrive').onchange();
+  assert.equal(sim('simulationCreator').disabled,true);assert.equal(sim('simulationStart').disabled,true);
+  assert.match(sim('simulationCreatorStatus').textContent,/chọn một lượt Drive khác/);
+  sim('simulationDrive').value='Drive fixture';
+  await sim('simulationDrive').onchange();
+  assert.match(sim('simulationCreatorStatus').textContent,/Tìm thấy 2 creator/);
+  assert.equal(sim('simulationCreator').options.length,3);
+  assert.match(sim('simulationCreator').options[1].textContent,/@fixture/);
+  sim('simulationCreator').selectedIndex=1;
+  assert.equal(sim('simulationStt').checked,true);
+  await sim('simulationForm').onsubmit({preventDefault(){}});
+  assert.equal(mutations.findLast(m=>m.url.endsWith('/simulations')).body.policy.stt,true);
+  assert.match(sim('simulationText').textContent,/1\/3/);
+  assert.equal(sim('simulationStart').disabled,true);
+  await sim('simulationPause').onclick();assert.equal(simulation.state,'paused');
+  await sim('simulationPause').onclick();assert.equal(simulation.state,'running');
+  await sim('simulationStop').onclick();assert.match(sim('simulationText').textContent,/Đã dừng/);
+  assert.equal(sim('simulationStart').disabled,false);
   trainedConfigured=true;await w.loadClassifierOptions();
-  for(const prefix of ['import','reprocess','simulation','watch']){
+  for(const prefix of ['import','reprocess','watch']){
     assert.equal($(prefix+'Classifier').options[1].disabled,false);
     $(prefix+'Classifier').value='trained';$(prefix+'Classifier').onchange();
     $(prefix+'Fallback').checked=false;
     assert.equal($(prefix+'FallbackRow').hidden,false);
     assert.match($(prefix+'ClassifierNote').textContent,/Không đọc trực tiếp hình ảnh/);
   }
-  await $('simulationForm').onsubmit({preventDefault(){}});
+  await simulationDom.window.loadClassifierOptions();
+  assert.equal(sim('simulationClassifier').options[1].disabled,false);
+  sim('simulationClassifier').value='trained';sim('simulationClassifier').onchange();
+  sim('simulationFallback').checked=false;
+  sim('simulationStt').checked=false;
+  await sim('simulationForm').onsubmit({preventDefault(){}});
   assert.deepEqual(mutations.findLast(m=>m.url.endsWith('/simulations')).body.policy,{stt:false,ocr:true,classifier_backend:'trained',trained_fallback:false});
-  await $('simulationStop').onclick();
+  await sim('simulationStop').onclick();
   await $('importForm').onsubmit({preventDefault(){}});w.clearTimeout(w.eval('importTimer'));
   assert.equal(mutations.findLast(m=>m.url.endsWith('/import-drive')).body.policy.classifier_backend,'trained');
   await $('reprocessForm').onsubmit({preventDefault(){}});
@@ -155,7 +186,7 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   $('source-fixtureFallback').checked=false;
   const sourceControls=$('source-fixtureClassifier').closest('details');await sourceControls.querySelector('button').onclick();
   assert.deepEqual(mutations.findLast(m=>m.url.endsWith('/classifier')).body,{classifier_backend:'trained',trained_fallback:false});
-  for(const prefix of ['import','reprocess','simulation','watch']){$(prefix+'Classifier').value='ollama';$(prefix+'Classifier').onchange();}
+  for(const prefix of ['import','reprocess','watch']){$(prefix+'Classifier').value='ollama';$(prefix+'Classifier').onchange();}
   clickView('creators');assert.equal($('overview').hidden,true);assert.equal($('creatorDirectory').hidden,false);assert.equal($('creatorProfile').hidden,false);assert.equal($('operations').hidden,true);
   assert.equal(w.document.querySelector('nav [aria-current=page]').dataset.view,'creators');assert.equal($('creatorCards').querySelector('[role=progressbar]').getAttribute('aria-valuenow'),'80');
   $('creatorCards').querySelector('.creator-card').click();await waitFor(()=>scrollEvents.includes('contextBar'));
@@ -184,12 +215,15 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   const original=$('contents').querySelector('.post-link');assert.equal(original.href,'https://www.tiktok.com/@fixture/video/123');assert.equal(original.target,'_blank');assert.match(original.rel,/noopener/);
   const cover=original.querySelector('img');assert(cover);assert.equal(cover.loading,'lazy');cover.click();assert.equal(sourceClicks.length,2);assert.equal($('detailDialog').open,false);
   cover.dispatchEvent(new w.Event('error'));assert.equal(original.querySelector('img'),null);assert.match(original.textContent,/Chưa có ảnh/);
-  assert.equal($('contents').querySelectorAll('.paths span').length,3);$('contents').querySelector('.paths button').click();await waitFor(()=>$('detailBody').querySelector('.history-item'));
+  assert.equal($('contents').querySelectorAll('.paths .topic-result').length,4);$('contents').querySelector('.paths button').click();await waitFor(()=>$('detailBody').querySelector('.history-item'));
+  assert.match($('detailBody').querySelector('.analysis-paths').textContent,/Công nghệ → .* → Điện thoại thông minh/);
   assert.equal($('detailBody').querySelectorAll('div.history-item .paths .pill').length,4);assert.equal($('detailBody').querySelector('details.history-item').open,false);assert.match($('detailBody').querySelector('div.history-item').textContent,/Kết quả hiện hành/);$('detailDialog').close();
+  await w.showContent('fixture-post','older');assert.equal($('detailBody').querySelector('details.history-item').open,true);assert.match($('detailBody').querySelector('.history-item').textContent,/Kết quả đang xem/);$('detailDialog').close();
   $('contents').querySelector('.detail-post').click();await waitFor(()=>$('detailBody').querySelector('.history-item'));assert($('detailDialog').open);$('detailDialog').close();
   profile.evidence[0].url='javascript:alert(1)';profile.evidence[0].thumbnail_url='https://untrusted.example/image.jpg';await w.view();assert.equal($('contents').querySelector('.post-link'),null);assert.equal($('contents').querySelector('img'),null);
   profile.evidence[0].url='https://www.tiktok.com/@fixture/video/123';profile.evidence[0].thumbnail_url=previewUrl;await w.view();
   clickView('operations');assert.equal($('creatorProfile').hidden,true);assert.equal($('operations').hidden,false);assert.equal($('contextBar').hidden,false);assert.equal(w.document.querySelector('.watch-audit').open,false);
+  $('operationHistory').open=true;await w.loadJobs();assert(calls.some(url=>url.includes('/jobs')));
   $('openImport').click();assert($('importDialog').open);$('importDialog').close();
   clickView('overview');assert.equal($('contextBar').hidden,true);
   overviewFailure=true;await w.loadOverview();assert.equal($('activityHero').dataset.stale,'true');assert.match($('activityTitle').textContent,/Chưa đọc được/);await w.loadAutomation();assert.match($('activityTitle').textContent,/Chưa đọc được/);
@@ -204,9 +238,10 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   clickView('overview');assert.equal(new w.URL(w.location.href).searchParams.get('creator'),'p1-fixture');
   profileStatus=503;await w.view();assert.equal($('message').classList.contains('error'),true);
   assert.equal(new w.URL(w.location.href).searchParams.get('creator'),'p1-fixture');
+  profileStatus=200;await w.view({quiet:true});assert.equal($('message').classList.contains('error'),false);
   profileStatus=404;await w.view();assert.equal($('overview').hidden,false);
   assert.equal(new w.URL(w.location.href).searchParams.has('creator'),false);
   assert.equal($('message').classList.contains('error'),false);assert.equal($('message').textContent,'');
   assert.equal(errors.length,0,errors.join('\n'));assert(calls.some(c=>c.endsWith('/dashboard/status')));
-  dom.window.close();console.log('PASS: navigation, global/creator progress, safe previews and source links, image fallback, separate analysis, multi-label details, stale recovery, source errors, dialogs, mobile menu.');
-})().catch(error=>{dom.window.close();console.error(error);process.exitCode=1;});
+  simulationDom.window.close();dom.window.close();console.log('PASS: dashboard navigation, separate simulation page, progress, previews, source links, analysis, stale recovery, and mobile menu.');
+})().catch(error=>{simulationDom?.window.close();dom.window.close();console.error(error);process.exitCode=1;});

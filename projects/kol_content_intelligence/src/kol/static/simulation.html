@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kiểm thử streaming · KOL Intelligence</title>
+<link rel="stylesheet" href="/assets/ui.css">
+<style>
+.standalone main { max-width: 810px; }
+.form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 18px; }
+.form-grid .full { grid-column: 1 / -1; min-width: 0; }
+.form-field { display: grid; gap: 6px; }
+.form-field select, .form-field input { width: 100%; }
+.check-row { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; }
+.check-row input { margin-top: 4px; }
+[hidden] { display: none !important; }
+.form-help { font-size: 13px; margin: 8px 0; }
+.form-help:empty, #simulationMessage:empty { display: none; }
+#simulationForm > .form-help { margin: 16px 0; }
+#simulationProgress { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 16px; overflow-wrap: anywhere; }
+#simulationBar { width: 100%; accent-color: var(--purple); }
+.standalone button:disabled { cursor: default; opacity: .58; }
+@media(max-width:560px) { .form-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body class="standalone">
+<main>
+<header class="page-intro">
+<a href="/">← Về dashboard</a>
+<h1>Kiểm thử streaming</h1>
+<p>Phát bài đã thu từ Drive theo nhịp để kiểm tra quá trình xử lý.</p>
+</header>
+<section aria-labelledby="simulationHeading">
+<h2 id="simulationHeading">Phát lại bài từ Drive</h2>
+<form id="simulationForm">
+<div class="form-grid">
+<label class="form-field full">Mô hình phân tích<select id="simulationClassifier"><option value="ollama">Ollama (chữ và ảnh)</option><option value="trained" disabled>Model đã train (văn bản)</option></select></label>
+<p class="form-help full" id="simulationClassifierNote"></p>
+<label class="check-row full" id="simulationFallbackRow" hidden><input id="simulationFallback" type="checkbox" checked>Dùng Ollama nếu model đã train gặp lỗi</label>
+<div class="full"><label class="form-field">Lượt dữ liệu Drive<select id="simulationDrive" aria-describedby="simulationDriveStatus" required disabled><option value="">Chọn lượt dữ liệu</option></select></label>
+<p class="form-help" id="simulationDriveStatus" role="status"></p><button class="btn" id="simulationDriveRetry" type="button" hidden>Tải lại danh sách Drive</button></div>
+<div class="full"><label class="form-field">Creator<select id="simulationCreator" aria-describedby="simulationCreatorStatus" disabled><option value="">Chọn lượt Drive trước</option></select></label>
+<p class="form-help" id="simulationCreatorStatus" role="status"></p><button class="btn" id="simulationCreatorRetry" type="button" hidden>Tải lại danh sách creator</button></div>
+<label class="check-row full"><input id="simulationContinuous" type="checkbox" checked>Chạy liên tục đến khi tạm dừng hoặc dừng</label><label class="form-field" id="simulationLimitField" hidden>Số bài tối đa<input id="simulationLimit" type="number" min="1" max="1000" value="10" required></label>
+<label class="form-field">Gửi một bài mỗi (giây)<input id="simulationInterval" type="number" min="1" max="3600" value="30" required></label>
+<label class="check-row"><input id="simulationOcr" type="checkbox" checked>Đọc chữ trong ảnh</label>
+<label class="check-row"><input id="simulationStt" type="checkbox" checked>STT qua API ngoài (có thể dùng quota)</label></div>
+<p class="form-help">Chạy liên tục sẽ kiểm tra bài mới trong lượt Drive mỗi phút sau khi phát hết bài hiện có. Các bài đã gửi được ghi nhớ để tránh phát trùng.</p>
+<button class="btn primary" id="simulationStart" type="submit" disabled>Bắt đầu gửi bài</button>
+</form>
+<div id="simulationMessage" role="status" aria-live="polite"></div>
+<div id="simulationProgress" hidden><p id="simulationText"></p><progress id="simulationBar" max="1" value="0" aria-label="Bài đã bàn giao vào pipeline"></progress>
+<p id="simulationJobs" class="muted"></p><button id="simulationPause" class="btn" type="button">Tạm dừng</button><button id="simulationStop" class="btn" type="button">Dừng gửi thêm</button></div>
+</section>
+</main>
+<script>
+
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n||0).toLocaleString('vi-VN');
+function options(id,values,placeholder){
+  const select=$(id),previous=select.value;
+  select.replaceChildren(new Option(placeholder,''),...values.map(value=>new Option(value.label||value,value.value||value)));
+  if([...select.options].some(option=>option.value===previous))select.value=previous;
+}
+async function api(path,body){
+  const init=body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};
+  const response=await fetch('/v2/pipeline'+path,{...init,signal:AbortSignal.timeout(30000)});
+  const result=await response.json();
+  if(!response.ok)throw Error(typeof result.detail==='string'?result.detail:'HTTP '+response.status);
+  return result;
+}
+function classifierPolicy(){
+  return {classifier_backend:$('simulationClassifier').value,trained_fallback:$('simulationFallback').checked};
+}
+function updateClassifierNote(){
+  const trained=$('simulationClassifier').value==='trained';
+  $('simulationFallbackRow').hidden=!trained;
+  $('simulationClassifierNote').textContent=trained?'PhoBERT dùng văn bản, transcript và chữ OCR. Không đọc trực tiếp hình ảnh.':'';
+}
+async function loadClassifierOptions(){
+  const select=$('simulationClassifier');
+  try{
+    const registry=await api('/classifiers');
+    const configured=registry.classifiers.some(model=>model.id==='trained'&&model.configured);
+    select.options[1].disabled=!configured;
+    if(configured&&registry.default==='trained')select.value='trained';
+    updateClassifierNote();
+  }catch{}
+}
+$('simulationClassifier').onchange=updateClassifierNote;
+let simulation=null;
+let creatorListRun=null,creatorListRequest=0;
+function simulationIsActive(){return ['queued','preparing','running','waiting','paused'].includes(simulation?.state);}
+function updateSimulationStart(){
+  $('simulationStart').disabled=simulationIsActive()||creatorListRun!==$('simulationDrive').value;
+}
+async function loadSimulation(){
+  try{
+    simulation=(await api('/simulations')).simulation;
+    updateSimulationStart();
+    if(!simulation){$('simulationProgress').hidden=true;return;}
+    const s=simulation,active=simulationIsActive();
+    const labels={paused:'Đã tạm dừng phát bài',waiting:'Chờ dữ liệu mới trên Drive',queued:'Chờ chuẩn bị dữ liệu Drive',preparing:'Đang đọc dữ liệu Drive',running:'Đang gửi bài theo nhịp',sent:'Đã bàn giao hết bài của lượt này',stopped:'Đã dừng gửi thêm bài',failed:'Lượt giả lập gặp lỗi'};
+    $('simulationProgress').hidden=false;
+    $('simulationText').textContent=(labels[s.state]||s.state)+' · '+s.sent+'/'+(s.total??s.content_limit)+' bài'+(s.continuous?' hiện có · Chạy liên tục':'')+' · '+s.source_run+(s.creator_id?' · '+s.creator_source+' / '+s.creator_id:'');
+    $('simulationBar').max=s.total||s.content_limit;$('simulationBar').value=s.sent;
+    $('simulationPause').hidden=!active;$('simulationPause').textContent=s.state==='paused'?'Tiếp tục':'Tạm dừng';
+    $('simulationStop').hidden=!active;
+    const processing=s.processing||{};
+    $('simulationJobs').textContent='Đã xử lý '+(processing.completed||0)+' · Đang phân tích '+(processing.running||0)+' · Đang chờ '+(processing.queued||0)+' · Đang lưu '+(processing.awaiting_sink||0)+' · Lỗi '+(processing.failed||0)+(s.report?.quarantined?' · '+s.report.quarantined+' bản ghi thiếu dữ liệu':'')+(s.error_code?' · '+s.error_code:'');
+  }catch{$('simulationMessage').textContent='Chưa đọc được trạng thái giả lập. Bấm Làm mới để thử lại.';}
+}
+async function loadSimulationDriveRuns(){
+  const drive=$('simulationDrive'),status=$('simulationDriveStatus'),retry=$('simulationDriveRetry');
+  if(retry.disabled)return;
+  drive.disabled=true;retry.disabled=true;retry.hidden=true;
+  creatorListRun=null;++creatorListRequest;
+  $('simulationCreator').disabled=true;
+  $('simulationCreatorStatus').textContent='';
+  $('simulationCreatorRetry').hidden=true;
+  updateSimulationStart();
+  status.textContent='Đang tải danh sách Drive…';
+  try{
+    const rows=await api('/drive-runs');
+    options('simulationDrive',rows.map(r=>r.name),rows.length?'Chọn lượt dữ liệu':'Drive chưa có lượt dữ liệu');
+    drive.disabled=!rows.length;
+    status.textContent=rows.length?'':'Chưa tìm thấy lượt dữ liệu trong thư mục Drive đã kết nối.';
+    await loadSimulationCreators();
+  }catch{
+    options('simulationDrive',[],'Chưa tải được dữ liệu Drive');
+    await loadSimulationCreators();
+    status.textContent='Không tải được danh sách Drive. Kiểm tra kết nối hoặc đăng nhập lại Google Drive trong tool crawler rồi tải lại danh sách.';
+    retry.hidden=false;
+  }finally{retry.disabled=false;}
+}
+$('simulationDriveRetry').onclick=loadSimulationDriveRuns;
+async function loadSimulationCreators(){
+  const run=$('simulationDrive').value,request=++creatorListRequest,select=$('simulationCreator');
+  const status=$('simulationCreatorStatus'),retry=$('simulationCreatorRetry');
+  creatorListRun=null;
+  select.disabled=true;
+  retry.hidden=true;
+  options('simulationCreator',[],run?'Đang đọc danh sách creator…':'Chọn lượt Drive trước');
+  status.textContent=run?'Đang đọc bài và tìm creator của lượt này…':'';
+  updateSimulationStart();
+  if(!run)return;
+  try{
+    const creators=await api('/drive-run-creators?'+new URLSearchParams({source_run:run}));
+    if(request!==creatorListRequest)return;
+    const entries=creators.map(({source,creator_id,sample_url,posts})=>{
+      let handle='';
+      try{handle=new URL(sample_url).pathname.split('/').find(part=>part.startsWith('@'))||'';}catch{}
+      return {value:JSON.stringify({source,creator_id}),label:source+' · '+(handle||creator_id)+' · '+fmt(posts)+' bài'};
+    });
+    if(!entries.length){
+      options('simulationCreator',[],'Không có creator để chọn');
+      status.textContent='Lượt này không có bài hợp lệ để xác định creator. Hãy chọn một lượt Drive khác.';
+      return;
+    }
+    options('simulationCreator',entries,'Tất cả creator trong lượt này');
+    select.disabled=false;
+    creatorListRun=run;
+    status.textContent='Tìm thấy '+fmt(entries.length)+' creator trong lượt này.';
+    updateSimulationStart();
+  }catch(e){
+    if(request!==creatorListRequest)return;
+    options('simulationCreator',[],'Chưa tải được creator');
+    status.textContent=e.message;
+    retry.hidden=false;
+  }
+}
+$('simulationDrive').onchange=loadSimulationCreators;
+$('simulationCreatorRetry').onclick=loadSimulationCreators;
+$('simulationForm').onsubmit=async event=>{
+  event.preventDefault();if($('simulationStart').disabled)return;
+  $('simulationStart').disabled=true;
+  try{
+    const selected=$('simulationCreator').value;
+    await api('/simulations',{source_run:$('simulationDrive').value,creator:selected?JSON.parse(selected):null,limit:Number($('simulationLimit').value),continuous:$('simulationContinuous').checked,interval_seconds:Number($('simulationInterval').value),policy:{stt:$('simulationStt').checked,ocr:$('simulationOcr').checked,...classifierPolicy()}});
+    $('simulationMessage').textContent='Đã tạo lượt giả lập. Dừng gửi thêm sẽ giữ các bài đã bàn giao tiếp tục được phân tích.';
+    await loadSimulation();
+  }catch(e){$('simulationMessage').textContent=e.message;updateSimulationStart();}
+};
+$('simulationContinuous').onchange=()=>{$('simulationLimitField').hidden=$('simulationContinuous').checked;};
+$('simulationPause').onclick=async()=>{
+  if(!simulation)return;
+  $('simulationPause').disabled=true;
+  try{
+    const action=simulation.state==='paused'?'resume':'pause';
+    await api('/simulations/'+encodeURIComponent(simulation.simulation_id)+'/'+action,{});
+    await loadSimulation();
+  }catch(e){$('simulationMessage').textContent=e.message;}
+  finally{$('simulationPause').disabled=false;}
+};
+$('simulationStop').onclick=async()=>{
+  if(!simulation)return;
+  $('simulationStop').disabled=true;
+  try{await api('/simulations/'+encodeURIComponent(simulation.simulation_id)+'/stop',{});await loadSimulation();$('simulationMessage').textContent='Đã dừng gửi thêm. Các bài đã bàn giao tiếp tục được xử lý.';}
+  catch(e){$('simulationMessage').textContent=e.message;}
+  finally{$('simulationStop').disabled=false;}
+};
+
+loadSimulation();
+loadSimulationDriveRuns();
+loadClassifierOptions();
+setInterval(()=>{if(!document.hidden)loadSimulation();},5000);
+</script>
+</body></html>

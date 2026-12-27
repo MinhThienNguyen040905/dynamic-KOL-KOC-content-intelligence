@@ -98,9 +98,9 @@ Migration 013 bổ sung continuous/waiting/paused; phiên cũ giữ chế độ 
 Chưa tự quét các thư mục run Drive khác. Bỏ chọn Chạy liên tục để dùng số bài
 giới hạn như mô tả bên dưới.
 
-Dashboard Tổng quan có mục **Nguồn bài gửi vào hệ thống**. Chọn **Giả lập streaming từ Drive**,
-chọn lượt dữ liệu, **Creator**, số bài (1–1000) và khoảng cách gửi (1–3600 giây), rồi bấm
-**Bắt đầu gửi bài**. Mặc định 10 bài, 30 giây/bài, OCR bật và STT tắt.
+Mở trang kiểm thử riêng tại `http://localhost:8000/simulation`. Chọn lượt Drive,
+**Creator**, số bài (1–1000) và khoảng cách gửi (1–3600 giây), rồi bấm
+**Bắt đầu gửi bài**. Form mặc định 10 bài, 30 giây/bài, bật OCR và STT.
 Một lượt chạy hữu hạn, dừng khi đạt giới hạn hoặc hết bài hợp lệ. Chỉ một lượt
 đang phát tại một thời điểm; không tự lặp vô hạn dữ liệu cũ.
 
@@ -117,8 +117,7 @@ khi backlog job từ 100 trở lên, việc phát chờ giảm tải. Outbox →
 worker AI vẫn xử lý thật; giữ thời điểm nguồn và checksum.
 
 **Dừng gửi thêm** ngừng tạo sự kiện tiếp theo. Bài đã vào outbox hoặc pipeline tiếp
-tục được phân tích. Chọn lại chế độ Theo dõi nguồn thực chỉ đổi form hiển thị;
-muốn kết thúc lượt đang chạy dùng nút Dừng. Nguồn creator thật vẫn theo lịch độc lập.
+tục được phân tích. Nguồn creator thật vẫn theo lịch độc lập.
 Đóng tab không dừng simulator. Khối tiến độ phân biệt bài đã bàn giao và job đã
 hoàn tất/lỗi; trạng thái Đã bàn giao hết bài chưa đồng nghĩa AI xử lý xong.
 
