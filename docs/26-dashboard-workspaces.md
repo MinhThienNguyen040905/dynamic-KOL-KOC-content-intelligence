@@ -51,6 +51,16 @@ tỷ trọng theo điểm phần trăm, kèm tử/mẫu số từng kỳ. Một 
 thì báo chưa đủ dữ liệu để so sánh. Các bài review/thiếu dữ liệu không đóng góp chủ đề.
 Tóm tắt độc lập với bộ lọc nhánh đang mở nhưng vẫn theo bộ lọc ngày và phiên bản.
 Không gọi model để tạo phần tóm tắt.
+
+Trong tab **Tổng quan** của từng creator, mục **Tỷ trọng chủ đề theo tháng**
+hiển thị nhóm cấp 1 đang chọn theo tháng đăng, giờ Việt Nam. Mỗi hàng có tỷ
+trọng, số bài có chủ đề, số bài có nhãn và tổng số bài đã xử lý của tháng
+trong phiên bản đang xem. Mỗi bài đóng góp tối đa một lần cho mỗi chủ đề.
+Chênh lệch tính theo điểm phần trăm khi cả tháng đó và tháng liền trước có
+bài được gán nhãn. Bấm hàng có bài thuộc chủ đề để xem các liên kết nguồn.
+Biểu đồ dùng cùng bộ lọc ngày, model và taxonomy với hồ sơ và cập nhật theo
+chu kỳ làm mới dashboard.
+
 Chi tiết media/lỗi nguồn của từng lượt thu cũng mặc định thu gọn. Bài có nhiều
 chủ đề hiển thị ba nhãn đầu, nút `+N chủ đề` mở chi tiết đầy đủ; không sửa nhãn.
 Trang streaming `/streaming`, API và prototype V1 vẫn truy cập từ Vận hành.

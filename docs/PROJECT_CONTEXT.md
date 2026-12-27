@@ -2,6 +2,11 @@
 
 **Cập nhật: 27/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md) và đối chiếu code, artifact hiện tại.
 
+### Tỷ trọng chủ đề theo tháng trên dashboard — 27/12/2026
+
+- Thêm biểu đồ trong **Creator theo dõi → Tổng quan**. Chọn chủ đề cấp 1 để xem tỷ trọng trên bài có nhãn từng tháng đăng (UTC+7), số bài và chênh lệch so với tháng liền trước nếu cả hai tháng có nhãn. Bấm tháng để mở liên kết các bài đóng góp. Dữ liệu cùng phiên bản model/taxonomy và bộ lọc ngày của hồ sơ, cập nhật theo nhịp dashboard.
+- Đã triển khai giao diện trên API hiện hành và kiểm tra trực tiếp ở 1366 px và 390 px. Kiểm thử DOM dùng nhiều tháng, ngày sát ranh giới UTC+7, bài nhiều nhánh, tháng thiếu nhãn và đổi chủ đề. Hồ sơ TikTok dùng để kiểm tra live chỉ có bài tháng 12/2026. Biểu đồ 5 tài khoản × 50 bài trong hồ sơ nộp vẫn là minh chứng nhiều tháng. [Vận hành dashboard](26-dashboard-workspaces.md)
+
 ### Dọn dung lượng C: và D: — 27/12/2026
 
 - Dọn 81 mục cache build có thể tạo lại của project. Cache Docker giảm từ 16,19 GB còn 3,846 GB. Sau TRIM và lần thu gọn DiskPart được người dùng cho phép, file `D:\Docker_Data\DockerDesktopWSL\disk\docker_data.vhdx` giảm từ 43,38 xuống 31,63 GiB. Giữ các image đang dùng, volume và checkpoint streaming.

@@ -223,6 +223,22 @@ h1 {font-size:clamp(28px,3vw,40px); line-height:1.18}
 #creatorProfile .insights-body {padding:14px 22px 22px}
 #creatorProfile .insights-summary {font-size:16px;padding:16px;margin-bottom:22px}
 #creatorProfile .insights-grid {gap:24px}
+.monthly-topics {margin-bottom:24px}
+.monthly-topics .panel-head {gap:14px;flex-wrap:wrap}
+.monthly-topics .field-inline {margin:0}
+.monthly-body {padding:4px 22px 20px}
+.month-legend {color:var(--muted);font-size:12px;margin:4px 0 14px}
+.month-row {display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;background:white;text-align:left;border-top:1px solid var(--line);padding:12px 8px;color:#244b3c;font:inherit;font-size:13px}
+.month-row:not(:disabled):hover,.month-row[aria-expanded=true] {background:#edf6f0}
+.month-row:disabled {cursor:default}
+.month-bar {display:block;height:8px;background:#e4eee8;border-radius:8px;margin:5px 0;overflow:hidden}
+.month-bar>span {display:block;height:100%;background:#26785e;border-radius:inherit}
+.month-sample,.month-delta {display:block;color:#4e675d;font-size:11px}
+.month-delta {white-space:nowrap;text-align:right}
+.month-sources {border-top:1px solid var(--line);margin-top:6px;padding-top:12px}
+.month-sources ul {margin:8px 0 0;padding-left:20px;max-height:240px;overflow:auto}
+.month-sources li {margin:6px 0;overflow-wrap:anywhere}
+@media(max-width:540px){.monthly-body{padding:4px 14px 16px}.month-row{grid-template-columns:5em minmax(0,1fr);gap:5px 8px}.month-delta{grid-column:2;text-align:left}}
 .profile-identity {font-size:11px;color:var(--muted);margin-bottom:18px}
 .profile-identity summary {cursor:pointer;color:var(--muted)}
 .profile-identity .creator-banner {margin-top:10px}
@@ -348,6 +364,11 @@ h1 {font-size:clamp(28px,3vw,40px); line-height:1.18}
 <div class="insights-grid"><section><h3>Chủ đề nổi bật</h3><div id="insightsTopics"></div></section>
 <section><h3>Thay đổi chủ đề gần đây</h3><p id="insightsPeriod" class="muted"></p><div id="insightsChanges"></div></section></div>
 <p id="insightsNote" class="form-help"></p></div></section>
+<section class="panel monthly-topics" id="monthlyTopics" aria-labelledby="monthlyTitle" hidden>
+<div class="panel-head"><div><h2 id="monthlyTitle">Tỷ trọng chủ đề theo tháng</h2><p id="monthlyVersion"></p></div>
+<label class="field-inline">Chủ đề<select id="monthlyTopic"></select></label></div>
+<div class="monthly-body"><p class="month-legend" id="monthlyLegend"></p><div id="monthlyRows"></div>
+<div class="month-sources" id="monthlySources" aria-live="polite" hidden></div></div></section>
 <details class="profile-charts"><summary>Nhịp đăng và trạng thái phân loại</summary><div class="charts"><section class="panel"><div class="panel-head"><div><h2>Nhịp nội dung</h2><p>Số bài đã xử lý theo ngày đăng · UTC+7</p></div><span class="pill gray">Theo ngày</span></div><div class="chart-meta"><strong id="chartTotal">—</strong><span><i class="legend-dot"></i><span id="chartLabel">bài gốc</span></span></div><div class="chart" id="timeline"><div class="chart-empty">Đang tải diễn biến nội dung…</div></div></section><section class="panel"><div class="panel-head"><div><h2>Trạng thái phân loại</h2><p>Kết quả trong phiên bản đang chọn</p></div><svg class="icon muted"><use href="#i-grid"/></svg></div><div class="distribution"><div class="donut" id="donut"></div><div class="distribution-legend" id="distributionLegend"></div></div><div class="panel-note">Hoàn tất xử lý có thể bao gồm bài chưa có nhãn chủ đề.</div></section></div>
 </details></div><div class="content-layout creator-sections"><section class="panel" id="topics" data-creator-panel="topics" role="tabpanel" aria-labelledby="creatorTab-topics" hidden><div class="panel-head"><div><h2>Khám phá chủ đề</h2><p>Chọn nhánh để xem nội dung liên quan</p></div><button class="icon-btn" id="clearNode" title="Bỏ lọc chủ đề" aria-label="Bỏ lọc chủ đề"><svg class="icon"><use href="#i-refresh"/></svg></button></div><div class="tree-search"><svg class="icon"><use href="#i-search"/></svg><input id="treeSearch" placeholder="Tìm trong cây chủ đề…" aria-label="Tìm chủ đề"></div><div class="tree" id="tree"><div class="chart-empty" style="padding:30px">Đang tải cây chủ đề…</div></div><div class="tree-footer"><strong id="nodeCount">—</strong> chủ đề · Mỗi bài / mỗi nhánh tính một lần</div></section>
 <section class="panel" id="source" data-creator-panel="posts" role="tabpanel" aria-labelledby="creatorTab-posts" hidden><div class="panel-head"><div><h2>Nội dung nguồn <span class="count-label" id="evidenceCount">0 bài</span></h2><p>Từ kết quả phân loại đến bài đăng gốc</p></div><span id="nodeTag" class="filter-tag" hidden><span id="nodeTagName"></span><button id="removeNode" aria-label="Bỏ lọc nhánh">×</button></span></div><div class="table-toolbar"><label class="table-search"><svg class="icon"><use href="#i-search"/></svg><input id="contentSearch" placeholder="Tìm bài đăng, creator…" aria-label="Tìm nội dung nguồn"></label><span class="small muted" id="searchCount"></span></div><div class="table-scroll"><table><thead><tr><th>Nội dung</th><th>Creator / Ngày đăng</th><th>Chủ đề / Kết quả</th><th></th></tr></thead><tbody id="contents"><tr><td colspan="4" class="empty-cell">Đang tải nội dung…</td></tr></tbody></table></div><div class="pagination"><span id="pageInfo">Chưa có nội dung</span><div class="page-buttons"><button class="icon-btn" id="prevPage" aria-label="Trang trước">‹</button><span class="page-number" id="pageNumber">1</span><button class="icon-btn" id="nextPage" aria-label="Trang sau">›</button></div></div></section></div>
@@ -502,6 +523,9 @@ function renderCreatorCards(){
 function chooseCreator(key){
   setCreatorTab('overview');
   $('creatorInsights').hidden=true;
+  $('monthlyTopics').hidden=true;
+  $('monthlyTopic').value='';
+  openTopicMonth=null;
   requestId++;activeCreator=key;selectedNode=null;page=1;filters.creator_id='';modelVersions=new Set();filters.model_version='';
   const url=new URL(location.href);if(key)url.searchParams.set('creator',key);else url.searchParams.delete('creator');history.replaceState(null,'',url);setPage('creators');
   scopeSelection[$('scope').value]=activeCreator;syncAccountSelect();renderCreatorCards();if(hasSelection())view().then(loaded=>{if(loaded&&activeCreator===key&&currentPage==='creators')$('contextBar').scrollIntoView({block:'start',behavior:'smooth'});});else renderNoRun();
@@ -547,10 +571,99 @@ function creatorInsightData(profile,partition,taxonomy){
   }).filter(node=>node.delta>0.0001).sort((a,b)=>b.delta-a.delta||a.name.localeCompare(b.name,'vi'));
   return {evidence:unique,classified,topics,end,recent,previous,changes};
 }
+let openTopicMonth=null;
+const monthlyPercent=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:1});
+function monthlyTopicData(evidence,topic){
+  const buckets=new Map();
+  for(const post of evidence){
+    const timestamp=Date.parse(post.published_at);
+    if(!Number.isFinite(timestamp))continue;
+    const date=new Date(timestamp+7*3600000),month=date.getUTCFullYear()*12+date.getUTCMonth();
+    if(!buckets.has(month))buckets.set(month,{month,total:0,labeled:0,posts:[]});
+    const bucket=buckets.get(month);
+    bucket.total++;
+    if(post.analysis.status!=='classified')continue;
+    bucket.labeled++;
+    if(post.analysis.topic_paths.some(path=>path[0]===topic))bucket.posts.push(post);
+  }
+  const share=bucket=>bucket?.labeled?100*bucket.posts.length/bucket.labeled:null;
+  return [...buckets.values()].sort((a,b)=>b.month-a.month).map(bucket=>{
+    const ratio=share(bucket),previous=share(buckets.get(bucket.month-1));
+    return {...bucket,ratio,delta:ratio===null||previous===null?null:ratio-previous};
+  });
+}
+function monthlyLabel(month){return String(month%12+1).padStart(2,'0')+'/'+Math.floor(month/12);}
+function renderMonthlyTopics(data,partition){
+  const panel=$('monthlyTopics'),select=$('monthlyTopic'),rows=$('monthlyRows'),sources=$('monthlySources');
+  panel.hidden=!isCreatorScope()||!hasSelection();
+  if(panel.hidden)return;
+  const previousTopic=select.value;
+  select.replaceChildren(...data.topics.map(topic=>new Option(topic.name,topic.id)));
+  select.disabled=!data.topics.length;
+  if(data.topics.some(topic=>topic.id===previousTopic))select.value=previousTopic;
+  if(!data.topics.length)select.append(new Option('Chưa có chủ đề',''));
+  $('monthlyVersion').textContent=partition?partition.taxonomy_version+' · '+modelLabel(partition.model_version):'';
+  const renderRows=()=>{
+    const topic=select.value;
+    const months=topic?monthlyTopicData(data.evidence,topic):[];
+    rows.replaceChildren();
+    sources.hidden=true;
+    sources.replaceChildren();
+    $('monthlyLegend').textContent=months.length
+      ?'Theo ngày đăng (giờ Việt Nam). Tỷ trọng tính trên bài có nhãn trong tháng, chênh lệch so với tháng liền trước. Chọn tháng để mở bài nguồn.'
+      :'';
+    if(!months.length){
+      rows.append(el('p','Chưa có bài với nhãn chủ đề và ngày đăng trong phạm vi này.','insight-empty'));
+      return;
+    }
+    const buttons=new Map();
+    const showSources=bucket=>{
+      sources.replaceChildren();
+      for(const [month,button] of buttons)button.setAttribute('aria-expanded',String(month===openTopicMonth));
+      sources.hidden=!bucket;
+      if(!bucket)return;
+      sources.append(el('strong','Bài nguồn tháng '+monthlyLabel(bucket.month)));
+      const list=el('ul');
+      for(const post of bucket.posts){
+        const item=el('li'),title=post.title||'Bài đăng';
+        item.append(sourceLink(post.url,title)||el('span',title));
+        list.append(item);
+      }
+      sources.append(list);
+    };
+    for(const bucket of months){
+      const button=el('button',undefined,'month-row');
+      button.type='button';button.disabled=!bucket.posts.length;
+      button.setAttribute('aria-controls','monthlySources');
+      const text=el('span'),bar=el('span',undefined,'month-bar'),fill=el('span');
+      bar.setAttribute('aria-hidden','true');fill.style.width=(bucket.ratio??0)+'%';bar.append(fill);
+      text.append(el('strong',bucket.ratio===null?'Chưa có nhãn':monthlyPercent.format(bucket.ratio)+'%'),bar,
+        el('span',fmt(bucket.posts.length)+' / '+fmt(bucket.labeled)+' bài có nhãn · '+fmt(bucket.total)+' đã xử lý','month-sample'));
+      const rounded=bucket.delta===null?null:(Math.round(bucket.delta*10)/10||0);
+      const change=rounded===null?'—':(rounded>0?'+':'')+monthlyPercent.format(rounded)+' điểm %';
+      const delta=el('span',change,'month-delta');
+      delta.title=rounded===null?'Chưa đủ dữ liệu so với tháng liền trước':'So với tháng liền trước';
+      button.append(el('strong',monthlyLabel(bucket.month)),text,delta);
+      buttons.set(bucket.month,button);
+      button.onclick=()=>{
+        openTopicMonth=openTopicMonth===bucket.month?null:bucket.month;
+        showSources(openTopicMonth===null?null:bucket);
+        if(openTopicMonth!==null)sources.scrollIntoView({block:'nearest'});
+      };
+      rows.append(button);
+    }
+    const selected=months.find(bucket=>bucket.month===openTopicMonth&&bucket.posts.length);
+    if(!selected)openTopicMonth=null;
+    showSources(selected);
+  };
+  select.onchange=()=>{openTopicMonth=null;renderRows();};
+  renderRows();
+}
 function renderCreatorInsights(){
   $('creatorInsights').hidden=!isCreatorScope()||!hasSelection();
-  if($('creatorInsights').hidden)return;
+  if($('creatorInsights').hidden){$('monthlyTopics').hidden=true;return;}
   const partition=currentPartition(),data=creatorInsightData(treeProfile,partition,treeFor(partition));
+  renderMonthlyTopics(data,partition);
   const total=treeProfile?.total_contents||0,n=data.classified.length;
   $('insightsTopics').replaceChildren();$('insightsChanges').replaceChildren();
   $('insightsPeriod').textContent='';

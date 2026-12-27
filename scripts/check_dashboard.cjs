@@ -77,15 +77,25 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
       row('review','2026-12-30T00:00:00Z',[],'needs_review'),
       row('other-version','2026-12-30T00:00:00Z',[['food']],'classified','b')];
     const result=creatorInsightData({evidence:rows},partition,trees[0].document);
+    const boundary=row('new-year','2026-12-31T17:15:00Z',[['food']]);
+    const gap=row('gap','2027-03-01T00:00:00Z',[],'needs_review');
+    const months=monthlyTopicData([...result.evidence,boundary,gap],'technology');
     return {classified:result.classified.length,evidence:result.evidence.length,
       recent:result.recent.length,previous:result.previous.length,top:result.topics[0].id,
       topCount:result.topics[0].posts.length,delta:result.changes[0].delta,
+      months:months.map(m=>({label:monthlyLabel(m.month),total:m.total,labeled:m.labeled,posts:m.posts.length,ratio:m.ratio,delta:m.delta})),
       empty:creatorInsightData({evidence:[]},partition,trees[0].document).topics.length};
   })()`);
   assert.equal(insightResult.classified,5);assert.equal(insightResult.evidence,6);
   assert.equal(insightResult.top,'technology');assert.equal(insightResult.topCount,3);
   assert.equal(insightResult.recent,3);assert.equal(insightResult.previous,2);
   assert(Math.abs(insightResult.delta-16.6666667)<0.001);assert.equal(insightResult.empty,0);
+  const months=JSON.parse(JSON.stringify(insightResult.months));
+  assert.deepEqual(months.map(m=>m.label),['03/2027','01/2027','12/2026','11/2026']);
+  assert.equal(months[0].ratio,null);assert.equal(months[0].delta,null);
+  assert.equal(months[1].ratio,0);assert(Math.abs(months[1].delta+66.6666667)<0.001);
+  assert.equal(months[2].total,4);assert.equal(months[2].labeled,3);assert.equal(months[2].posts,2);
+  assert(Math.abs(months[2].delta-16.6666667)<0.001);
 
   assert.equal($('overview').hidden,false);assert.equal($('creatorDirectory').hidden,true);assert.equal($('operations').hidden,true);assert.equal($('contextBar').hidden,true);
   assert.match($('activityTitle').textContent,/2 bài.*4 bài chờ/);
@@ -142,6 +152,23 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   assert.equal(w.document.querySelector('nav [aria-current=page]').dataset.view,'creators');assert.equal($('creatorCards').querySelector('[role=progressbar]').getAttribute('aria-valuenow'),'80');
   $('creatorCards').querySelector('.creator-card').click();await waitFor(()=>scrollEvents.includes('contextBar'));
   assert.equal($('creatorOverview').hidden,false);assert.equal($('source').hidden,true);
+  assert.match($('monthlyRows').textContent,/Chưa có bài/);
+  const monthFixture=structuredClone(profile.evidence[0]);
+  monthFixture.content_key='older-month';monthFixture.published_at='2026-11-15T00:00:00Z';
+  monthFixture.url='https://www.tiktok.com/@fixture/video/456';monthFixture.analysis.topic_paths=[['technology']];
+  profile.evidence.push(monthFixture);
+  profile.partitions=[{taxonomy_version:'draft-0.2',model_version:'fixture-only',contents:2,nodes:{technology:2,food:1,beauty:1,travel:1},statuses:{classified:2}}];
+  await w.view();
+  assert.equal($('monthlyTopic').value,'technology');
+  assert.equal($('monthlyRows').querySelectorAll('button').length,2);
+  assert.match($('monthlyRows').firstChild.textContent,/12\/2026.*100%.*1 \/ 1.*0 điểm %/);
+  $('monthlyRows').lastChild.click();assert.equal($('monthlySources').hidden,false);
+  assert.equal($('monthlySources').querySelector('a').href,monthFixture.url);
+  await w.view({quiet:true});assert.equal($('monthlySources').hidden,false);
+  $('monthlyTopic').value='food';$('monthlyTopic').onchange();
+  assert.equal($('monthlySources').hidden,true);assert.equal($('monthlyRows').lastChild.disabled,true);
+  assert.match($('monthlyRows').firstChild.textContent,/\+100 điểm %/);
+  profile.evidence.pop();profile.partitions=[];await w.view();
   $('creatorTab-posts').click();assert.equal($('creatorOverview').hidden,true);assert.equal($('source').hidden,false);
   $('creatorTab-posts').dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
   assert.equal($('topics').hidden,false);assert.equal($('creatorTab-topics').getAttribute('aria-selected'),'true');
