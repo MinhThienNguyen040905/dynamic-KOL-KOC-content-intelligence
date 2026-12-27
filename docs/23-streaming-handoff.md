@@ -99,10 +99,16 @@ Chưa tự quét các thư mục run Drive khác. Bỏ chọn Chạy liên tục
 giới hạn như mô tả bên dưới.
 
 Dashboard Tổng quan có mục **Nguồn bài gửi vào hệ thống**. Chọn **Giả lập streaming từ Drive**,
-chọn lượt dữ liệu, số bài (1–1000) và khoảng cách gửi (1–3600 giây), rồi bấm
+chọn lượt dữ liệu, **Creator**, số bài (1–1000) và khoảng cách gửi (1–3600 giây), rồi bấm
 **Bắt đầu gửi bài**. Mặc định 10 bài, 30 giây/bài, OCR bật và STT tắt.
 Một lượt chạy hữu hạn, dừng khi đạt giới hạn hoặc hết bài hợp lệ. Chỉ một lượt
 đang phát tại một thời điểm; không tự lặp vô hạn dữ liệu cũ.
+
+Danh sách creator lấy từ metadata `content.jsonl` của lượt Drive đang chọn.
+Chọn riêng một creator sẽ lọc theo cặp nền tảng và ID trước khi giới hạn số bài.
+Chế độ liên tục cũng giữ bộ lọc này khi kiểm tra bài mới trong cùng lượt Drive.
+Migration `014` lưu cặp định danh cho mỗi phiên giả lập. Các phiên cũ và lựa chọn
+**Tất cả creator** vẫn dùng toàn bộ lượt Drive.
 
 Service `stream-simulator` chuẩn bị metadata Drive, lưu cursor trong PostgreSQL,
 rồi bàn giao từng envelope mode replay vào raw outbox. Cursor và sự kiện commit

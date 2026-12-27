@@ -15,7 +15,7 @@ from kol.v2_events import ContentEnvelope, ProcessingPolicy
 from kol.v2_store import outbox
 
 
-def create(source_run, limit, interval, policy, continuous=False):
+def create(source_run, limit, interval, policy, continuous=False, *, creator=None):
     with connect() as conn:
         conn.execute("SELECT pg_advisory_xact_lock(363018)")
         if conn.execute("""SELECT 1 FROM v2_stream_simulations
@@ -24,8 +24,9 @@ def create(source_run, limit, interval, policy, continuous=False):
         sid = uuid.uuid4().hex
         conn.execute(
             """INSERT INTO v2_stream_simulations
-            (simulation_id,run_id,source_run,content_limit,interval_seconds,policy,continuous)
-            VALUES (%s,%s,%s,%s,%s,%s,%s)""",
+            (simulation_id,run_id,source_run,content_limit,interval_seconds,policy,continuous,
+             creator_source,creator_id)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
             (
                 sid,
                 "stream-" + sid,
@@ -34,6 +35,7 @@ def create(source_run, limit, interval, policy, continuous=False):
                 interval,
                 Jsonb(policy.model_dump()),
                 continuous,
+                *(creator or (None, None)),
             ),
         )
     return sid
@@ -41,7 +43,7 @@ def create(source_run, limit, interval, policy, continuous=False):
 
 def status():
     with connect() as conn:
-        row = conn.execute("""SELECT simulation_id,run_id,source_run,state,sent,
+        row = conn.execute("""SELECT simulation_id,run_id,source_run,state,sent,creator_source,creator_id,
             continuous,next_scan_at,content_limit,interval_seconds,report,error_code,next_send_at,created_at,updated_at,
             jsonb_array_length(prepared) AS total FROM v2_stream_simulations
             ORDER BY created_at DESC LIMIT 1""").fetchone()
@@ -138,6 +140,8 @@ def prepare_one(reader_factory=DriveReader):
             for r in previous
         }
         arguments = {"exclude_records": excluded} if row["continuous"] else {}
+        if row["creator_id"] is not None:
+            arguments["creator_filter"] = (row["creator_source"], row["creator_id"])
         report = import_run(
             reader,
             row["source_run"],

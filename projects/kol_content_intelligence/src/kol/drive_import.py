@@ -6,6 +6,7 @@ import json
 import os
 import uuid
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from pydantic import ValidationError
 
@@ -34,6 +35,52 @@ def adapt(original):
     return PreparationRequest(content=record, extractions=[])
 
 
+def download_content(reader, source_run, target):
+    folders = [
+        f
+        for f in reader.children(reader.root_id)
+        if f["name"] == source_run and f["mimeType"] == "application/vnd.google-apps.folder"
+    ]
+    if len(folders) != 1:
+        raise ValueError("Drive run folder missing or ambiguous")
+    files = [f for f in reader.children(folders[0]["id"]) if f["name"] == "content.jsonl"]
+    if len(files) != 1:
+        raise ValueError("Drive content.jsonl missing or ambiguous")
+    reader.download(files[0]["id"], target, 50_000_000)
+
+
+def list_creators(reader, source_run):
+    creators = {}
+    seen = set()
+    with TemporaryDirectory(prefix="kol-drive-creators-") as folder:
+        raw = Path(folder) / "source-content.jsonl"
+        download_content(reader, source_run, raw)
+        with raw.open(encoding="utf-8") as stream:
+            for line in stream:
+                try:
+                    content = adapt(json.loads(line)).content
+                except (ValueError, TypeError, KeyError, AttributeError):
+                    continue
+                key = (content.source, content.source_id)
+                if key in seen:
+                    continue
+                seen.add(key)
+                creator_key = (content.source, content.creator_id)
+                creator = creators.setdefault(
+                    creator_key,
+                    {
+                        "source": content.source,
+                        "creator_id": content.creator_id,
+                        "sample_url": content.url,
+                        "posts": 0,
+                    },
+                )
+                creator["posts"] += 1
+    return sorted(
+        creators.values(), key=lambda row: (-row["posts"], row["source"], row["creator_id"])
+    )
+
+
 def import_run(
     reader,
     source_run,
@@ -47,23 +94,15 @@ def import_run(
     policy=None,
     transport="database",
     exclude_records=None,
+    creator_filter=None,
 ):
     if not 1 <= limit <= 10000:
         raise ValueError("Import limit must be between 1 and 10000")
     output = Path(output).resolve()
     output.mkdir(parents=True, exist_ok=False)
-    matches = [
-        f
-        for f in reader.children(reader.root_id)
-        if f["name"] == source_run and f["mimeType"] == "application/vnd.google-apps.folder"
-    ]
-    if len(matches) != 1:
-        raise ValueError("Drive run folder missing or ambiguous")
-    files = [f for f in reader.children(matches[0]["id"]) if f["name"] == "content.jsonl"]
-    if len(files) != 1:
-        raise ValueError("Drive content.jsonl missing or ambiguous")
     raw = output / "source-content.jsonl"
-    reader.download(files[0]["id"], raw, 50_000_000)
+    download_content(reader, source_run, raw)
+    raw_checksum = checksum(raw)
     accepted = []
     quarantine = []
     provenance = []
@@ -84,7 +123,18 @@ def import_run(
     for line_no, line in enumerate(raw.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
             continue
-        original = json.loads(line)
+        try:
+            original = json.loads(line)
+            if not isinstance(original, dict):
+                raise TypeError("Expected a content object")
+        except (ValueError, TypeError) as exc:
+            quarantine.append({"line": line_no, "raw_line": line, "error_type": type(exc).__name__})
+            continue
+        if (
+            creator_filter is not None
+            and (original.get("source"), original.get("creator_id")) != creator_filter
+        ):
+            continue
         key = (original.get("source"), original.get("source_id"))
         if (*key, original.get("source_revision")) in (exclude_records or set()):
             skipped_existing += 1
@@ -122,7 +172,7 @@ def import_run(
                 "line": line_no,
                 "content_key": prepared.content_key,
                 "input_version": prepared.input_version,
-                "source_sha256": checksum(raw),
+                "source_sha256": raw_checksum,
             }
             provenance.append(item)
             accepted.append(request)
@@ -171,7 +221,7 @@ def import_run(
         "skipped_existing": skipped_existing,
         "jobs": jobs,
         "output": str(output),
-        "source_sha256": checksum(raw),
+        "source_sha256": raw_checksum,
         "raw_modified": False,
     }
     (output / "report.json").write_text(

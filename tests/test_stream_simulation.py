@@ -1,3 +1,5 @@
+import hashlib
+import json
 import os
 from concurrent.futures import ThreadPoolExecutor
 
@@ -6,6 +8,7 @@ from psycopg.types.json import Jsonb
 
 from kol import stream_simulation as sim
 from kol.db import connect, migrate
+from kol.drive_import import list_creators
 from kol.v2_events import ProcessingPolicy
 
 pytestmark = pytest.mark.skipif(
@@ -127,3 +130,79 @@ def test_continuous_wait_pause_resume_and_append(simulation, monkeypatch, tmp_pa
         assert conn.execute("SELECT count(*) AS n FROM v2_outbox").fetchone()["n"] == 2
     assert sim.stop(sid)
     assert not sim.resume(sid)
+
+
+def test_creator_filter_keeps_matching_source_across_continuous_scans(
+    simulation, monkeypatch, tmp_path
+):
+    from test_creator_profiles import event
+
+    def record(source, creator, item):
+        content = event(("demo", ["a", "b"]), item=item).request.content.model_dump(mode="json")
+        return {**content, "source": source, "creator_id": creator, "source_id": item}
+
+    class Reader:
+        root_id = "root"
+        records = [
+            record("youtube", "shared-id", "wrong-platform"),
+            record("tiktok", "other", "wrong-creator"),
+            record("tiktok", "shared-id", "selected-first"),
+            record("tiktok", None, "unknown"),
+        ]
+
+        def data(self):
+            return ("\n".join(json.dumps(item) for item in self.records) + "\n").encode()
+
+        def children(self, parent):
+            if parent == self.root_id:
+                return [
+                    {
+                        "id": "folder",
+                        "name": "mixed",
+                        "mimeType": "application/vnd.google-apps.folder",
+                    }
+                ]
+            return [
+                {
+                    "id": "file",
+                    "name": "content.jsonl",
+                    "sha256Checksum": hashlib.sha256(self.data()).hexdigest(),
+                }
+            ]
+
+        def download(self, file_id, target, max_bytes):
+            assert file_id == "file" and len(self.data()) <= max_bytes
+            target.write_bytes(self.data())
+
+    reader = Reader()
+    creators = list_creators(reader, "mixed")
+    assert {(row["source"], row["creator_id"], row["posts"]) for row in creators} == {
+        ("tiktok", "shared-id", 1),
+        ("tiktok", "other", 1),
+        ("youtube", "shared-id", 1),
+    }
+    monkeypatch.setenv("V2_MEDIA_ROOT", str(tmp_path))
+    sim.create("mixed", 1, 30, ProcessingPolicy(), continuous=True, creator=("tiktok", "shared-id"))
+    assert sim.prepare_one(lambda: reader)
+    assert sim.status()["creator_id"] == "shared-id"
+    assert sim.status()["creator_source"] == "tiktok"
+    assert sim.send_one()
+    assert sim.status()["state"] == "waiting"
+    reader.records += [
+        record("tiktok", "other", "unrelated-new"),
+        record("tiktok", "shared-id", "selected-second"),
+    ]
+    with connect() as conn:
+        conn.execute("UPDATE v2_stream_simulations SET next_scan_at=now()")
+    assert sim.prepare_one(lambda: reader)
+    assert sim.send_one()
+    assert sim.status()["state"] == "waiting"
+    with connect() as conn:
+        posts = [
+            row["body"]["request"]["content"]
+            for row in conn.execute("SELECT body FROM v2_outbox ORDER BY id")
+        ]
+    assert [(post["source"], post["creator_id"], post["source_id"]) for post in posts] == [
+        ("tiktok", "shared-id", "selected-first"),
+        ("tiktok", "shared-id", "selected-second"),
+    ]

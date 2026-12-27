@@ -12,7 +12,7 @@ const errors = [], calls = [], scrollEvents=[], sourceClicks=[];
 const previewUrl='/v2/pipeline/jobs/'+'a'.repeat(64)+'/thumbnail?sha256='+'b'.repeat(64);
 let simulation=null,trainedConfigured=false;
 const mutations=[];
-let releaseProfile, overviewFailure=false, sourceFailure=false, mobile=false, schedulerOnline=true;
+let releaseProfile, overviewFailure=false, sourceFailure=false, mobile=false, schedulerOnline=true, profileStatus=200;
 let snapshot={checked_at:'2026-12-15T09:00:00Z',current:{total:30,completed:22,failed:0,needs_review:0},processing:{running:2,queued:4},watches:{enabled:1,next_run_at:'2026-12-15T15:00:00Z'},recent:[{title:'<img src=x onerror=alert(1)>',source:'tiktok',state:'running',updated_at:'2026-12-15T09:00:00Z'}]};
 snapshot.recent[0].url='https://www.tiktok.com/@fixture/video/123';snapshot.recent[0].thumbnail_url=previewUrl;
 snapshot.recent[0].content_key='active-post';snapshot.active_items=[{...snapshot.recent[0],created_at:'2026-12-15T08:59:00Z'}];
@@ -41,13 +41,17 @@ const dom=new JSDOM(html,{url:'http://localhost:8000',runScripts:'dangerously',p
     if(url.endsWith('/runs'))return Response.json([{run_id:'fixture-only',contents:10}]);
     if(url.includes('/people?')||url.includes('/creators?'))return Response.json([{creator_key:'p1-fixture',source:'tiktok',creator_id:'Creator thử nghiệm',total_contents:10,completed:8,failed:1,running:1,run_count:3,last_observed_at:'2026-12-15T09:00:00Z'}]);
     if(url.includes('/contents/fixture-post'))return Response.json({content:{desired_job_id:'current',request:{content:{title:'Bài thử nhiều chủ đề',source:'tiktok',creator_id:'native-id',source_revision:'r1',published_at:'2026-12-15T09:00:00Z'}}},history:[{job_id:'older',state:'completed',attempts:1,updated_at:'2026-12-14T09:00:00Z',result:{result:{analysis:{...topicAnalysis,topic_paths:[['beauty']]}}}},{job_id:'current',state:'completed',attempts:1,updated_at:'2026-12-15T09:00:00Z',result:{result:{analysis:topicAnalysis}}}]});
-    if(url.includes('/profile')){if(!releaseProfile)await new Promise(resolve=>{releaseProfile=resolve;});return Response.json(profile);}
+    if(url.includes('/profile')){if(!releaseProfile)await new Promise(resolve=>{releaseProfile=resolve;});if(profileStatus!==200)return Response.json({detail:'Person not found'},{status:profileStatus});return Response.json(profile);}
     if(url.includes('/jobs'))return Response.json([{job_id:'old-error',content_key:'post-1',state:'failed',attempts:1,error:{http_status:502},updated_at:'2026-12-14T09:00:00Z'}]);
     if(url.endsWith('/drive-runs'))return Response.json([{name:'Drive fixture'}]);
+    if(url.includes('/drive-run-creators?'))return Response.json([
+      {source:'tiktok',creator_id:'creator-a',sample_url:'https://www.tiktok.com/@fixture/video/123',posts:3},
+      {source:'youtube',creator_id:'creator-a',sample_url:'https://www.youtube.com/watch?v=test',posts:1},
+    ]);
     if(url.endsWith('/simulations')){
       if(options?.method==='POST'){
         const body=JSON.parse(options.body);assert.equal(body.source_run,'Drive fixture');assert.equal(body.interval_seconds,30);
-        assert.equal(body.continuous,true);simulation={continuous:true,simulation_id:'simulation-fixture',state:'running',source_run:body.source_run,sent:1,total:3,content_limit:3,processing:{}};
+        assert.equal(body.continuous,true);assert.deepEqual(body.creator,{source:'tiktok',creator_id:'creator-a'});simulation={continuous:true,simulation_id:'simulation-fixture',state:'running',source_run:body.source_run,creator_source:body.creator.source,creator_id:body.creator.creator_id,sent:1,total:3,content_limit:3,processing:{}};
         return Response.json({simulation_id:simulation.simulation_id});
       }
       return Response.json({simulation});
@@ -119,6 +123,10 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   }
   $('simulationMode').value='replay';await $('simulationMode').onchange();
   $('simulationDrive').value='Drive fixture';
+  await $('simulationDrive').onchange();
+  assert.equal($('simulationCreator').options.length,3);
+  assert.match($('simulationCreator').options[1].textContent,/@fixture/);
+  $('simulationCreator').selectedIndex=1;
   await $('simulationForm').onsubmit({preventDefault(){}});
   assert.match($('simulationText').textContent,/1\/3/);
   assert.equal($('simulationStart').disabled,true);
@@ -193,6 +201,12 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   schedulerOnline=false;await w.loadAutomation();assert.match($('attentionItems').textContent,/Airflow chưa cập nhật lịch/);
   schedulerOnline=true;await w.loadAutomation();assert.equal($('attentionItems').textContent.includes('Airflow chưa cập nhật lịch'),false);
   mobile=true;w.closeSidebar();assert($('sidebar').inert);$('menu').click();assert.equal($('menu').getAttribute('aria-expanded'),'true');clickView('creators');assert.equal($('menu').getAttribute('aria-expanded'),'false');assert($('sidebar').inert);
+  clickView('overview');assert.equal(new w.URL(w.location.href).searchParams.get('creator'),'p1-fixture');
+  profileStatus=503;await w.view();assert.equal($('message').classList.contains('error'),true);
+  assert.equal(new w.URL(w.location.href).searchParams.get('creator'),'p1-fixture');
+  profileStatus=404;await w.view();assert.equal($('overview').hidden,false);
+  assert.equal(new w.URL(w.location.href).searchParams.has('creator'),false);
+  assert.equal($('message').classList.contains('error'),false);assert.equal($('message').textContent,'');
   assert.equal(errors.length,0,errors.join('\n'));assert(calls.some(c=>c.endsWith('/dashboard/status')));
   dom.window.close();console.log('PASS: navigation, global/creator progress, safe previews and source links, image fallback, separate analysis, multi-label details, stale recovery, source errors, dialogs, mobile menu.');
 })().catch(error=>{dom.window.close();console.error(error);process.exitCode=1;});

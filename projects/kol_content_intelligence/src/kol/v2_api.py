@@ -11,7 +11,7 @@ from pydantic import Field
 
 from kol import creator_profiles, streaming_profiles, streaming_status, v2_store
 from kol.db import connect
-from kol.multimodal import Contract
+from kol.multimodal import Contract, Source
 from kol.v2_events import ContentEnvelope, ProcessingPolicy
 
 router = APIRouter(prefix="/v2/pipeline", tags=["V2 application"])
@@ -29,12 +29,18 @@ def classifiers():
         raise HTTPException(503, "Chưa đọc được cấu hình model từ dịch vụ AI") from exc
 
 
+class SimulationCreator(Contract):
+    source: Source
+    creator_id: str = Field(min_length=1)
+
+
 class SimulationRequest(Contract):
     continuous: bool = True
     source_run: str = Field(min_length=1, max_length=500)
     limit: int = Field(default=10, ge=1, le=1000)
     interval_seconds: int = Field(default=30, ge=1, le=3600)
     policy: ProcessingPolicy = ProcessingPolicy(stt=False, ocr=True)
+    creator: SimulationCreator | None = None
 
 
 @router.get("/simulations")
@@ -51,7 +57,12 @@ def start_simulation(body: SimulationRequest):
     try:
         return {
             "simulation_id": create(
-                body.source_run, body.limit, body.interval_seconds, body.policy, body.continuous
+                body.source_run,
+                body.limit,
+                body.interval_seconds,
+                body.policy,
+                body.continuous,
+                creator=(body.creator.source, body.creator.creator_id) if body.creator else None,
             )
         }
     except ValueError as exc:
@@ -341,6 +352,19 @@ def drive_runs():
         ]
     except Exception as exc:
         raise HTTPException(503, "Drive connection unavailable; sign in using the crawler") from exc
+
+
+@router.get("/drive-run-creators")
+def drive_run_creators(source_run: str = Query(min_length=1, max_length=500)):
+    from kol.drive_import import list_creators
+    from kol.media_io import DriveReader
+
+    try:
+        return list_creators(DriveReader(), source_run)
+    except Exception as exc:
+        raise HTTPException(
+            503, "Không đọc được creator của lượt Drive. Kiểm tra kết nối Drive rồi thử lại."
+        ) from exc
 
 
 @router.post("/import-drive")

@@ -2,6 +2,17 @@
 
 **Cập nhật: 27/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md) và đối chiếu code, artifact hiện tại.
 
+### Giả lập streaming Drive theo creator — 27/12/2026
+
+- Dashboard tải danh sách creator từ metadata của lượt Drive đang chọn. Phiên giả lập có thể lọc chính xác theo nền tảng và ID creator trước khi áp giới hạn số bài. Bộ lọc được giữ khi chế độ liên tục kiểm tra dữ liệu mới trong cùng lượt Drive. Migration `014` giữ tương thích với phiên cũ.
+- Kiểm thử schema PostgreSQL riêng xác nhận outbox chỉ nhận bài đúng creator qua nhiều lần quét; 16 test đạt và bộ kiểm tra DOM đạt. Đối chiếu thêm bản sao cục bộ của lượt Drive có 9 creator: chọn một tài khoản, 8/8 bài được chuẩn bị đều khớp. Không tạo lượt giả lập trên dashboard live trong lúc kiểm tra. API và simulator đã được cập nhật; Drive live trả lỗi refresh token nên chưa chạy thử qua tài khoản Drive thật. [Vận hành giả lập](23-streaming-handoff.md)
+
+### Đặt lại dữ liệu dashboard V2 — 27/12/2026
+
+- Theo yêu cầu người dùng, xóa 15 bản ghi bài theo phiên (11 bài gốc), 30 job, lịch sử cào/nhập/giả lập và số liệu hồ sơ hiện hành. Đã xóa một hồ sơ creator cache còn hiện sau khi dọn bài. Giữ nguồn TikTok đã đăng ký, lịch chạy và backend PhoBERT 016. Raw, file minh chứng, model, dữ liệu V1, audit danh tính, volume và checkpoint Spark giữ nguyên.
+- Đối chiếu Kafka với offset đã commit của Spark và worker trước khi đặt lại PostgreSQL. Sau khi khởi động lại dịch vụ, dashboard API báo 0 bài, 0 hồ sơ và 1 nguồn bật. Collector và scheduler online. Lượt kế tiếp của nguồn vẫn theo lịch đã lưu.
+- Đã cập nhật giao diện để khi hồ sơ creator trong URL trả HTTP 404, dashboard bỏ lựa chọn đã cũ và giữ trang đang mở. Đã kiểm tra liên kết hồ sơ cũ trên cả Tổng quan và Creator theo dõi với dữ liệu live đã dọn.
+
 ### Tỷ trọng chủ đề theo tháng trên dashboard — 27/12/2026
 
 - Thêm biểu đồ trong **Creator theo dõi → Tổng quan**. Chọn chủ đề cấp 1 để xem tỷ trọng trên bài có nhãn từng tháng đăng (UTC+7), số bài và chênh lệch so với tháng liền trước nếu cả hai tháng có nhãn. Bấm tháng để mở liên kết các bài đóng góp. Dữ liệu cùng phiên bản model/taxonomy và bộ lọc ngày của hồ sơ, cập nhật theo nhịp dashboard.
