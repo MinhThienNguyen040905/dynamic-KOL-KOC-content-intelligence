@@ -4,6 +4,7 @@
 
 ### Giao diện V2 Mạch Nội Dung — 29/12/2026
 
+- Biểu đồ tỷ trọng chỉ vẽ chuỗi của chủ đề đang chọn. Bỏ chuỗi so sánh tự chọn, giữ vạch dọc đánh dấu tháng đang mở và bài nguồn của tháng đó.
 - Đưa biểu đồ tỷ trọng và bài nguồn theo tháng vào vùng chung phía trên thanh tab hồ sơ. Khi chuyển giữa Tổng quan, Bài đăng và Cây chủ đề, nội dung đổi bên dưới thanh tab và lựa chọn tháng trên biểu đồ được giữ.
 - Bỏ ô chọn phiên bản khỏi đầu hồ sơ. Biểu đồ và cây ưu tiên nhóm kết quả của mô hình đã train trong phạm vi bộ lọc. Khi không có nhóm đã train, dùng nhóm có nhiều bài nhất trong phạm vi. Danh sách bài tiếp tục hiển thị kết quả theo bộ lọc hiện hành.
 - Theo yêu cầu người dùng, điều hướng dùng để trình bày đồ án chỉ gồm Khám phá, Bài cần xử lý và Nguồn theo dõi. Công cụ giả lập streaming mở trực tiếp tại `/simulation`, với liên kết về dashboard. Trang Chỉ số streaming vẫn nằm trong luồng theo dõi xử lý.

@@ -397,10 +397,6 @@ body.standalone { margin: 0; padding: 0; max-width: none; background: var(--bg);
 .product-v2 .month-table {margin-top:4px}
 .product-v2 .month-table summary {margin:0;padding:6px 0;font-size:12px}
 .product-v2 .month-legend {margin:12px 0 0;border-top:1px solid var(--line);padding-top:10px;font-size:12px}
-.product-v2 .month-comparison-label {display:block;margin-top:5px;color:var(--series)}
-.product-v2 .month-comparison-label::before {content:"";display:inline-block;width:12px;border-top:2px solid var(--series);margin-right:6px;vertical-align:middle}
-.product-v2 .month-trend.comparison {stroke:var(--series);stroke-dasharray:3 2}
-.product-v2 .month-point.comparison {fill:var(--series)}
 .product-v2 .month-sources {padding:20px;margin:0}
 .product-v2 .month-sources h3 {margin:0;font-size:14px;color:var(--ink)}
 .product-v2 .month-sources li {padding:11px 0}

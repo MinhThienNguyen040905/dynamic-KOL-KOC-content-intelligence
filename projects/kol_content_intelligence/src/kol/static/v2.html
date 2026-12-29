@@ -876,7 +876,7 @@ function monthlyTopicData(evidence,topic){
   });
 }
 function monthlyLabel(month){return String(month%12+1).padStart(2,'0')+'/'+Math.floor(month/12);}
-function drawMonthlyChart(months,active,comparison){
+function drawMonthlyChart(months,active){
   const chart=$('monthlyChart');
   chart.replaceChildren();
   const first=months[0]?.month;
@@ -892,13 +892,6 @@ function drawMonthlyChart(months,active,comparison){
   }
   const selected=series.findIndex(bucket=>bucket.month===active);
   if(selected!==-1)canvas.append(svgNode('line',{x1:x(selected),x2:x(selected),y1:20,y2:180,class:'month-marker'}));
-  const other=new Map(comparison.map(bucket=>[bucket.month,bucket.ratio]));
-  series.forEach((bucket,i)=>{
-    const value=other.get(bucket.month),previous=other.get(bucket.month-1);
-    if(value==null)return;
-    if(i&&previous!=null)canvas.append(svgNode('line',{x1:x(i-1),y1:y(previous),x2:x(i),y2:y(value),class:'month-trend comparison'}));
-    canvas.append(svgNode('circle',{cx:x(i),cy:y(value),r:3.4,class:'month-point comparison'}));
-  });
   series.forEach((bucket,i)=>{
     if(bucket.ratio!==null){
       if(i&&series[i-1].ratio!==null)canvas.append(svgNode('line',{x1:x(i-1),y1:y(series[i-1].ratio),x2:x(i),y2:y(bucket.ratio),class:'month-trend'}));
@@ -925,8 +918,6 @@ function renderMonthlyTopics(data,partition){
   $('monthlyVersion').textContent=partition?'Phạm vi biểu đồ: '+fmt(partition.contents)+' bài có kết quả':'';
   const renderRows=()=>{
     const months=select.value?monthlyTopicData(data.evidence,select.value):[];
-    const second=data.topics.find(topic=>topic.id!==select.value);
-    const comparison=second?monthlyTopicData(data.evidence,second.id):[];
     period.replaceChildren(...months.map(bucket=>new Option(monthlyLabel(bucket.month),String(bucket.month))));
     period.disabled=!months.length;
     rows.replaceChildren();
@@ -945,7 +936,7 @@ function renderMonthlyTopics(data,partition){
     const showSources=bucket=>{
       openTopicMonth=bucket.month;
       period.value=String(bucket.month);
-      drawMonthlyChart(months,bucket.month,comparison);
+      drawMonthlyChart(months,bucket.month);
       sources.replaceChildren(el('h3','Bài nguồn tháng '+monthlyLabel(bucket.month)));
       for(const [month,button] of buttons)button.setAttribute('aria-pressed',String(month===bucket.month));
       const change=bucket.delta===null?'': ' · '+(bucket.delta>0?'+':'')+monthlyPercent.format(bucket.delta)+' điểm % so với tháng trước';
@@ -972,7 +963,6 @@ function renderMonthlyTopics(data,partition){
         el('span',rounded===null?'—':(rounded>0?'+':'')+monthlyPercent.format(rounded)+' điểm %','month-delta'));
       buttons.set(bucket.month,button);button.onclick=()=>showSources(bucket);rows.append(button);
     }
-    if(second)$('monthlyLegend').append(el('span',second.name,'month-comparison-label'));
     period.onchange=()=>{const month=months.find(bucket=>String(bucket.month)===period.value);if(month)showSources(month);};
     showSources(months.find(bucket=>bucket.month===openTopicMonth)||months[0]);
   };

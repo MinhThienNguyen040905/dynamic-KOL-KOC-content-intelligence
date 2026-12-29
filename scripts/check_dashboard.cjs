@@ -260,11 +260,15 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   await w.view();
   assert.equal($('monthlyTopic').value,'technology');
   assert.equal($('monthlyRows').querySelectorAll('button').length,2);
+  assert.equal($('monthlyChart').querySelectorAll('.month-trend').length,1);
+  const technologyStart=$('monthlyChart').querySelector('.month-trend').getAttribute('y1');
   assert.match($('monthlyRows').firstChild.textContent,/12\/2026.*100%.*1 \/ 1.*0 điểm %/);
   $('monthlyRows').lastChild.click();assert.equal($('monthlySources').hidden,false);
   assert.equal($('monthlySources').querySelector('a').href,monthFixture.url);
   await w.view({quiet:true});assert.equal($('monthlySources').hidden,false);
   $('monthlyTopic').value='food';$('monthlyTopic').onchange();
+  assert.equal($('monthlyChart').querySelectorAll('.month-trend').length,1);
+  assert.notEqual($('monthlyChart').querySelector('.month-trend').getAttribute('y1'),technologyStart);
   assert.match($('monthlySources').textContent,/Chưa có bài nguồn/);assert.equal($('monthlyRows').lastChild.disabled,false);
   assert($('monthlyChart').querySelector('svg'));
   assert.match($('monthlyRows').firstChild.textContent,/\+100 điểm %/);
