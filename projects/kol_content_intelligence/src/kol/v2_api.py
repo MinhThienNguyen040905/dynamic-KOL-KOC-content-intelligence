@@ -104,6 +104,27 @@ def storage_status():
     return status()
 
 
+@router.get("/dashboard/attention-posts")
+def dashboard_attention_posts(
+    limit: int = Query(default=10, ge=1, le=100), offset: int = Query(default=0, ge=0)
+):
+    from kol.dashboard_status import attention_posts
+
+    return attention_posts(limit, offset)
+
+
+@router.post("/dashboard/attention-posts/{job_id}/reprocess", status_code=202)
+def reprocess_dashboard_attention_post(job_id: str):
+    from kol.dashboard_status import reprocess_attention_post
+
+    result = reprocess_attention_post(job_id)
+    if result is None:
+        raise HTTPException(404, "Không tìm thấy lượt xử lý")
+    if result["state"] in ("not_current", "stale_input"):
+        raise HTTPException(409, "Bài đã đổi trạng thái. Danh sách sẽ được cập nhật.")
+    return result
+
+
 @router.get("/streaming/metrics")
 def streaming_metrics(minutes: int = Query(default=60, ge=1, le=1440), run_id: str | None = None):
     return streaming_status.metrics(minutes, run_id)

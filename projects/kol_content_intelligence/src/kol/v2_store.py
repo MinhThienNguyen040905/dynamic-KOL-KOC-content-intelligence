@@ -1,6 +1,7 @@
 """Durable PostgreSQL V2 jobs, canonical results and transactional Kafka outbox."""
 
 from collections import Counter, defaultdict
+from contextlib import nullcontext
 from datetime import datetime, timedelta, timezone
 
 from psycopg.types.json import Jsonb
@@ -13,11 +14,12 @@ from kol.taxonomy import Taxonomy, taxonomy_scope
 from kol.v2_events import ContentEnvelope
 
 
-def submit(envelope: ContentEnvelope, transport="database"):
+def submit(envelope: ContentEnvelope, transport="database", *, connection=None):
     request = envelope.request
     content = request.content
     key, job_id = content.content_key, envelope.job_id
-    with connect() as conn:
+    transaction = connect() if connection is None else nullcontext(connection)
+    with transaction as conn:
         lock_content(conn, key)
         conn.execute(
             "INSERT INTO v2_raw_receipts(job_id) VALUES (%s) ON CONFLICT DO NOTHING", (job_id,)

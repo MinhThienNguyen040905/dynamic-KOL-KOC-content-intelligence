@@ -11,7 +11,7 @@ const simulationHtml = fs.readFileSync('projects/kol_content_intelligence/src/ko
 const taxonomy = JSON.parse(fs.readFileSync('data/taxonomies/kol-topics-draft-v0.2.json', 'utf8'));
 const errors = [], calls = [], scrollEvents=[], sourceClicks=[];
 const previewUrl='/v2/pipeline/jobs/'+'a'.repeat(64)+'/thumbnail?sha256='+'b'.repeat(64);
-let simulation=null,trainedConfigured=false,driveUnavailable=false,watchRemoved=false;
+let simulation=null,trainedConfigured=false,driveUnavailable=false,watchRemoved=false,attentionRetried=false;
 const mutations=[];
 let releaseProfile, overviewFailure=false, sourceFailure=false, mobile=false, schedulerOnline=true, profileStatus=200;
 let snapshot={checked_at:'2026-12-15T09:00:00Z',current:{total:30,completed:22,failed:0,needs_review:0},processing:{running:2,queued:4},watches:{enabled:1,next_run_at:'2026-12-15T15:00:00Z'},recent:[{title:'<img src=x onerror=alert(1)>',source:'tiktok',state:'running',updated_at:'2026-12-15T09:00:00Z'}]};
@@ -36,10 +36,15 @@ const dom=new JSDOM(html,{url:'http://localhost:8000',runScripts:'dangerously',p
       assert.equal(options.body,undefined);watchRemoved=true;return Response.json({watch_id:'fixture'});
     }
     if(url.endsWith('/classifiers'))return Response.json({default:'ollama',classifiers:[{id:'ollama',configured:true},{id:'trained',configured:trainedConfigured}]});
+    if(url.endsWith('/attention-posts/current/reprocess')){
+      assert.equal(options.method,'POST');assert.equal(options.body,undefined);
+      attentionRetried=true;return Response.json({job_id:'retried',state:'queued'},{status:202});
+    }
     if(url.endsWith('/reprocess'))return Response.json({jobs:['mock-job']});
     if(url.endsWith('/automation/watches')&&options?.method==='POST')return Response.json({url:'https://www.tiktok.com/@fixture'});
     if(url.endsWith('/automation/watches/fixture/classifier'))return Response.json({watch_id:'fixture'});
     if(url.endsWith('/dashboard/status')){if(overviewFailure)throw Error('Simulated unavailable snapshot');return Response.json(snapshot);}
+    if(url.includes('/dashboard/attention-posts?'))return Response.json({items:attentionRetried?[]:[{content_key:'fixture-post',run_id:'attention-run',desired_job_id:'current',title:'Bài cần xử lý',source:'tiktok',status:'failed',http_status:'502'}],has_more:false});
     if(url.endsWith('/automation/status'))return Response.json({collector:{online:true,available:true,detail:'ready'},scheduler:{owner:'airflow',online:schedulerOnline}});
     if(url.endsWith('/automation/watches'))return Response.json(watchRemoved?[]:[{watch_id:'fixture',url:'https://www.tiktok.com/@fixture',enabled:true,interval_hours:6,content_limit:10,last_state:sourceFailure?'failed':'completed',next_run_at:'2026-12-15T15:00:00Z',last_report:{accepted:sourceFailure?0:10,quarantined:0,source_access:{discovered:10,metadata_ready:10,issue_code:sourceFailure?'source_rate_limited':null}}}]);
     if(url.endsWith('/health'))return Response.json({status:'ok'});
@@ -228,6 +233,18 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   profile.evidence[0].url='javascript:alert(1)';profile.evidence[0].thumbnail_url='https://untrusted.example/image.jpg';await w.view();assert.equal($('contents').querySelector('.post-link'),null);assert.equal($('contents').querySelector('img'),null);
   profile.evidence[0].url='https://www.tiktok.com/@fixture/video/123';profile.evidence[0].thumbnail_url=previewUrl;await w.view();
   clickView('operations');assert.equal($('creatorProfile').hidden,true);assert.equal($('operations').hidden,false);assert.equal($('contextBar').hidden,false);assert.equal(w.document.querySelector('.watch-audit').open,false);
+  clickView('overview');$('openAttentionPosts').click();
+  assert.equal(w.location.hash,'#attention-posts');assert.equal($('operations').hidden,false);
+  assert(scrollEvents.includes('attention-posts'));
+  await waitFor(()=>$('attentionPostRows').textContent.includes('Bài cần xử lý'));
+  $('attentionPostRows').querySelector('button').click();
+  assert(calls.some(url=>url.includes('/contents/fixture-post?run_id=attention-run')));
+  await waitFor(()=>$('detailBody').querySelector('.history-item'));$('detailDialog').close();
+  const attentionRetry=$('attentionPostRows').querySelector('button:last-child');
+  w.confirm=()=>false;await attentionRetry.onclick();assert.equal(attentionRetried,false);
+  w.confirm=()=>true;await attentionRetry.onclick();assert.equal(attentionRetried,true);
+  assert.match($('attentionPostActionStatus').textContent,/Đã xếp hàng/);
+  assert.match($('attentionPostRows').textContent,/Không có bài/);
   $('operationHistory').open=true;await w.loadJobs();assert(calls.some(url=>url.includes('/jobs')));
   for(const id of ['navImport','openImport','importDialog'])assert.equal($(id),null);
   assert.doesNotMatch($('operations').textContent,/Nhập Drive/);

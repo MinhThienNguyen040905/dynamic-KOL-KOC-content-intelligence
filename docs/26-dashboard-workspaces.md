@@ -15,6 +15,13 @@ xử lý, phạm vi và phân loại lại nằm trong mục mở rộng. Bookma
 | `#comments` | Lọc bình luận theo creator, xem phản ứng, trích dẫn, tiến độ thu mẫu và ngân sách API. Link cũ `/comments` chuyển đến đây, giữ bộ lọc creator. |
 | `#operations` | Lịch nguồn, tạm dừng/tiếp tục, xóa theo dõi, chi tiết thu thập, lịch sử job và phân loại lại theo phiên |
 
+Liên kết **Xem chi tiết vận hành** trong **Cần lưu ý** mở thẳng bảng
+**Bài cần kiểm tra**. Bảng dùng cùng phạm vi toàn hệ thống với số bài lỗi và
+cần rà soát ở Tổng quan, mỗi bài hiện hành một dòng. Mỗi dòng có **Xem chi tiết**
+để mở đúng lượt xử lý và **Phân loại lại** để xếp hàng riêng bài đó với cấu hình
+của lượt trước. Cần xác nhận trước khi gửi yêu cầu. Bảng lịch sử theo hồ sơ nằm
+ở mục riêng bên dưới.
+
 Tổng quan gom bốn chỉ số vào một dải; mở **Lịch thu thập và tiến độ từng bước** để xem từng khâu.
 Danh sách Creator theo dõi ẩn hồ sơ của tài khoản đã xóa nguồn theo dõi.
 Hồ sơ lịch sử vẫn mở được bằng liên kết trực tiếp. Hồ sơ gộp vẫn xuất hiện

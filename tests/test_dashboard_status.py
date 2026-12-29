@@ -44,6 +44,65 @@ def test_overview_counts_original_posts_and_excludes_recovered_historical_failur
     assert body["current"]["failed"] == before["failed"]
 
 
+def test_attention_posts_matches_current_failures_and_reviews(data):
+    from test_creator_profiles import event, finish
+
+    old, recovered, failed, review = (
+        event(data, item="recovered"),
+        event(data, run=1, item="recovered", observed="2026-12-02T00:00:00Z"),
+        event(data, item="failed"),
+        event(data, item="review"),
+    )
+    for envelope in (old, recovered, failed, review):
+        finish(envelope)
+    with connect() as conn:
+        conn.execute(
+            "UPDATE v2_jobs SET state='failed' WHERE job_id=ANY(%s)",
+            ([old.job_id, failed.job_id],),
+        )
+        conn.execute(
+            """UPDATE v2_jobs SET result=jsonb_set(result,'{result,analysis,status}',
+            '"needs_review"') WHERE job_id=%s""",
+            (review.job_id,),
+        )
+    client = TestClient(app)
+    path = "/v2/pipeline/dashboard/attention-posts"
+    first = client.get(path, params={"limit": 1}).json()
+    assert first["has_more"]
+    second = client.get(path, params={"limit": 1, "offset": 1}).json()
+    rows = first["items"] + second["items"]
+    assert {r["desired_job_id"]: r["status"] for r in rows} == {
+        failed.job_id: "failed",
+        review.job_id: "needs_review",
+    }
+    assert {r["run_id"] for r in rows} == {failed.run_id, review.run_id}
+
+
+def test_reprocess_attention_post_keeps_policy_and_only_queues_current_issue(data):
+    from test_creator_profiles import event, finish
+
+    policy = ProcessingPolicy(stt=False, ocr=True, classifier_backend="trained")
+    failed = event(data, item="failed", policy=policy)
+    classified = event(data, item="classified")
+    finish(failed)
+    finish(classified)
+    with connect() as conn:
+        conn.execute("UPDATE v2_jobs SET state='failed' WHERE job_id=%s", (failed.job_id,))
+
+    client = TestClient(app)
+    path = "/v2/pipeline/dashboard/attention-posts"
+    assert client.post(f"{path}/{classified.job_id}/reprocess").status_code == 409
+    response = client.post(f"{path}/{failed.job_id}/reprocess")
+    assert response.status_code == 202
+    new = v2_store.job_status(response.json()["job_id"])
+    assert new["state"] == "queued"
+    assert new["content_key"] == failed.request.content.content_key
+    assert new["policy"] | {"reprocess_key": ""} == policy.model_dump()
+    assert v2_store.job_status(failed.job_id)["state"] == "failed"
+    assert client.post(f"{path}/{failed.job_id}/reprocess").status_code == 409
+    assert not client.get(path).json()["items"]
+
+
 def test_active_progress_deduplicates_jobs_for_same_post_and_prioritizes_running(data):
     from test_creator_profiles import event
 

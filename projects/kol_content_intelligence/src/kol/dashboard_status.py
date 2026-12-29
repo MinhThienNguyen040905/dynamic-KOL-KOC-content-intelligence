@@ -1,8 +1,14 @@
 """Small read-only dashboard snapshot, separating original posts from job history."""
 
+from kol import v2_store
 from kol.creator_profiles import CANONICAL
 from kol.db import connect
 from kol.post_preview import thumbnail_url
+from kol.streaming_profiles import lock_content
+from kol.v2_events import ContentEnvelope, ProcessingPolicy
+
+FAILED = "state='failed'"
+NEEDS_REVIEW = "state='completed' AND result->'result'->'analysis'->>'status'='needs_review'"
 
 RECENT_POSTS = (
     CANONICAL
@@ -15,15 +21,59 @@ RECENT_POSTS = (
 )
 
 
+def attention_posts(limit, offset):
+    with connect() as conn:
+        rows = conn.execute(
+            CANONICAL
+            + f"""SELECT content_key,run_id,desired_job_id,source,updated_at,
+            coalesce(nullif(request->'content'->>'title',''),
+                nullif(request->'content'->>'caption',''),nullif(request->'content'->>'text',''),
+                'Bài đăng chưa có tiêu đề') AS title,
+            CASE WHEN {FAILED} THEN 'failed' ELSE 'needs_review' END AS status,
+            error->>'error_type' AS error_type,error->>'http_status' AS http_status
+            FROM canonical WHERE ({FAILED}) OR ({NEEDS_REVIEW})
+            ORDER BY updated_at DESC NULLS LAST,content_key LIMIT %s OFFSET %s""",
+            (limit + 1, offset),
+        ).fetchall()
+    return {"items": rows[:limit], "has_more": len(rows) > limit}
+
+
+def reprocess_attention_post(job_id):
+    with connect() as conn:
+        job = conn.execute(
+            "SELECT content_key,policy FROM v2_jobs WHERE job_id=%s", (job_id,)
+        ).fetchone()
+        if job is None:
+            return None
+        lock_content(conn, job["content_key"])
+        row = conn.execute(
+            CANONICAL
+            + f"""SELECT run_id,desired_job_id,request,result,
+              (({FAILED}) OR ({NEEDS_REVIEW})) AS needs_attention
+            FROM canonical WHERE content_key=%s""",
+            (job["content_key"],),
+        ).fetchone()
+        if not row or row["desired_job_id"] != job_id or not row["needs_attention"]:
+            return {"state": "not_current"}
+        policy = ProcessingPolicy.model_validate(job["policy"]).model_copy(
+            update={"reprocess_key": "attention-" + job_id}
+        )
+        envelope = ContentEnvelope(
+            run_id=row["run_id"],
+            request=(row["result"] or {}).get("request") or row["request"],
+            policy=policy,
+        )
+        return v2_store.submit(envelope, connection=conn)
+
+
 def snapshot():
     with connect() as conn:
         current = conn.execute(
             CANONICAL
-            + """SELECT count(*) AS total,
+            + f"""SELECT count(*) AS total,
               count(*) FILTER(WHERE state='completed') AS completed,
-              count(*) FILTER(WHERE state='failed') AS failed,
-              count(*) FILTER(WHERE state='completed' AND
-                result->'result'->'analysis'->>'status'='needs_review') AS needs_review,
+              count(*) FILTER(WHERE {FAILED}) AS failed,
+              count(*) FILTER(WHERE {NEEDS_REVIEW}) AS needs_review,
               count(DISTINCT (source,creator_id)) AS accounts
             FROM canonical"""
         ).fetchone()

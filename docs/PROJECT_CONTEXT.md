@@ -2,6 +2,16 @@
 
 **Cập nhật: 29/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md) và đối chiếu code, artifact hiện tại.
 
+### Thao tác từng bài cần kiểm tra — 29/12/2026
+
+- Thêm Xem chi tiết và Phân loại lại trên từng dòng. Sau khi xác nhận, chỉ xếp hàng bài đã chọn với policy của lượt cũ. API kiểm tra kết quả hiện hành trong transaction để chặn yêu cầu lặp hoặc lượt đã bị thay thế.
+- Đã build lại image và tạo lại API. Kiểm tra DOM, 18 test PostgreSQL trong schema riêng và kiểm tra chỉ đọc dashboard/OpenAPI live đều đạt. Chưa xếp hàng lại bài thật trong lúc kiểm tra.
+
+### Mở chi tiết các bài cần kiểm tra — 29/12/2026
+
+- Liên kết ở Cần lưu ý mở thẳng bảng Bài cần kiểm tra trong Vận hành. Bảng liệt kê bài lỗi hoặc cần rà soát theo kết quả hiện hành trên toàn hệ thống và mở đúng phiên khi chọn bài.
+- Đã build lại image và tạo lại API. Kiểm tra DOM và 4 test PostgreSQL đạt. API live trả 2 bài lỗi và 11 bài cần rà soát, trùng số Tổng quan. Đã mở một kết quả trong danh sách qua đúng phiên và xác nhận API healthy.
+
 ### Ẩn creator đã xóa theo dõi — 29/12/2026
 
 - Danh sách Creator theo dõi lọc hồ sơ của tài khoản đã xóa nguồn. Hồ sơ và bài đã lưu vẫn đọc được qua liên kết trực tiếp. Nếu hồ sơ gộp còn tài khoản hiển thị, thẻ hồ sơ vẫn xuất hiện.
