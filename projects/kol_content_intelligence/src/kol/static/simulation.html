@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Phòng thử · Mạch Nội Dung</title>
+<title>Giả lập streaming · Công cụ kiểm thử V2</title>
 <link rel="stylesheet" href="/assets/ui.css">
 <style>
 
@@ -24,9 +24,9 @@
 </style>
 </head>
 <body class="standalone product-v2">
-<header class="product-header"><a class="product-brand" href="/">Mạch Nội Dung<span class="product-subtitle"> · Dynamic KOL/KOC V2</span></a><nav class="product-nav" aria-label="Điều hướng chính"><a href="/#creators"><span class="desktop-label">Khám phá</span><span class="mobile-label">Khám phá</span></a><a href="/#operations"><span class="desktop-label">Bài cần xử lý</span><span class="mobile-label">Xử lý</span></a><a href="/#sources"><span class="desktop-label">Nguồn theo dõi</span><span class="mobile-label">Nguồn</span></a><a href="/simulation" aria-current="page"><span class="desktop-label">Phòng thử</span><span class="mobile-label">Phòng thử</span></a></nav></header>
+<header class="product-header"><span class="product-brand">Giả lập streaming</span><a class="btn" href="/">Về dashboard</a></header>
 <main>
-<header class="page-head"><div><span class="page-kicker" id="simulationCrumb">Phòng thử · Cấu hình phiên chạy</span><h1 id="simulationPageTitle">Tạo phiên Drive</h1></div><div class="simulation-page-actions">
+<header class="page-head"><div><span class="page-kicker" id="simulationCrumb">Công cụ kiểm thử · Cấu hình phiên chạy</span><h1 id="simulationPageTitle">Tạo phiên Drive</h1></div><div class="simulation-page-actions">
 <button id="simulationNew" type="button">Phiên mới</button>
 <button id="simulationRefresh" type="button">Làm mới</button></div></header>
 <ol class="simulation-steps" aria-label="Tiến trình giả lập">
@@ -122,7 +122,7 @@ function showSimulationView(view,focus=false){
   simulationView=view;
   const tracking=view==='tracking';
   $('simulationPageTitle').textContent=tracking?'Theo dõi phiên Drive':'Tạo phiên Drive';
-  $('simulationCrumb').textContent=tracking?'Phòng thử · Theo dõi phiên chạy':'Phòng thử · Cấu hình phiên chạy';
+  $('simulationCrumb').textContent=tracking?'Công cụ kiểm thử · Theo dõi phiên chạy':'Công cụ kiểm thử · Cấu hình phiên chạy';
   $('simulationNew').hidden=!tracking;
   $('simulationHistoryHeading').closest('section').hidden=!tracking;
   $('simulationSourceStep').parentElement.hidden=!tracking;

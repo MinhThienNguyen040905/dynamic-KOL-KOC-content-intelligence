@@ -2,6 +2,10 @@
 
 [Project Stitch riêng tư](https://stitch.withgoogle.com/projects/8843937009140540171) · [Bộ màn hình và storyboard](../.stitch/index.html) · [Hệ thống thị giác](../.stitch/DESIGN.md). Phương án A đã được duyệt và áp dụng vào V2. Tên, bài đăng và số liệu trong Stitch là minh họa.
 
+## Điều hướng đang triển khai
+
+Dashboard báo cáo có ba mục Khám phá, Bài cần xử lý và Nguồn theo dõi. Công cụ giả lập phát bài từ Drive mở trực tiếp tại `/simulation`. Các frame và phương án bên dưới lưu cấu trúc tại thời điểm thiết kế, khi công cụ này mang tên Phòng thử.
+
 ## Hai cấu trúc đã cân nhắc
 
 | Phương án | Sitemap và điều hướng | Xu hướng creator | Rà soát bài | Giả lập Drive |

@@ -78,14 +78,14 @@ docker compose ps -a
 Dashboard **Mạch Nội Dung** mở vào **Khám phá creator**. Hồ sơ đặt tỷ trọng
 theo tháng cạnh các bài nguồn. **Bài cần xử lý** có rà soát, công việc đang chạy,
 hàng đợi và kết quả. **Nguồn theo dõi** quản lý nguồn và các lượt thu.
-**Phòng thử** dùng để tạo và theo dõi phiên phát lại Drive.
 Xem [bố cục và đặc tả giao diện V2](docs/v2-stitch-handoff.md).
 
 Airflow dùng tài khoản `admin`; mật khẩu khởi tạo lấy từ `AIRFLOW_ADMIN_PASSWORD` trong `.env`, mặc định local là `airflow_local_dev`. Volume auth giữ mật khẩu sau lần đầu.
 
 Có thể chọn **Ollama** hoặc **model đã train cho văn bản** khi theo dõi nguồn,
-giả lập streaming và phân loại lại. Kiểm thử phát lại bài từ Drive ở trang riêng
-`http://localhost:8000/simulation`. Máy dự án dùng PhoBERT 016 qua predictor
+giả lập streaming và phân loại lại. Công cụ giả lập dùng để phát lại bài từ Drive
+và được mở trực tiếp tại `http://localhost:8000/simulation`.
+Máy dự án dùng PhoBERT 016 qua predictor
 local. Cấu hình `V2_DEFAULT_CLASSIFIER` xác định lựa chọn ban đầu trên dashboard.
 Xem [cách khởi động predictor và chính sách dự phòng](docs/30-trained-classifier.md).
 

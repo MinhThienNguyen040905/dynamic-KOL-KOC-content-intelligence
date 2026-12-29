@@ -8,6 +8,7 @@ const localRequire = createRequire(path.resolve('.local/dashboard-checks/package
 const { JSDOM, VirtualConsole } = localRequire('jsdom');
 const html = fs.readFileSync('projects/kol_content_intelligence/src/kol/static/v2.html', 'utf8');
 const simulationHtml = fs.readFileSync('projects/kol_content_intelligence/src/kol/static/simulation.html', 'utf8');
+const streamingHtml = fs.readFileSync('projects/kol_content_intelligence/src/kol/static/streaming.html', 'utf8');
 const taxonomy = JSON.parse(fs.readFileSync('data/taxonomies/kol-topics-draft-v0.2.json', 'utf8'));
 const errors = [], calls = [], scrollEvents=[], sourceClicks=[];
 const previewUrl='/v2/pipeline/jobs/'+'a'.repeat(64)+'/thumbnail?sha256='+'b'.repeat(64);
@@ -103,6 +104,12 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   await waitFor(()=>$('globalTotal').textContent==='30'&&$('creatorCards').querySelector('.creator-card'));
   assert.equal($('creatorDirectory').hidden,false);
   assert.equal($('creatorProfile').hidden,true);
+  assert.equal($('partition'),null);
+  assert.equal(w.preferredPartition([
+    {model_version:'ollama/fallback',contents:100},
+    {model_version:'trained/main',contents:99},
+  ]).model_version,'trained/main');
+  assert.equal(w.preferredPartition([{model_version:'ollama/fallback',contents:1}]).model_version,'ollama/fallback');
   assert.equal($('featuredCreator').hidden,false);
   assert($('creatorCards').closest('.directory-list').classList.contains('single-featured'));
   assert.equal($('operations').hidden,true);
@@ -173,6 +180,8 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
     assert.match($(prefix+'ClassifierNote').textContent,/chưa được cấu hình/);
   }
   assert.equal($('simulationForm'),null);assert(!calls.some(url=>url.includes('/simulations')));
+  assert.equal(w.document.querySelector('a[href="/simulation"]'),null);
+  assert.doesNotMatch(streamingHtml,/href=["']\/simulation/);
   driveUnavailable=true;
   simulationDom=new JSDOM(simulationHtml,{url:'http://localhost:8000/simulation',runScripts:'dangerously',virtualConsole:vc,beforeParse(window){
     window.AbortSignal=global.AbortSignal;window.fetch=w.fetch;window.setInterval=()=>0;
@@ -339,7 +348,7 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   schedulerOnline=false;await w.loadAutomation();assert.match($('attentionItems').textContent,/Airflow chưa cập nhật lịch/);
   schedulerOnline=true;await w.loadAutomation();assert.equal($('attentionItems').textContent.includes('Airflow chưa cập nhật lịch'),false);
   mobile=true;
-  assert.deepEqual([...w.document.querySelectorAll('.product-nav a:not([hidden])')].map(link=>link.getAttribute('href')),['#creators','#operations','#sources','/simulation']);
+  assert.deepEqual([...w.document.querySelectorAll('.product-nav a:not([hidden])')].map(link=>link.getAttribute('href')),['#creators','#operations','#sources']);
   assert.equal(new w.URL(w.location.href).searchParams.get('creator'),'p1-fixture');
   profileStatus=503;await w.view();assert.equal($('message').classList.contains('error'),true);
   assert.equal(new w.URL(w.location.href).searchParams.get('creator'),'p1-fixture');

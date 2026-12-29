@@ -379,7 +379,6 @@ body.standalone { margin: 0; padding: 0; max-width: none; background: var(--bg);
 .product-v2 .context-heading .creator-initials {width:58px;height:58px;border-radius:8px}
 .product-v2 .profile-byline {margin:4px 0 0;font-size:12px;color:var(--muted)}
 .product-v2 .profile-heading-actions {display:flex;align-items:center;justify-content:flex-end;gap:9px}
-.product-v2 .profile-partition {max-width:300px;min-height:36px;padding:5px 8px;border:1px solid #a5c4b3;border-radius:7px;background:var(--light);color:var(--purple);font-size:12px}
 .product-v2 .context-bar .advanced-controls {margin:12px 0 0;padding:0;border:0;background:none;font-size:12px}
 .product-v2 .creator-tabs {order:2;margin-top:0;margin-bottom:14px;padding:0}
 .product-v2 #creatorOverview {order:1}
@@ -643,7 +642,6 @@ body.standalone { margin: 0; padding: 0; max-width: none; background: var(--bg);
   .product-v2 .directory-volume{grid-column:3;font-size:11px}
   .product-v2 .context-heading{align-items:start;flex-wrap:wrap;gap:10px}
   .product-v2 .profile-heading-actions{justify-content:start;max-width:100%;flex-wrap:wrap}
-  .product-v2 .profile-partition{max-width:min(300px,76vw)}
   .product-v2 .context-heading .creator-initials{width:42px;height:42px}
   .product-v2 .monthly-body{grid-template-columns:minmax(0,1fr)}
   .product-v2 .monthly-chart-region,.product-v2 .month-sources{padding:14px 15px}

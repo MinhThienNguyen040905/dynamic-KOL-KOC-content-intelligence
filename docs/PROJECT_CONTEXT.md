@@ -4,6 +4,8 @@
 
 ### Giao diện V2 Mạch Nội Dung — 29/12/2026
 
+- Bỏ ô chọn phiên bản khỏi đầu hồ sơ. Biểu đồ và cây ưu tiên nhóm kết quả của mô hình đã train trong phạm vi bộ lọc. Khi không có nhóm đã train, dùng nhóm có nhiều bài nhất trong phạm vi. Danh sách bài tiếp tục hiển thị kết quả theo bộ lọc hiện hành.
+- Theo yêu cầu người dùng, điều hướng dùng để trình bày đồ án chỉ gồm Khám phá, Bài cần xử lý và Nguồn theo dõi. Công cụ giả lập streaming mở trực tiếp tại `/simulation`, với liên kết về dashboard. Trang Chỉ số streaming vẫn nằm trong luồng theo dõi xử lý.
 - Tinh chỉnh độ dễ đọc trên dữ liệu thật. Khi danh bạ chỉ có một creator, trang đầu hiển thị một hồ sơ với xu hướng và bài nguồn gần đây thay cho hàng hồ sơ lặp. Tăng cỡ chữ ở bảng và điều khiển, giảm chiều rộng khu nội dung, sửa lớp ảnh đại diện dự phòng và làm rõ trạng thái điều hướng mobile. Các tỷ trọng vẫn lấy từ cùng phân vùng taxonomy/model của hồ sơ.
 - Sau phản hồi về độ giống Stitch, dựng lại các vùng hiển thị theo bộ frame đã duyệt. Thêm hồ sơ nổi bật và dải xu hướng trên danh bạ, biểu đồ hai chuỗi cùng bảng bài nguồn, bố cục bảng và khung rà soát, sổ nguồn với khung cấu hình/thêm nguồn, và bố cục Phòng thử có tóm tắt cùng mốc thời gian đã ghi nhận. Đối chiếu ảnh trình duyệt và ảnh Stitch ở desktop và mobile. Dữ liệu ví dụ của Stitch chỉ dùng để so bố cục.
 - Áp dụng phương án Stitch đã duyệt. Trang mặc định mở Khám phá creator. Hồ sơ hiển thị biểu đồ tỷ trọng theo tháng cạnh bài nguồn, với bộ lọc nền tảng ở danh bạ. Bài cần xử lý có bốn tab và khung rà soát mở cạnh bảng trên desktop, toàn chiều rộng trên mobile. Nguồn theo dõi và Phòng thử có lối vào riêng. Phòng thử tách tạo phiên và theo dõi phiên, hiển thị lịch sử đã lưu. Trang Chỉ số streaming truy cập từ khu Bài cần xử lý.

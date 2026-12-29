@@ -283,7 +283,6 @@ a.activity-item-title:hover strong {color:#176b56;text-decoration:underline}
 <a href="#creators" data-view="creators"><svg class="icon" aria-hidden="true"><use href="#i-tree"/></svg>Khám phá</a>
 <a href="#operations" data-view="operations"><svg class="icon" aria-hidden="true"><use href="#i-activity"/></svg><span class="desktop-label">Bài cần xử lý</span><span class="mobile-label">Xử lý</span></a>
 <a href="#sources" data-view="sources"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg><span class="desktop-label">Nguồn theo dõi</span><span class="mobile-label">Nguồn</span></a>
-<a href="/simulation"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>Phòng thử</a>
 <a hidden href="#comments" data-view="comments">Bình luận</a>
 </nav>
 <div class="connection" id="connection" hidden><span class="dot"></span><span id="connectionText">Đang kết nối</span></div>
@@ -306,7 +305,7 @@ a.activity-item-title:hover strong {color:#176b56;text-decoration:underline}
 <details class="panel fold"><summary>Tổng hợp đối tượng và khía cạnh</summary><p class="muted">Toàn bộ mẫu của creator đang chọn. Một bình luận có thể đề cập nhiều khía cạnh. Kết quả được thống kê riêng theo phiên bản phân tích.</p><div class="scroll"><table><thead><tr><th>Nói về</th><th>Khía cạnh</th><th>Sắc thái</th><th>Bình luận</th><th>Bài</th><th>Phiên bản</th></tr></thead><tbody id="comment-groups"></tbody></table></div></details>
 <details class="panel fold"><summary>Phạm vi lấy mẫu và ngân sách API</summary><p id="comment-status">Đang tải…</p><p class="muted">Mỗi lượt lấy tối đa 100 bình luận cấp đầu theo thứ tự TikTok trả về. Mẫu chỉ phản ánh những bình luận đã thu. Kết quả AI đang chờ duyệt.</p></details>
 </section>
-<section id="contextBar" class="context-bar" data-pages="creators operations" hidden aria-label="Hồ sơ đang xem"><div id="profileBreadcrumb" class="profile-breadcrumb"><button class="creator-back" id="backToCreators" type="button">Khám phá</button><span aria-hidden="true">/</span><span id="profileCrumb">Hồ sơ</span></div><div class="context-heading"><div class="creator-context-identity"><div id="contextAvatar" hidden></div><div><h2 id="contextTitle" tabindex="-1">Chọn creator để xem nội dung</h2><p class="profile-byline" id="profileByline"></p></div></div><div class="profile-heading-actions"><button class="btn" id="profileFilter"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>Bộ lọc thời gian</button><div id="partitionSlot"></div></div></div><details class="advanced-controls"><summary>Phạm vi và bộ lọc nâng cao</summary><div class="filterbar"><label class="field-inline">Xem theo<select id="scope" aria-label="Phạm vi hồ sơ"><option value="person">Hồ sơ creator</option><option value="creator">Một tài khoản riêng</option><option value="run">Theo phiên nhập (nâng cao)</option></select></label><span class="filter-divider"></span><label class="field-inline" id="accountField">Creator<select id="creatorAccount" aria-label="Creator xuyên phiên"><option value="">Chọn creator</option></select></label><label class="field-inline" id="runField" hidden><svg class="icon"><use href="#i-layers"/></svg>Phiên<select id="run" aria-label="Phiên dữ liệu"><option value="">Đang tải…</option></select></label><span class="filter-divider"></span><span id="filterSummary" class="small muted">Tất cả creator · Mọi thời điểm</span><span class="filter-spacer"></span><span class="refresh-label" id="updated">Tự cập nhật mỗi 15 giây</span><button class="btn" id="openFilters"><svg class="icon"><use href="#i-filter"/></svg>Bộ lọc <span id="filterCount"></span></button></div><select id="partition" class="profile-partition" aria-label="Phiên bản của biểu đồ và cây"><option value="">Chưa có kết quả</option></select>
+<section id="contextBar" class="context-bar" data-pages="creators operations" hidden aria-label="Hồ sơ đang xem"><div id="profileBreadcrumb" class="profile-breadcrumb"><button class="creator-back" id="backToCreators" type="button">Khám phá</button><span aria-hidden="true">/</span><span id="profileCrumb">Hồ sơ</span></div><div class="context-heading"><div class="creator-context-identity"><div id="contextAvatar" hidden></div><div><h2 id="contextTitle" tabindex="-1">Chọn creator để xem nội dung</h2><p class="profile-byline" id="profileByline"></p></div></div><div class="profile-heading-actions"><button class="btn" id="profileFilter"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>Bộ lọc thời gian</button></div></div><details class="advanced-controls"><summary>Phạm vi và bộ lọc nâng cao</summary><div class="filterbar"><label class="field-inline">Xem theo<select id="scope" aria-label="Phạm vi hồ sơ"><option value="person">Hồ sơ creator</option><option value="creator">Một tài khoản riêng</option><option value="run">Theo phiên nhập (nâng cao)</option></select></label><span class="filter-divider"></span><label class="field-inline" id="accountField">Creator<select id="creatorAccount" aria-label="Creator xuyên phiên"><option value="">Chọn creator</option></select></label><label class="field-inline" id="runField" hidden><svg class="icon"><use href="#i-layers"/></svg>Phiên<select id="run" aria-label="Phiên dữ liệu"><option value="">Đang tải…</option></select></label><span class="filter-divider"></span><span id="filterSummary" class="small muted">Tất cả creator · Mọi thời điểm</span><span class="filter-spacer"></span><span class="refresh-label" id="updated">Tự cập nhật mỗi 15 giây</span><button class="btn" id="openFilters"><svg class="icon"><use href="#i-filter"/></svg>Bộ lọc <span id="filterCount"></span></button></div>
 </details></section>
 
 <div class="creator-workspace" id="creatorWorkspace" data-page="creators" hidden>
@@ -426,7 +425,7 @@ a.activity-item-title:hover strong {color:#176b56;text-decoration:underline}
 const $=id=>document.getElementById(id),base='/v2/pipeline';
 const palette=['#9b85dc','#81b8a3','#eac28d','#bba2d1','#9bbfda','#dbafbf','#a9c4a2','#babacf'];
 const statuses={classified:['Đã phân loại','green'],needs_review:['Cần rà soát','orange'],insufficient_information:['Thiếu thông tin','gray'],out_of_taxonomy:['Ngoài cây chủ đề','red'],queued:['Đang chờ','gray'],running:['Đang xử lý','orange'],awaiting_sink:['Đang lưu kết quả','orange'],completed:['Hoàn tất','green'],failed:['Có lỗi','red'],superseded:['Đã thay thế','gray']};
-let trees=[],selectedNode=null,lastProfile=null,treeProfile=null,partitionIndex=0,allJobs=[],showAllJobs=false,page=1,requestId=0,filters={},activeRequest=false;
+let trees=[],selectedNode=null,lastProfile=null,treeProfile=null,allJobs=[],showAllJobs=false,page=1,requestId=0,filters={},activeRequest=false;
 let expanded=new Set(),modelVersions=new Set();
 const commentsEnabled=document.body.dataset.commentsEnabled==='true';
 document.querySelector('nav [data-view=comments]').hidden=!commentsEnabled;
@@ -497,7 +496,12 @@ function watchClassifierFields(watch){
 
 function shortModel(v){return v==='human/manual-v1'?'Gán thủ công':v?.startsWith('trained/')?'Model đã train · '+v.slice(8,16):(v?.split('@')[0]?.replace('ollama/','')||'Chưa xác định');}
 function modelLabel(v){const digest=v?.split('@')[1]?.split('/')[0]?.slice(0,8),prompt=v?.split('/').find(s=>s.startsWith('ollama-topics'));return [shortModel(v),digest,prompt].filter(Boolean).join(' · ');}
-function currentPartition(){return treeProfile?.partitions[partitionIndex];}
+function preferredPartition(partitions=[]){
+  const trained=partitions.filter(partition=>partition.model_version.startsWith('trained/'));
+  const candidates=trained.length?trained:partitions;
+  return candidates.reduce((best,partition)=>!best||partition.contents>best.contents?partition:best,undefined);
+}
+function currentPartition(){return preferredPartition(treeProfile?.partitions);}
 function treeFor(p){return trees.find(t=>t.version===p?.taxonomy_version)?.document;}
 function nodeName(id,p=currentPartition()){return treeFor(p)?.nodes.find(n=>n.id===id)?.name||id;}
 async function api(path,body,method=body===undefined?'GET':'POST'){const r=await fetch(base+path,{...(method!=='GET'?{method}:{}),...(body!==undefined?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(30000)});if(!r.ok){const e=await r.json().catch(()=>({detail:r.statusText}));const error=Error(typeof e.detail==='string'?e.detail:JSON.stringify(e.detail));error.status=r.status;throw error;}return r.json();}
@@ -619,7 +623,7 @@ function renderFeatured(creator){
   const endpoint=($('scope').value==='person'?'/people/':'/creators/')+encodeURIComponent(creator.creator_key)+'/profile';
   api(endpoint).then(profile=>{
     if(request!==featuredRequest)return;
-    const partitions=profile.partitions||[],partition=partitions[0],taxonomy=treeFor(partition);
+    const partition=preferredPartition(profile.partitions),taxonomy=treeFor(partition);
     const data=creatorInsightData(profile,partition,taxonomy),topic=data.topics[0];
     const months=topic?monthlyTopicData(data.evidence,topic.id).filter(month=>month.ratio!==null).slice(0,4).reverse():[];
     if(!months.length){metric.textContent=fmt(creator.total_contents)+' bài gốc';label.textContent='Chưa có chuỗi tỷ trọng';return;}
@@ -796,9 +800,9 @@ async function view({quiet=false}={}){
   if(!hasSelection())return;const id=++requestId,q=profileQuery();if(selectedNode)q.set('node_id',selectedNode);activeRequest=true;$('source').setAttribute('aria-busy','true');
   loadJobs();
   try{const tq=new URLSearchParams(q);tq.delete('node_id');const[data,unfiltered]=await Promise.all([api(scopedPath('profile',q)),selectedNode?api(scopedPath('profile',tq)):Promise.resolve(null)]);if(id!==requestId)return;
-    const old=currentPartition();lastProfile=data;treeProfile=unfiltered||data;partitionIndex=Math.max(0,treeProfile.partitions.findIndex(p=>p.taxonomy_version===old?.taxonomy_version&&p.model_version===old?.model_version));
+    lastProfile=data;treeProfile=unfiltered||data;
     modelVersions=new Set([...modelVersions,...treeProfile.partitions.map(p=>p.model_version)]);options('model',[...modelVersions].map(v=>({value:v,label:modelLabel(v)})),'Tất cả phiên bản');
-    renderMetrics(data);renderPartitions();renderCharts();renderTree();renderContents();updateFilters();$('updated').textContent='Cập nhật '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'});
+    renderMetrics(data);renderCharts();renderTree();renderContents();updateFilters();$('updated').textContent='Cập nhật '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'});
     $('contextTitle').textContent=isCreatorScope()?(data.creator?.display_name||data.creator?.creator_id||'Creator đã chọn'):'Phiên nhập · '+$('run').value;
     $('profileCrumb').textContent=$('contextTitle').textContent;
     $('profileByline').textContent=isCreatorScope()&&data.creator
@@ -809,7 +813,7 @@ async function view({quiet=false}={}){
     if(isCreatorScope()){const c=data.creator;$('creatorBanner').hidden=false;$('creatorBanner').replaceChildren(el('strong',c.display_name||c.creator_id),el('p',c.source+' · '+fmt(data.total_contents)+' bài gốc · '+fmt(data.coverage.with_analysis)+' bài có kết quả trong khoảng xem.'));
       if(data.identity){$('creatorBanner').append(el('p',data.identity.accounts.length+' tài khoản · '+(data.identity.status==='automatic_association'?'Liên kết tự động dựa trên hồ sơ nguồn; chưa phải xác nhận danh tính của người duyệt.':'Chưa có bằng chứng liên kết tài khoản khác.')));}
       syncAccountSelect();}else $('creatorBanner').hidden=true;
-    if(!quiet||(profileErrorMessage&&$('message').textContent===profileErrorMessage))notice(treeProfile.partitions.length>1?'Hồ sơ có nhiều phiên bản. Biểu đồ và cây dùng phiên bản đang chọn; nội dung nguồn hiển thị theo bộ lọc.':'');
+    if(!quiet||(profileErrorMessage&&$('message').textContent===profileErrorMessage))notice();
     profileErrorMessage='';
     return true;
   }catch(e){
@@ -824,9 +828,8 @@ async function view({quiet=false}={}){
     }
   }finally{if(id===requestId){activeRequest=false;$('source').setAttribute('aria-busy','false');}}
 }
-function renderNoRun(){$('contextAvatar').hidden=true;$('contextAvatar').replaceChildren();$('contextTitle').textContent='Chưa chọn hồ sơ';requestId++;activeRequest=false;lastProfile={total_contents:0,processing_states:{},partitions:[],evidence:[]};treeProfile=lastProfile;allJobs=[];$('creatorBanner').hidden=true;renderMetrics(lastProfile);renderPartitions();renderCharts();renderTree();renderContents();renderJobs();updateFilters();$('source').setAttribute('aria-busy','false');if(!isCreatorScope())notice('Chưa có phiên dữ liệu.');else if(!profileErrorMessage)notice();}
+function renderNoRun(){$('contextAvatar').hidden=true;$('contextAvatar').replaceChildren();$('contextTitle').textContent='Chưa chọn hồ sơ';requestId++;activeRequest=false;lastProfile={total_contents:0,processing_states:{},partitions:[],evidence:[]};treeProfile=lastProfile;allJobs=[];$('creatorBanner').hidden=true;renderMetrics(lastProfile);renderCharts();renderTree();renderContents();renderJobs();updateFilters();$('source').setAttribute('aria-busy','false');if(!isCreatorScope())notice('Chưa có phiên dữ liệu.');else if(!profileErrorMessage)notice();}
 function renderMetrics(data){const s=data.processing_states,pending=(s.queued||0)+(s.running||0)+(s.awaiting_sink||0);$('metricTotal').textContent=fmt(data.total_contents);$('metricDone').textContent=fmt(s.completed);$('metricPending').textContent=fmt(pending);$('metricFailed').textContent=fmt(s.failed);$('doneNote').textContent=data.total_contents?((s.completed||0)/data.total_contents*100).toFixed(0)+'% số bài trong hồ sơ':'Chưa có bài được xử lý';$('failedNote').textContent=s.failed?'Xem chi tiết ở tiến độ xử lý':'Chưa ghi nhận lỗi xử lý';for(const[id,n]of[['doneLine',s.completed],['pendingLine',pending],['failedLine',s.failed]])$(id).style.width=(data.total_contents?(n||0)/data.total_contents*100:0)+'%';}
-function renderPartitions(){const s=$('partition');s.replaceChildren(...(treeProfile?.partitions||[]).map((p,i)=>{const o=new Option(p.taxonomy_version+' · '+modelLabel(p.model_version)+' · '+fmt(p.contents)+' bài',String(i));o.title=p.model_version;return o;}));if(!s.options.length)s.append(new Option('Chưa có kết quả phân loại',''));else s.value=String(partitionIndex);s.disabled=!treeProfile?.partitions.length;}
 function svgNode(tag,attrs={}){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const[k,v]of Object.entries(attrs))e.setAttribute(k,v);return e;}
 function creatorInsightData(profile,partition,taxonomy){
   const evidence=(profile?.evidence||[]).filter(item=>partition&&
@@ -918,7 +921,7 @@ function renderMonthlyTopics(data,partition){
   select.disabled=!data.topics.length;
   if(data.topics.some(topic=>topic.id===previousTopic))select.value=previousTopic;
   if(!data.topics.length)select.append(new Option('Chưa có chủ đề',''));
-  $('monthlyVersion').textContent=partition?partition.taxonomy_version+' · '+modelLabel(partition.model_version):'';
+  $('monthlyVersion').textContent=partition?'Phạm vi biểu đồ: '+fmt(partition.contents)+' bài có kết quả':'';
   const renderRows=()=>{
     const months=select.value?monthlyTopicData(data.evidence,select.value):[];
     const second=data.topics.find(topic=>topic.id!==select.value);
@@ -982,7 +985,7 @@ function renderCreatorInsights(){
   const total=treeProfile?.total_contents||0,n=data.classified.length;
   $('insightsTopics').replaceChildren();$('insightsChanges').replaceChildren();
   $('insightsPeriod').textContent='';
-  $('insightsCoverage').textContent=n+' / '+total+' bài có nhãn chủ đề trong phiên bản đang chọn · '+(data.evidence.length-n)+' bài đã xử lý chưa chốt nhãn trong phiên bản này.';
+  $('insightsCoverage').textContent=n+' / '+total+' bài có nhãn chủ đề trong phạm vi thống kê · '+(data.evidence.length-n)+' bài đã xử lý chưa chốt nhãn trong phạm vi này.';
   const main=data.topics[0];
   $('insightsSummary').textContent=main
     ?'Trong những bài đã có nhãn, '+main.name+' xuất hiện nhiều nhất: '+main.posts.length+'/'+n+' bài ('+Math.round(main.posts.length/n*100)+'%).'
@@ -1318,7 +1321,6 @@ $('creatorPrev').onclick=()=>{creatorPage--;loadCreators().catch(e=>notice(e.mes
 $('creatorNext').onclick=()=>{creatorPage++;loadCreators().catch(e=>notice(e.message,true));};
 $('reload').onclick=()=>currentPage==='comments'?refreshComments():reload();$('openFilters').onclick=openFilters;$('clearNode').onclick=clearNode;$('removeNode').onclick=clearNode;
 $('run').onchange=()=>{requestId++;selectedNode=null;page=1;modelVersions=new Set();filters.model_version='';if(hasSelection())view();else renderNoRun();};
-$('partition').onchange=()=>{partitionIndex=Number($('partition').value);renderCharts();renderTree();$('nodeTagName').textContent=selectedNode?nodeName(selectedNode):'';};
 $('treeSearch').oninput=renderTree;$('contentSearch').oninput=()=>{page=1;renderContents();};$('prevPage').onclick=()=>{page--;renderContents();};$('nextPage').onclick=()=>{page++;renderContents();};$('toggleJobs').onclick=()=>{showAllJobs=!showAllJobs;renderJobs();};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{
   if(b.dataset.close==='detailDialog'&&reviewTarget)closeReview();else $(b.dataset.close).close();
@@ -1887,7 +1889,6 @@ for(const prefix of classifierPrefixes){
   const form=$(prefix+'Form'),grid=form.querySelector('.form-grid');
   grid.prepend(classifierFields(prefix));
 }
-$('partitionSlot').append($('partition'));
 loadClassifierOptions();
 syncLocation();
 reload();setInterval(()=>{if(!document.hidden&&!document.querySelector('dialog[open]')){if(currentPage==='comments'){refreshComments();checkHealth();return;}if((currentPage==='creators'||visibleJobHistory())&&!activeRequest&&hasSelection())view({quiet:true});if(currentPage==='creators'&&isCreatorScope())loadCreators(true).then(()=>{if(!activeRequest&&hasSelection()&&!lastProfile?.creator)view({quiet:true});}).catch(()=>{});loadAutomation();checkHealth();}},15000);
