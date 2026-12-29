@@ -41,6 +41,16 @@ def attention_posts(limit, offset):
     return {"items": rows[:limit], "has_more": len(rows) > limit}
 
 
+def attention_reprocess_candidates():
+    with connect() as conn:
+        rows = conn.execute(
+            CANONICAL
+            + f"""SELECT desired_job_id FROM canonical WHERE ({FAILED}) OR ({NEEDS_REVIEW})
+            ORDER BY updated_at DESC NULLS LAST,content_key"""
+        ).fetchall()
+    return [row["desired_job_id"] for row in rows]
+
+
 def locked_attention_post(conn, job_id):
     job = conn.execute(
         "SELECT content_key,policy FROM v2_jobs WHERE job_id=%s", (job_id,)

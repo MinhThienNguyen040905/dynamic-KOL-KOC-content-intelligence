@@ -76,6 +76,16 @@ def test_attention_posts_matches_current_failures_and_reviews(data):
         review.job_id: "needs_review",
     }
     assert {r["run_id"] for r in rows} == {failed.run_id, review.run_id}
+    candidates = client.get(f"{path}/reprocess-candidates").json()["job_ids"]
+    assert set(candidates) == {failed.job_id, review.job_id}
+    response = client.post(f"{path}/reprocess-batch", json={"job_ids": [*candidates, old.job_id]})
+    assert response.status_code == 202
+    assert response.json() == {"queued": 2, "skipped": 1}
+    assert client.post(f"{path}/reprocess-batch", json={"job_ids": candidates}).json() == {
+        "queued": 0,
+        "skipped": 2,
+    }
+    assert client.get(f"{path}/reprocess-candidates").json()["job_ids"] == []
 
 
 def test_reprocess_attention_post_keeps_policy_and_only_queues_current_issue(data):

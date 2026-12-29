@@ -22,6 +22,11 @@ cần rà soát ở Tổng quan, mỗi bài hiện hành một dòng. Mỗi dòn
 của lượt trước. Cần xác nhận trước khi gửi yêu cầu. Bảng lịch sử theo hồ sơ nằm
 ở mục riêng bên dưới.
 
+Nút **Phân loại lại tất cả** xác nhận số bài lỗi và cần rà soát trên mọi trang,
+rồi xếp hàng theo từng đợt. Mỗi bài dùng cấu hình của lượt trước. Bài đổi trạng
+thái từ lúc xác nhận sẽ được bỏ qua. Giữ trang mở trong lúc xếp hàng để gửi đủ
+các đợt và nhận số bài đã xếp hàng.
+
 Trong chi tiết của bài đang lỗi hoặc cần rà soát, **Gán chủ đề thủ công** cho
 phép nhập tên người gán và chọn chủ đề cấp 1, rồi chọn lần lượt các cấp con
 trong cây hiện hành. Có thể dừng ở bất kỳ cấp nào. Dùng **Thêm nhánh đã chọn**

@@ -126,6 +126,31 @@ def reprocess_dashboard_attention_post(job_id: str):
     return result
 
 
+class AttentionReprocessBatch(Contract):
+    job_ids: list[str] = Field(min_length=1, max_length=20)
+
+
+@router.get("/dashboard/attention-posts/reprocess-candidates")
+def dashboard_attention_reprocess_candidates():
+    from kol.dashboard_status import attention_reprocess_candidates
+
+    return {"job_ids": attention_reprocess_candidates()}
+
+
+@router.post("/dashboard/attention-posts/reprocess-batch", status_code=202)
+def reprocess_dashboard_attention_batch(body: AttentionReprocessBatch):
+    from kol.dashboard_status import reprocess_attention_post
+
+    queued = skipped = 0
+    for job_id in dict.fromkeys(body.job_ids):
+        result = reprocess_attention_post(job_id)
+        if result and result["state"] == "queued" and not result["duplicate"]:
+            queued += 1
+        else:
+            skipped += 1
+    return {"queued": queued, "skipped": skipped}
+
+
 class ManualTopicLabel(Contract):
     annotator: str = Field(min_length=1, max_length=100)
     taxonomy_checksum: str = Field(pattern=r"^[a-f0-9]{64}$")

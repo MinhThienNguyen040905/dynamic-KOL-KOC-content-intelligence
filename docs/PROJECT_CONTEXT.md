@@ -2,6 +2,11 @@
 
 **Cập nhật: 29/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md) và đối chiếu code, artifact hiện tại.
 
+### Phân loại lại toàn bộ bài cần kiểm tra — 29/12/2026
+
+- Bảng Bài cần kiểm tra có nút Phân loại lại tất cả. Dashboard đếm bài lỗi và cần rà soát trên toàn hệ thống trước khi xác nhận, xếp hàng theo từng đợt với cấu hình cũ của từng bài và bỏ qua kết quả đã đổi trạng thái.
+- Đã build lại image và tạo lại API. Kiểm tra DOM với 21 bài và 7 test PostgreSQL đạt. Kiểm tra live chỉ đọc xác nhận 12 ứng viên, khớp Tổng quan, và tuyến xếp hàng đã được đăng ký.
+
 ### Chọn chủ đề lần lượt theo cấp — 29/12/2026
 
 - Biểu mẫu gán thủ công chọn chủ đề cấp 1 trước, rồi chỉ hiện các con của chủ đề vừa chọn. Có thể dừng ở cấp phù hợp và thêm nhiều nhánh. Đổi cấp cha xóa lựa chọn ở các cấp con bên dưới.

@@ -364,7 +364,7 @@ a.activity-item-title:hover strong {color:#176b56;text-decoration:underline}
   <div class="table-scroll" style="margin-top:18px"><table><thead><tr><th>Tài khoản nguồn</th><th>Lịch thu thập</th><th>Lượt gần nhất</th><th>Thao tác</th></tr></thead><tbody id="watchRows"><tr><td colspan="4" class="empty-cell">Đang tải nguồn theo dõi…</td></tr></tbody></table></div>
 </section>
 <section class="panel" id="attention-posts" style="margin-bottom:22px" aria-labelledby="attentionPostsTitle">
-<div class="panel-head"><div><h2 id="attentionPostsTitle" tabindex="-1">Bài cần kiểm tra</h2><p>Bài đang có lỗi hoặc cần rà soát trên toàn hệ thống.</p></div></div>
+<div class="panel-head"><div><h2 id="attentionPostsTitle" tabindex="-1">Bài cần kiểm tra</h2><p>Bài đang có lỗi hoặc cần rà soát trên toàn hệ thống.</p></div><button class="btn" id="attentionReprocessAll" type="button" disabled>Phân loại lại tất cả</button></div>
 <div class="table-scroll"><table><thead><tr><th>Bài đăng</th><th>Trạng thái</th><th>Cập nhật</th><th>Thao tác</th></tr></thead><tbody id="attentionPostRows"></tbody></table></div>
 <div id="attentionPostActionStatus" role="status" class="message"></div>
 <div class="pagination"><span id="attentionPostInfo" role="status"></span><button type="button" class="btn" id="attentionPostPrev" disabled>Trang trước</button><button type="button" class="btn" id="attentionPostNext" disabled>Trang sau</button></div>
@@ -560,6 +560,38 @@ $('operationHistory').ontoggle=()=>loadJobs();
 const attentionPostPageSize=10;
 let attentionPostOffset=0,attentionPostRequest=0;
 const attentionPostPending=new Set();
+let attentionBulkBusy=false,attentionHasPosts=false;
+async function reprocessAllAttentionPosts(){
+  if(attentionBulkBusy||!attentionHasPosts)return;
+  const button=$('attentionReprocessAll'),status=$('attentionPostActionStatus');
+  attentionBulkBusy=button.disabled=true;
+  status.classList.remove('error');status.textContent='Đang đếm bài cần phân loại lại…';
+  let total=0,queued=0,skipped=0,confirmed=false;
+  try{
+    const {job_ids}=await api('/dashboard/attention-posts/reprocess-candidates');
+    total=job_ids.length;
+    if(!total){status.textContent='Hiện không còn bài cần phân loại lại.';await loadAttentionPosts();return;}
+    if(!window.confirm('Phân loại lại '+fmt(total)+' bài lỗi hoặc cần rà soát trên mọi trang? Mỗi bài dùng cấu hình của lượt trước.')){
+      status.textContent='';return;
+    }
+    confirmed=true;
+    for(let offset=0;offset<total;offset+=20){
+      status.textContent='Đang xếp hàng · Đã kiểm tra '+fmt(queued+skipped)+' / '+fmt(total)+' bài.';
+      const result=await api('/dashboard/attention-posts/reprocess-batch',{job_ids:job_ids.slice(offset,offset+20)});
+      queued+=result.queued;skipped+=result.skipped;
+    }
+    status.textContent='Đã xếp hàng '+fmt(queued)+' bài.'+(skipped?' Bỏ qua '+fmt(skipped)+' bài đã đổi trạng thái.':'');
+  }catch(error){
+    status.classList.add('error');
+    status.textContent=confirmed
+      ?'Đã xác nhận xếp hàng '+fmt(queued)+' bài, còn '+fmt(total-queued-skipped)+' bài chưa xác nhận. '+error.message
+      :'Chưa đọc được danh sách bài: '+error.message;
+  }finally{
+    if(confirmed){await loadAttentionPosts();await loadOverview();}
+    attentionBulkBusy=false;button.disabled=!attentionHasPosts;
+  }
+}
+$('attentionReprocessAll').onclick=reprocessAllAttentionPosts;
 async function reprocessAttentionPost(item,button){
   const job=item.desired_job_id,status=$('attentionPostActionStatus');
   if(attentionPostPending.has(job)||!window.confirm('Phân loại lại bài “'+item.title+'” với cấu hình của lượt trước?'))return;
@@ -588,6 +620,8 @@ async function loadAttentionPosts(offset=attentionPostOffset){
     if(request!==attentionPostRequest)return;
     if(!items.length&&offset)return loadAttentionPosts(Math.max(0,offset-attentionPostPageSize));
     attentionPostOffset=offset;
+    attentionHasPosts=items.length>0;
+    $('attentionReprocessAll').disabled=attentionBulkBusy||!attentionHasPosts;
     $('attentionPostRows').replaceChildren();
     for(const item of items){
       const row=el('tr'),post=el('td'),state=el('td'),action=el('td');
