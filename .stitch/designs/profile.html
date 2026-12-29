@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+
+<html lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Hồ sơ creator — Mạch Nội Dung · Dynamic KOL/KOC V2</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-fixed-dim": "#9bcbfa",
+            "on-secondary-fixed": "#001d32",
+            "surface-container-low": "#f5f3ed",
+            "on-primary-fixed-variant": "#1c4f41",
+            "on-secondary-container": "#235881",
+            "inverse-primary": "#9dd1be",
+            "primary-fixed": "#b9eeda",
+            "outline-variant": "#d5d3cc",
+            "on-error": "#ffffff",
+            "on-tertiary-fixed": "#351000",
+            "background": "#F7F5EF",
+            "surface-bright": "#F7F5EF",
+            "secondary-container": "#9ecefd",
+            "inverse-surface": "#30312d",
+            "on-background": "#192822",
+            "primary-fixed-dim": "#9dd1be",
+            "secondary": "#285C85",
+            "on-primary-container": "#ffffff",
+            "surface-variant": "#e4e2dd",
+            "surface-container-highest": "#e4e2dd",
+            "on-tertiary-container": "#f89766",
+            "on-tertiary-fixed-variant": "#773208",
+            "error-container": "#ffdad6",
+            "surface-tint": "#366758",
+            "surface": "#F7F5EF",
+            "tertiary-fixed": "#ffdbcc",
+            "error": "#A12A3D",
+            "primary": "#174B3D",
+            "on-surface-variant": "#404945",
+            "tertiary": "#9A4C22",
+            "on-tertiary": "#ffffff",
+            "on-secondary-fixed-variant": "#0e4a72",
+            "on-surface": "#192822",
+            "outline": "#707975",
+            "surface-dim": "#dcdad4",
+            "on-secondary": "#ffffff",
+            "on-primary-fixed": "#002018",
+            "surface-container": "#f0eee8",
+            "tertiary-container": "#722e04",
+            "secondary-fixed": "#cee5ff",
+            "on-primary": "#ffffff",
+            "inverse-on-surface": "#f3f1eb",
+            "primary-container": "#174B3D",
+            "surface-container-high": "#eae8e2",
+            "surface-container-lowest": "#ffffff",
+            "on-error-container": "#93000a",
+            "tertiary-fixed-dim": "#ffb693"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "fontFamily": {
+            "headline": ["Be Vietnam Pro", "sans-serif"],
+            "display": ["Be Vietnam Pro", "sans-serif"],
+            "body": ["Be Vietnam Pro", "sans-serif"],
+            "label": ["Be Vietnam Pro", "sans-serif"],
+            "label-sm": ["Be Vietnam Pro", "sans-serif"],
+            "body-sm": ["Be Vietnam Pro", "sans-serif"],
+            "label-lg": ["Be Vietnam Pro", "sans-serif"],
+            "headline-md": ["Be Vietnam Pro", "sans-serif"],
+            "headline-lg-mobile": ["Be Vietnam Pro", "sans-serif"],
+            "headline-sm": ["Be Vietnam Pro", "sans-serif"],
+            "body-md": ["Be Vietnam Pro", "sans-serif"],
+            "headline-lg": ["Be Vietnam Pro", "sans-serif"],
+            "label-md": ["Be Vietnam Pro", "sans-serif"],
+            "body-lg": ["Be Vietnam Pro", "sans-serif"]
+          },
+          "fontSize": {
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-lg": ["13px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+            "headline-md": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-lg-mobile": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "headline-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+            "body-lg": ["15px", { "lineHeight": "24px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased min-h-screen">
+<header class="bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline sticky top-0 z-30 w-full">
+<div class="flex justify-between items-center w-full px-6 max-w-7xl mx-auto h-14">
+<a class="text-headline-sm font-headline-sm text-on-surface dark:text-inverse-on-surface tracking-tight" href="#">
+        Mạch Nội Dung · Dynamic KOL/KOC V2
+      </a>
+<nav class="hidden md:flex items-center gap-8 h-full">
+<a class="border-b-2 border-primary text-primary dark:text-inverse-primary dark:border-inverse-primary pb-1 font-label-lg text-label-lg transition-colors duration-150" href="#">
+          Khám phá
+        </a>
+<a class="text-on-surface-variant dark:text-surface-variant pb-1 font-label-lg text-label-lg hover:text-on-surface dark:hover:text-inverse-on-surface hover:border-on-surface dark:hover:border-inverse-on-surface transition-colors duration-150" href="#">
+          Bài cần xử lý
+        </a>
+<a class="text-on-surface-variant dark:text-surface-variant pb-1 font-label-lg text-label-lg hover:text-on-surface dark:hover:text-inverse-on-surface hover:border-on-surface dark:hover:border-inverse-on-surface transition-colors duration-150" href="#">
+          Nguồn theo dõi
+        </a>
+<a class="text-on-surface-variant dark:text-surface-variant pb-1 font-label-lg text-label-lg hover:text-on-surface dark:hover:text-inverse-on-surface hover:border-on-surface dark:hover:border-inverse-on-surface transition-colors duration-150" href="#">
+          Phòng thử
+        </a>
+</nav>
+</div>
+</header>
+<main class="max-w-7xl mx-auto px-6 py-6 space-y-6">
+<section class="border-b border-outline-variant pb-6">
+<div class="flex items-center gap-2 text-label-md font-label-md text-on-surface-variant mb-4">
+<a class="hover:text-on-surface transition-colors" href="#">Khám phá</a>
+<span>/</span>
+<span class="text-on-surface">Linh Trần</span>
+</div>
+<div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+<div class="flex items-center gap-4">
+<img class="w-14 h-14 rounded-lg object-cover border border-outline-variant bg-surface-container-low" data-alt="Editorial portrait photograph of a Vietnamese female culinary content creator in her late twenties, wearing a clean linen apron in a softly lit modern home kitchen. Natural daylight, warm off-white and terracotta tones, calm and authentic expression, crisp documentary journalism photography style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDOxg4NiE4Wrub_kcbJWqCu-42s2JqAz_RMofK576MO4aC5VZNstO2bwAiM3PJXlP6SY_fMgmtxDx8LR4vg5l2PbLzrIqs9F8F8NCyjslxKwXjVVOOIRghyfLYHMAp8Ekw6k4SxCp4wB_BimDC5-58nDYEkf_t8uUUPgIq0loPbFoai0drIUOJXIv7jrmneGahagS5sHLO1SoPOc4vMRwk0i0VXadFZUE-sKHCnRCq67uFfkjiiFKjlUP1yJS7mtQ"/>
+<div>
+<div class="flex flex-wrap items-center gap-3">
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Linh Trần</h1>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-primary-fixed/40 text-primary border border-primary/20 font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                Đang theo dõi
+              </span>
+</div>
+<div class="flex items-center gap-3 mt-1 text-on-surface-variant font-label-md text-label-md">
+<span>@linh.chuyenbep</span>
+<span class="text-outline-variant">·</span>
+<span>TikTok</span>
+</div>
+</div>
+</div>
+<div class="flex flex-wrap items-center gap-3">
+<div class="flex items-center gap-2 bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-1.5">
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">calendar_month</span>
+<select class="bg-transparent border-0 p-0 pr-6 font-label-md text-label-md text-on-surface focus:ring-0 cursor-pointer" id="periodFilter">
+<option value="T9-T12">T9–T12 2026</option>
+<option value="T6-T9">T6–T9 2026</option>
+</select>
+</div>
+<div class="flex items-center gap-2 bg-primary-fixed/40 border border-outline-variant rounded-lg px-3 py-1.5">
+<span class="material-symbols-outlined text-on-primary-fixed-variant text-[18px]">deployed_code</span>
+<select class="bg-transparent border-0 p-0 pr-6 font-label-md text-label-md text-on-primary-fixed-variant focus:ring-0 cursor-pointer" id="versionFilter">
+<option value="draft-0.2">draft-0.2 / PhoBERT 016</option>
+<option value="v1.4">v1.4 / PhoBERT 012</option>
+</select>
+</div>
+</div>
+</div>
+</section>
+<section class="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden">
+<div class="grid grid-cols-1 lg:grid-cols-12">
+<div class="lg:col-span-8 p-6 lg:border-r border-outline-variant flex flex-col justify-between">
+<div>
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-outline-variant">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Diễn biến tỷ trọng chủ đề theo tháng</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Tỷ lệ bài viết được gán nhãn theo từng nhóm chủ đề chính (T9–T12 2026)</p>
+</div>
+<div class="flex flex-wrap items-center gap-4">
+<label class="inline-flex items-center gap-2 cursor-pointer font-label-md text-label-md text-on-surface">
+<input checked="" class="rounded border-outline text-primary focus:ring-primary w-4 h-4" type="checkbox"/>
+<span class="w-2.5 h-2.5 rounded-sm bg-primary inline-block"></span>
+<span>Ẩm thực và đồ uống</span>
+</label>
+<label class="inline-flex items-center gap-2 cursor-pointer font-label-md text-label-md text-on-surface">
+<input checked="" class="rounded border-outline text-secondary focus:ring-secondary w-4 h-4" type="checkbox"/>
+<span class="w-2.5 h-2.5 rounded-sm bg-secondary inline-block"></span>
+<span>Nhà ở, gia dụng và không gian sống</span>
+</label>
+</div>
+</div>
+<div class="mt-5 mb-4 p-3.5 bg-surface-container-low border border-outline-variant rounded-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-full bg-primary"></span>
+<span class="font-label-lg text-label-lg text-on-surface tabular-nums" id="calloutTitle">T12 / Ẩm thực và đồ uống: 12/30 bài = 40%</span>
+</div>
+<span class="font-label-md text-label-md text-primary tabular-nums" id="calloutDelta">Tháng 11: 30% (tăng 10 điểm %)</span>
+</div>
+<div class="relative w-full h-72 pt-2">
+<svg aria-label="Biểu đồ tỷ trọng chủ đề T9-T12 2026" class="w-full h-full overflow-visible" viewbox="0 0 720 260">
+<g class="stroke-outline-variant" stroke-width="1">
+<line stroke-dasharray="2,3" x1="56" x2="690" y1="20" y2="20"></line>
+<line stroke-dasharray="2,3" x1="56" x2="690" y1="65" y2="65"></line>
+<line stroke-dasharray="2,3" x1="56" x2="690" y1="110" y2="110"></line>
+<line stroke-dasharray="2,3" x1="56" x2="690" y1="155" y2="155"></line>
+<line x1="56" x2="690" y1="200" y2="200"></line>
+</g>
+<g class="fill-on-surface-variant font-label-sm text-label-sm tabular-nums" text-anchor="end">
+<text x="46" y="24">100%</text>
+<text x="46" y="69">75%</text>
+<text x="46" y="114">50%</text>
+<text x="46" y="159">25%</text>
+<text x="46" y="204">0%</text>
+</g>
+<g class="stroke-outline-variant" stroke-width="1">
+<line x1="120" x2="120" y1="20" y2="200"></line>
+<line x1="290" x2="290" y1="20" y2="200"></line>
+<line x1="460" x2="460" y1="20" y2="200"></line>
+<line x1="630" x2="630" y1="20" y2="200"></line>
+</g>
+<g class="fill-on-surface-variant font-label-md text-label-md" text-anchor="middle">
+<text x="120" y="226">T9 2026</text>
+<text x="290" y="226">T10 2026</text>
+<text x="460" y="226">T11 2026</text>
+<text class="fill-on-surface font-semibold" x="630" y="226">T12 2026</text>
+</g>
+<polyline class="stroke-secondary" fill="none" points="120,155 290,146 460,150 630,142" stroke-width="2"></polyline>
+<g class="fill-surface-container-lowest stroke-secondary" stroke-width="2">
+<circle cx="120" cy="155" r="4"></circle>
+<circle cx="290" cy="146" r="4"></circle>
+<circle cx="460" cy="150" r="4"></circle>
+<circle cx="630" cy="142" r="4"></circle>
+</g>
+<polyline class="stroke-primary" fill="none" points="120,150 290,139 460,146 630,128" stroke-width="2.5"></polyline>
+<g class="chart-points">
+<circle class="fill-surface-container-lowest stroke-primary cursor-pointer" cx="120" cy="150" data-count="8/28" data-delta="Tháng 8: 25% (tăng 3 điểm %)" data-month="T9" data-pct="28%" r="4.5" stroke-width="2"></circle>
+<circle class="fill-surface-container-lowest stroke-primary cursor-pointer" cx="290" cy="139" data-count="11/32" data-delta="Tháng 9: 28% (tăng 6 điểm %)" data-month="T10" data-pct="34%" r="4.5" stroke-width="2"></circle>
+<circle class="fill-surface-container-lowest stroke-primary cursor-pointer" cx="460" cy="146" data-count="9/30" data-delta="Tháng 10: 34% (giảm 4 điểm %)" data-month="T11" data-pct="30%" r="4.5" stroke-width="2"></circle>
+<circle class="fill-primary stroke-surface-container-lowest cursor-pointer" cx="630" cy="128" data-count="12/30" data-delta="Tháng 11: 30% (tăng 10 điểm %)" data-month="T12" data-pct="40%" r="6" stroke-width="2"></circle>
+</g>
+<g class="font-label-sm text-label-sm tabular-nums">
+<text class="fill-primary font-semibold" text-anchor="middle" x="630" y="114">40%</text>
+<text class="fill-secondary" text-anchor="middle" x="630" y="160">32%</text>
+</g>
+</svg>
+</div>
+</div>
+<div class="pt-4 mt-2 border-t border-outline-variant flex items-start gap-2 text-on-surface-variant font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[16px] mt-0.5">info</span>
+<span>Ghi chú: Mẫu số là tổng số bài đã phân loại trong phiên bản; các chủ đề có thể chồng nhau.</span>
+</div>
+</div>
+<div class="lg:col-span-4 p-6 bg-surface-container-lowest flex flex-col">
+<div class="pb-4 border-b border-outline-variant flex items-center justify-between">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Bài tạo nên số liệu</h2>
+<p class="font-label-md text-label-md text-on-surface-variant mt-0.5 tabular-nums" id="evidenceSubtitle">T12 / Ẩm thực và đồ uống — 12 bài</p>
+</div>
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-sm text-label-sm tabular-nums">4/12 hiển thị</span>
+</div>
+<div class="divide-y divide-outline-variant flex-1">
+<article class="py-3.5 flex gap-3 items-start">
+<img class="w-16 h-20 rounded object-cover border border-outline-variant shrink-0 bg-surface-container-low" data-alt="Vertical short-form video thumbnail showing a steaming ceramic bowl of Vietnamese vegetarian noodle soup with fresh herbs on a rustic wooden table. Warm natural light, editorial food photography, muted paper-white and terracotta palette." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDl5SGKa_ukllBAs2_-5cvduZUJOqwvCr7UMVWfjlahG92FzKNEHwxUTKP0PCmTj0t0WjgmDKHhSRselZ87l1JssJVS5hTlLw1JKAu4s64_4-E2gA4Nr75u3p1BSSn2PCQSaECt3yLpSRR7ZPlM9DshQcRgOrwAvQgfXMv7_4uiImV4-WqyJjgZ_vfPBiOg7yK1IhnEvjsTvwFRP51Easg6zK5vpgZcQmP3khmeqeMnCpMCd-3DF05H0gr24NTpKg"/>
+<div class="min-w-0 flex-1">
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant tabular-nums">18/12/2026</span>
+<span class="px-2 py-0.5 rounded bg-primary-fixed/40 text-on-primary-fixed-variant font-label-sm text-label-sm">Ẩm thực và đồ uống</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface mt-1 line-clamp-2">Nấu bún riêu chay thanh đạm từ đậu hũ non và cà chua vườn cho ngày rằm.</p>
+<a class="inline-flex items-center gap-1 mt-1.5 font-label-md text-label-md text-primary hover:underline" href="#">
+<span>Xem bài gốc</span>
+<span class="material-symbols-outlined text-[14px]">open_in_new</span>
+</a>
+</div>
+</article>
+<article class="py-3.5 flex gap-3 items-start">
+<img class="w-16 h-20 rounded object-cover border border-outline-variant shrink-0 bg-surface-container-low" data-alt="Vertical video thumbnail of hands preparing traditional Vietnamese caramelized braised tofu in a clay pot. Soft kitchen daylight, clean minimal composition, warm earthy tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBRZ6z5pTzLton3qNGPbhU76S9Gi_k-ylqq2z8_om30BR3LJb2bRODXcJiL5Qq-0LCncuKgFVNHcw0kkwMlUooYdT2Pe9xTyzDvUynzDfZHLqbPGpsu7_aOyaMua_FG8xrLBLh0HfsfF5XBAFpnbKtj5M6vn1z2fT44LflPrX564KBPkICpsn8k1O2iQLEkoYV-F-XyXxdwl4IN1Rq5_9HJzcfZ7-eZY4-d2b4DyT2ygBA0dg1TTQpo0KWG-UCKrA"/>
+<div class="min-w-0 flex-1">
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant tabular-nums">14/12/2026</span>
+<span class="px-2 py-0.5 rounded bg-primary-fixed/40 text-on-primary-fixed-variant font-label-sm text-label-sm">Ẩm thực và đồ uống</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface mt-1 line-clamp-2">Mâm cơm chiều 3 món dưới 80k cho gia đình nhỏ cuối tuần.</p>
+<a class="inline-flex items-center gap-1 mt-1.5 font-label-md text-label-md text-primary hover:underline" href="#">
+<span>Xem bài gốc</span>
+<span class="material-symbols-outlined text-[14px]">open_in_new</span>
+</a>
+</div>
+</article>
+<article class="py-3.5 flex gap-3 items-start">
+<img class="w-16 h-20 rounded object-cover border border-outline-variant shrink-0 bg-surface-container-low" data-alt="Vertical video thumbnail of a cozy neighborhood Vietnamese eatery table with banh cuon and dipping sauce. Documentary style photography, crisp natural lighting, editorial tone." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCf7zPvy2Lal4T_lklL8iZJm_B31LPhox7m6xvyiC58-m6vo1HyCG5uaYWzegtyh3rQkyD5M9yj0kBytMRxpweeg9NLWf6dOb9zFOb44mSgYXtkqpvcP69hb0lQeMpsDWF9oqJ-oe-BOzRej85DAZr_Cc-YClXv9QvGGSBKaBKKOZKhhSqPYJRdTyDwZYO33qdv_TMUeIKzIqvG8U1PtxdFkjgLFySUvpgSpDL8ju-A3oP6CeYKVALCCVB22EeV2A"/>
+<div class="min-w-0 flex-1">
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant tabular-nums">09/12/2026</span>
+<span class="px-2 py-0.5 rounded bg-primary-fixed/40 text-on-primary-fixed-variant font-label-sm text-label-sm">Ẩm thực và đồ uống</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface mt-1 line-clamp-2">Ghé thử quán bánh cuốn nóng 30 năm tuổi trong hẻm nhỏ quận 3.</p>
+<a class="inline-flex items-center gap-1 mt-1.5 font-label-md text-label-md text-primary hover:underline" href="#">
+<span>Xem bài gốc</span>
+<span class="material-symbols-outlined text-[14px]">open_in_new</span>
+</a>
+</div>
+</article>
+<article class="py-3.5 flex gap-3 items-start">
+<img class="w-16 h-20 rounded object-cover border border-outline-variant shrink-0 bg-surface-container-low" data-alt="Vertical video thumbnail showing fresh green vegetables and glass jars arranged on a clean kitchen counter for weekly meal prep. Minimalist editorial style, bright natural light." src="https://lh3.googleusercontent.com/aida-public/AB6AXuATLOJGNoXQx8ryKWbjoEqatgVTym_j_hKtIewevf1XMVTfCm2uq7fsruWf9lqlc2J2tjMQCUeYwZrZVAEgATLPenyMId-ZU70PNiJl4g1M1vTFxF5LAQrnVrdtROH8JIIa_ULA86xcTzsB4wXK3_PuHfbzmzkeIBsVVM43YjDmem7-7cfRol1USeDIhgDh7vKzof77cblouhtO55x_RCJpUmvZAPts6YiBr9zpZAh4JscsTNBy0Iu5T0oq0xNXcw"/>
+<div class="min-w-0 flex-1">
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant tabular-nums">04/12/2026</span>
+<span class="px-2 py-0.5 rounded bg-primary-fixed/40 text-on-primary-fixed-variant font-label-sm text-label-sm">Ẩm thực và đồ uống</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface mt-1 line-clamp-2">Cách sơ chế rau củ giữ độ giòn tươi cả tuần không cần tủ đông.</p>
+<a class="inline-flex items-center gap-1 mt-1.5 font-label-md text-label-md text-primary hover:underline" href="#">
+<span>Xem bài gốc</span>
+<span class="material-symbols-outlined text-[14px]">open_in_new</span>
+</a>
+</div>
+</article>
+</div>
+<div class="pt-4 mt-2 border-t border-outline-variant">
+<button class="w-full py-2 px-4 rounded-lg border border-outline-variant bg-surface-container-low hover:border-primary hover:text-primary font-label-md text-label-md text-on-surface transition-colors" type="button">
+          Xem tất cả 12 bài
+        </button>
+</div>
+</div>
+</div>
+</section>
+<section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-6">
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-outline-variant">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Cây chủ đề mở rộng</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Phân rã phân loại từ chủ đề gốc xuống các nhánh nội dung chi tiết (T9–T12 2026)</p>
+</div>
+<span class="font-label-md text-label-md text-on-surface-variant tabular-nums">Tổng số bài đã phân loại: 120</span>
+</div>
+<div class="mt-4 space-y-3">
+<div class="border border-outline-variant rounded-lg overflow-hidden">
+<button class="w-full flex items-center justify-between px-4 py-3 bg-surface-container-low hover:bg-surface-container transition-colors text-left" onclick="toggleTree('tree-amthuc', this)" type="button">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant transition-transform duration-150">expand_more</span>
+<span class="w-2.5 h-2.5 rounded-sm bg-primary"></span>
+<span class="font-headline-sm text-headline-sm text-on-surface">Ẩm thực và đồ uống</span>
+</div>
+<div class="flex items-center gap-6 font-label-md text-label-md tabular-nums">
+<span class="text-on-surface-variant">40 bài</span>
+<span class="text-primary font-semibold w-14 text-right">33.3%</span>
+</div>
+</button>
+<div class="border-t border-outline-variant divide-y divide-outline-variant bg-surface-container-lowest" id="tree-amthuc">
+<div class="flex items-center justify-between pl-11 pr-4 py-2.5">
+<div class="flex items-center gap-2">
+<span class="w-3 h-px bg-outline-variant"></span>
+<span class="font-body-md text-body-md text-on-surface font-medium">Chế biến và làm bánh</span>
+</div>
+<div class="flex items-center gap-6 font-label-md text-label-md tabular-nums">
+<span class="text-on-surface-variant">40 bài</span>
+<span class="text-on-surface w-14 text-right">33.3%</span>
+</div>
+</div>
+<div class="flex items-center justify-between pl-16 pr-4 py-2.5">
+<div class="flex items-center gap-2">
+<span class="w-3 h-px bg-outline-variant"></span>
+<span class="font-body-md text-body-md text-on-surface">Nấu món ăn</span>
+</div>
+<div class="flex items-center gap-6 font-label-md text-label-md tabular-nums">
+<span class="text-on-surface-variant">40 bài</span>
+<span class="text-on-surface w-14 text-right">33.3%</span>
+</div>
+</div>
+<div class="flex items-center justify-between pl-20 pr-4 py-2.5">
+<div class="flex items-center gap-2">
+<span class="w-3 h-px bg-outline-variant"></span>
+<span class="font-body-md text-body-md text-on-surface">Bữa cơm và món ăn gia đình</span>
+</div>
+<div class="flex items-center gap-6 font-label-md text-label-md tabular-nums">
+<span class="text-on-surface-variant">40 bài</span>
+<span class="text-on-surface w-14 text-right">33.3%</span>
+</div>
+</div>
+</div>
+</div>
+<div class="border border-outline-variant rounded-lg overflow-hidden">
+<div class="w-full flex items-center justify-between px-4 py-3 bg-surface-container-low text-left">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-sm bg-secondary"></span>
+<span class="font-headline-sm text-headline-sm text-on-surface">Nhà ở, gia dụng và không gian sống</span>
+</div>
+<div class="flex items-center gap-6 font-label-md text-label-md tabular-nums">
+<span class="text-on-surface-variant">35 bài</span>
+<span class="text-secondary font-semibold w-14 text-right">29.2%</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden">
+<div class="p-6 border-b border-outline-variant flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Danh sách bài &amp; Phiên dữ liệu</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Kiểm tra chi tiết đầu ra mô hình phân loại trên từng bài đăng</p>
+</div>
+<div class="flex flex-wrap items-center gap-3">
+<select class="bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-1.5 font-label-md text-label-md text-on-surface focus:border-on-surface focus:ring-0" id="filterTopic" onchange="filterTable()">
+<option value="all">Tất cả chủ đề</option>
+<option value="Ẩm thực và đồ uống">Ẩm thực và đồ uống</option>
+<option value="Nhà ở, gia dụng và không gian sống">Nhà ở, gia dụng và không gian sống</option>
+</select>
+<select class="bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-1.5 font-label-md text-label-md text-on-surface focus:border-on-surface focus:ring-0" id="filterMonth" onchange="filterTable()">
+<option value="all">Tất cả tháng</option>
+<option value="T12">Tháng 12/2026</option>
+<option value="T11">Tháng 11/2026</option>
+<option value="T10">Tháng 10/2026</option>
+</select>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant bg-surface-container-low text-on-surface-variant font-label-md text-label-md uppercase">
+<th class="py-3 px-6 font-medium">Ngày đăng</th>
+<th class="py-3 px-6 font-medium">Nội dung bài viết</th>
+<th class="py-3 px-6 font-medium">Chủ đề chính</th>
+<th class="py-3 px-6 font-medium">Trạng thái</th>
+<th class="py-3 px-6 font-medium text-right">Phiên dữ liệu</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant font-body-sm text-body-sm" id="postsTableBody">
+<tr class="hover:bg-surface-container-low/60 transition-colors" data-month="T12" data-topic="Ẩm thực và đồ uống">
+<td class="py-3.5 px-6 font-label-md text-label-md text-on-surface-variant tabular-nums whitespace-nowrap">18/12/2026</td>
+<td class="py-3.5 px-6 text-on-surface max-w-md">Nấu bún riêu chay thanh đạm từ đậu hũ non và cà chua vườn cho ngày rằm.</td>
+<td class="py-3.5 px-6 whitespace-nowrap">
+<span class="px-2 py-0.5 rounded bg-primary-fixed/40 text-on-primary-fixed-variant font-label-sm text-label-sm">Ẩm thực và đồ uống</span>
+</td>
+<td class="py-3.5 px-6 whitespace-nowrap">
+<span class="px-2 py-0.5 rounded bg-primary-fixed/40 text-primary font-label-sm text-label-sm">Đã phân loại</span>
+</td>
+<td class="py-3.5 px-6 text-right whitespace-nowrap">
+<button class="px-3 py-1 rounded border border-outline-variant bg-surface-container-lowest hover:border-on-surface font-label-md text-label-md text-on-surface transition-colors" onclick="openDrawer('18/12/2026', 'Nấu bún riêu chay thanh đạm từ đậu hũ non và cà chua vườn cho ngày rằm.', 'Ẩm thực và đồ uống', '0.94')" type="button">
+                  Xem phiên dữ liệu
+                </button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/60 transition-colors" data-month="T12" data-topic="Nhà ở, gia dụng và không gian sống">
+<td class="py-3.5 px-6 font-label-md text-label-md text-on-surface-variant tabular-nums whitespace-nowrap">16/12/2026</td>
+<td class="py-3.5 px-6 text-on-surface max-w-md">Sắp xếp lại ngăn tủ gia vị với hũ thủy tinh đồng bộ giúp tiết kiệm diện tích.</td>
+<td class="py-3.5 px-6 whitespace-nowrap">
+<span class="px-2 py-0.5 rounded bg-secondary-fixed/50 text-on-secondary-fixed-variant font-label-sm text-label-sm">Nhà ở, gia dụng và không gian sống</span>
+</td>
+<td class="py-3.5 px-6 whitespace-nowrap">
+<span class="px-2 py-0.5 rounded bg-primary-fixed/40 text-primary font-label-sm text-label-sm">Đã phân loại</span>
+</td>
+<td class="py-3.5 px-6 text-right whitespace-nowrap">
+<button class="px-3 py-1 rounded border border-outline-variant bg-surface-container-lowest hover:border-on-surface font-label-md text-label-md text-on-surface transition-colors" onclick="openDrawer('16/12/2026', 'Sắp xếp lại ngăn tủ gia vị với hũ thủy tinh đồng bộ giúp tiết kiệm diện tích.', 'Nhà ở, gia dụng và không gian sống', '0.89')" type="button">
+                  Xem phiên dữ liệu
+                </button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/60 transition-colors" data-month="T11" data-topic="Ẩm thực và đồ uống">
+<td class="py-3.5 px-6 font-label-md text-label-md text-on-surface-variant tabular-nums whitespace-nowrap">27/11/2026</td>
+<td class="py-3.5 px-6 text-on-surface max-w-md">Một ngày cuối tuần đi chợ sớm chọn nguyên liệu và dọn dẹp góc bếp.</td>
+<td class="py-3.5 px-6 whitespace-nowrap">
+<span class="px-2 py-0.5 rounded bg-primary-fixed/40 text-on-primary-fixed-variant font-label-sm text-label-sm">Ẩm thực và đồ uống</span>
+</td>
+<td class="py-3.5 px-6 whitespace-nowrap">
+<span class="px-2 py-0.5 rounded bg-tertiary-fixed/50 text-tertiary font-label-sm text-label-sm">Cần rà soát</span>
+</td>
+<td class="py-3.5 px-6 text-right whitespace-nowrap">
+<button class="px-3 py-1 rounded border border-outline-variant bg-surface-container-lowest hover:border-on-surface font-label-md text-label-md text-on-surface transition-colors" onclick="openDrawer('27/11/2026', 'Một ngày cuối tuần đi chợ sớm chọn nguyên liệu và dọn dẹp góc bếp.', 'Ẩm thực và đồ uống', '0.76')" type="button">
+                  Xem phiên dữ liệu
+                </button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/60 transition-colors" data-month="T10" data-topic="Ẩm thực và đồ uống">
+<td class="py-3.5 px-6 font-label-md text-label-md text-on-surface-variant tabular-nums whitespace-nowrap">19/10/2026</td>
+<td class="py-3.5 px-6 text-on-surface max-w-md">Bí quyết kho đậu hũ nấm rơm thấm vị bằng nước dừa tươi.</td>
+<td class="py-3.5 px-6 whitespace-nowrap">
+<span class="px-2 py-0.5 rounded bg-primary-fixed/40 text-on-primary-fixed-variant font-label-sm text-label-sm">Ẩm thực và đồ uống</span>
+</td>
+<td class="py-3.5 px-6 whitespace-nowrap">
+<span class="px-2 py-0.5 rounded bg-primary-fixed/40 text-primary font-label-sm text-label-sm">Đã phân loại</span>
+</td>
+<td class="py-3.5 px-6 text-right whitespace-nowrap">
+<button class="px-3 py-1 rounded border border-outline-variant bg-surface-container-lowest hover:border-on-surface font-label-md text-label-md text-on-surface transition-colors" onclick="openDrawer('19/10/2026', 'Bí quyết kho đậu hũ nấm rơm thấm vị bằng nước dừa tươi.', 'Ẩm thực và đồ uống', '0.92')" type="button">
+                  Xem phiên dữ liệu
+                </button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+<div class="fixed inset-0 z-50 hidden" id="versionDrawer">
+<div class="absolute inset-0 bg-on-surface/20" onclick="closeDrawer()"></div>
+<aside class="absolute right-0 top-0 h-full w-full max-w-lg bg-surface-container-lowest border-l border-outline-variant p-6 flex flex-col justify-between overflow-y-auto">
+<div class="space-y-5">
+<div class="flex items-center justify-between pb-4 border-b border-outline-variant">
+<div>
+<span class="font-label-sm text-label-sm text-on-primary-fixed-variant bg-primary-fixed/40 px-2 py-0.5 rounded">draft-0.2 / PhoBERT 016</span>
+<h3 class="font-headline-md text-headline-md text-on-surface mt-2">Chi tiết phiên dữ liệu</h3>
+</div>
+<button class="p-1.5 rounded border border-outline-variant hover:border-on-surface text-on-surface-variant hover:text-on-surface" onclick="closeDrawer()" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<div class="space-y-2">
+<div class="font-label-md text-label-md text-on-surface-variant">Ngày đăng: <span class="text-on-surface tabular-nums" id="drawerDate">18/12/2026</span></div>
+<p class="font-body-md text-body-md text-on-surface bg-surface-container-low p-3 rounded border border-outline-variant" id="drawerTitle"></p>
+</div>
+<div class="space-y-2">
+<h4 class="font-label-md text-label-md text-on-surface-variant uppercase">Kết quả phân loại</h4>
+<div class="flex items-center justify-between p-3 border border-outline-variant rounded">
+<span class="font-label-lg text-label-lg text-primary" id="drawerTopic"></span>
+<span class="font-label-lg text-label-lg text-on-surface tabular-nums" id="drawerScore"></span>
+</div>
+</div>
+<div class="space-y-2">
+<h4 class="font-label-md text-label-md text-on-surface-variant uppercase">JSON đầu ra mô hình</h4>
+<pre class="p-4 bg-surface-container-low border border-outline-variant rounded font-label-sm text-label-sm text-on-surface overflow-x-auto leading-relaxed" id="drawerJson"></pre>
+</div>
+</div>
+<div class="pt-4 border-t border-outline-variant flex justify-end">
+<button class="px-4 py-2 rounded bg-primary-container text-on-primary-container font-body-md text-body-md font-medium" onclick="closeDrawer()" type="button">
+          Đóng
+        </button>
+</div>
+</aside>
+</div>
+<script>
+    document.querySelectorAll('.chart-points circle').forEach(circle => {
+      circle.addEventListener('click', () => {
+        document.querySelectorAll('.chart-points circle').forEach(c => {
+          c.setAttribute('r', '4.5');
+          c.classList.remove('fill-primary', 'stroke-surface-container-lowest');
+          c.classList.add('fill-surface-container-lowest', 'stroke-primary');
+        });
+        circle.setAttribute('r', '6');
+        circle.classList.remove('fill-surface-container-lowest', 'stroke-primary');
+        circle.classList.add('fill-primary', 'stroke-surface-container-lowest');
+
+        const m = circle.dataset.month;
+        const count = circle.dataset.count;
+        const pct = circle.dataset.pct;
+        const delta = circle.dataset.delta;
+        document.getElementById('calloutTitle').textContent = `${m} / Ẩm thực và đồ uống: ${count} bài = ${pct}`;
+        document.getElementById('calloutDelta').textContent = delta;
+        document.getElementById('evidenceSubtitle').textContent = `${m} / Ẩm thực và đồ uống — ${count.split('/')[0]} bài`;
+      });
+    });
+
+    function toggleTree(id, btn) {
+      const el = document.getElementById(id);
+      const icon = btn.querySelector('.material-symbols-outlined');
+      el.classList.toggle('hidden');
+      icon.textContent = el.classList.contains('hidden') ? 'chevron_right' : 'expand_more';
+    }
+
+    function filterTable() {
+      const topic = document.getElementById('filterTopic').value;
+      const month = document.getElementById('filterMonth').value;
+      document.querySelectorAll('#postsTableBody tr').forEach(row => {
+        const matchTopic = topic === 'all' || row.dataset.topic === topic;
+        const matchMonth = month === 'all' || row.dataset.month === month;
+        row.classList.toggle('hidden', !(matchTopic && matchMonth));
+      });
+    }
+
+    function openDrawer(date, title, topic, score) {
+      document.getElementById('drawerDate').textContent = date;
+      document.getElementById('drawerTitle').textContent = title;
+      document.getElementById('drawerTopic').textContent = topic;
+      document.getElementById('drawerScore').textContent = `Độ tin cậy: ${score}`;
+      document.getElementById('drawerJson').textContent = JSON.stringify({
+        model_version: "draft-0.2 / PhoBERT 016",
+        creator_handle: "@linh.chuyenbep",
+        published_at: date,
+        predicted_labels: [
+          { label: topic, confidence: parseFloat(score) },
+          { label: "Nhà ở, gia dụng và không gian sống", confidence: 0.21 }
+        ],
+        overlap_allowed: true
+      }, null, 2);
+      document.getElementById('versionDrawer').classList.remove('hidden');
+    }
+
+    function closeDrawer() {
+      document.getElementById('versionDrawer').classList.add('hidden');
+    }
+  </script>
+</body></html>

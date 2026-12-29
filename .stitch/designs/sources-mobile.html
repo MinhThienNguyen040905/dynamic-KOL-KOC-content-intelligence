@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+
+<html lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Nguồn theo dõi · Mobile — Mạch Nội Dung</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-error-container": "#93000a",
+            "on-error": "#ffffff",
+            "surface-container-lowest": "#ffffff",
+            "secondary-container": "#9ecefd",
+            "surface": "#fbf9f3",
+            "secondary-fixed": "#cee5ff",
+            "tertiary-container": "#722e04",
+            "surface-tint": "#366758",
+            "inverse-primary": "#9dd1be",
+            "on-tertiary": "#ffffff",
+            "tertiary-fixed-dim": "#ffb693",
+            "surface-container-highest": "#e4e2dd",
+            "surface-variant": "#e4e2dd",
+            "error": "#ba1a1a",
+            "secondary-fixed-dim": "#9bcbfa",
+            "on-surface-variant": "#404945",
+            "on-primary-fixed-variant": "#1c4f41",
+            "secondary": "#2f628b",
+            "on-tertiary-fixed-variant": "#773208",
+            "on-background": "#1b1c18",
+            "inverse-on-surface": "#f3f1eb",
+            "tertiary": "#501d00",
+            "on-secondary-fixed": "#001d32",
+            "on-primary-container": "#87baa8",
+            "background": "#fbf9f3",
+            "primary": "#003428",
+            "on-primary-fixed": "#002018",
+            "on-secondary": "#ffffff",
+            "outline-variant": "#c0c9c3",
+            "error-container": "#ffdad6",
+            "tertiary-fixed": "#ffdbcc",
+            "surface-container-low": "#f5f3ed",
+            "surface-bright": "#fbf9f3",
+            "on-tertiary-fixed": "#351000",
+            "on-surface": "#1b1c18",
+            "surface-dim": "#dcdad4",
+            "outline": "#707975",
+            "on-secondary-container": "#235881",
+            "on-tertiary-container": "#f89766",
+            "on-primary": "#ffffff",
+            "primary-fixed": "#b9eeda",
+            "primary-container": "#174b3d",
+            "primary-fixed-dim": "#9dd1be",
+            "on-secondary-fixed-variant": "#0e4a72",
+            "surface-container": "#f0eee8",
+            "inverse-surface": "#30312d",
+            "surface-container-high": "#eae8e2"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": ["Be Vietnam Pro"],
+            "display": ["Be Vietnam Pro"],
+            "body": ["Be Vietnam Pro"],
+            "label": ["Be Vietnam Pro"]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Be Vietnam Pro', sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      font-size: 20px;
+      line-height: 1;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface-container-high text-on-surface antialiased flex justify-center min-h-screen">
+<div class="w-full max-w-[390px] min-h-screen bg-surface relative flex flex-col shadow-sm">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-40 bg-surface/95 backdrop-blur-sm shadow-[0_1px_2px_rgba(0,0,0,0.03)] flex justify-between items-center w-full px-4 h-14">
+<div class="flex items-center gap-2.5">
+<button aria-label="Dòng thời gian" class="p-1.5 -ml-1.5 rounded-lg text-primary hover:bg-surface-container transition-colors duration-150 flex items-center justify-center" type="button">
+<span class="material-symbols-outlined" data-icon="timeline">timeline</span>
+</button>
+<span class="text-base font-headline font-bold tracking-tight text-on-surface">Mạch Nội Dung</span>
+</div>
+<button aria-label="Tài khoản" class="p-1.5 -mr-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-150 flex items-center justify-center" type="button">
+<span class="material-symbols-outlined" data-icon="account_circle">account_circle</span>
+</button>
+</header>
+<!-- Main Content -->
+<main class="flex-1 px-4 pt-5 pb-24">
+<!-- Page Header -->
+<section class="mb-6">
+<p class="text-[11px] font-medium uppercase tracking-wider text-on-surface-variant mb-1">Vận hành pipeline</p>
+<div class="flex items-center justify-between gap-3">
+<h1 class="text-xl font-headline font-bold tracking-tight text-on-surface">Nguồn theo dõi</h1>
+<button class="inline-flex items-center gap-1.5 bg-primary-container hover:bg-primary text-on-primary text-xs font-semibold px-3 py-2 rounded-lg transition-colors duration-150 shrink-0" type="button">
+<span>+ Theo dõi nguồn</span>
+</button>
+</div>
+</section>
+<!-- Sổ nguồn (Timeline list) -->
+<section aria-label="Sổ nguồn theo dõi" class="relative">
+<!-- Vertical timeline thread -->
+<div class="absolute left-[11px] top-4 bottom-4 w-px bg-outline-variant/80 pointer-events-none"></div>
+<div class="space-y-4">
+<!-- Hàng 1: Linh Trần (có lỗi) -->
+<article class="relative pl-7">
+<!-- Timeline node -->
+<span class="absolute left-[7px] top-4 w-[9px] h-[9px] rounded-full bg-error ring-4 ring-surface"></span>
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded-lg p-3.5 transition-colors duration-150">
+<!-- Tầng 1 -->
+<div class="flex items-start justify-between gap-2 mb-2">
+<div>
+<h2 class="text-sm font-semibold text-on-surface leading-snug">Linh Trần</h2>
+<p class="text-xs text-on-surface-variant mt-0.5">TikTok · @linh.chuyenbep</p>
+</div>
+<span class="text-[11px] font-semibold text-error text-right leading-tight shrink-0">Lỗi: Feed không khả dụng</span>
+</div>
+<!-- Tầng 2 -->
+<div class="pt-2 border-t border-outline-variant/40 flex items-center justify-between gap-2">
+<span class="text-xs text-on-surface-variant tabular-nums">14:20 · 0/10 bài</span>
+<div class="flex items-center gap-3">
+<a class="text-xs font-medium text-error hover:underline" href="#xem-loi">Xem lỗi</a>
+<button class="text-xs font-medium text-on-surface bg-surface-container hover:bg-surface-container-high border border-outline-variant/70 px-2.5 py-1 rounded-lg transition-colors duration-150" type="button">Cấu hình</button>
+</div>
+</div>
+</div>
+</article>
+<!-- Hàng 2: Nhật Nam (mở chi tiết) -->
+<article class="relative pl-7">
+<!-- Timeline node -->
+<span class="absolute left-[7px] top-4 w-[9px] h-[9px] rounded-full bg-primary-container ring-4 ring-surface"></span>
+<div class="bg-surface-container-lowest border border-outline-variant/90 rounded-lg overflow-hidden">
+<div class="p-3.5">
+<!-- Tầng 1 -->
+<div class="flex items-start justify-between gap-2 mb-2">
+<div>
+<h2 class="text-sm font-semibold text-on-surface leading-snug">Nhật Nam</h2>
+<p class="text-xs text-on-surface-variant mt-0.5">YouTube · @nhatnam.tech</p>
+</div>
+<span class="text-[11px] font-semibold text-primary-container text-right leading-tight shrink-0">Đang theo dõi</span>
+</div>
+<!-- Tầng 2 -->
+<div class="pt-2 border-t border-outline-variant/40 flex items-center justify-between gap-2">
+<span class="text-xs text-on-surface-variant tabular-nums">1 giờ trước · 10/10 bài</span>
+</div>
+</div>
+<!-- Phần chi tiết mở rộng -->
+<div class="bg-surface-container-low border-t border-outline-variant/60 px-3.5 py-3 space-y-2.5">
+<div class="grid grid-cols-2 gap-2 text-xs">
+<div>
+<span class="block text-[11px] text-on-surface-variant">Lịch thu</span>
+<span class="font-medium text-on-surface tabular-nums">6 giờ / 10 bài</span>
+</div>
+<div>
+<span class="block text-[11px] text-on-surface-variant">Mô hình</span>
+<span class="font-medium text-on-surface">PhoBERT 016</span>
+</div>
+</div>
+<div class="flex items-center gap-2 pt-1">
+<button class="flex-1 text-xs font-medium text-on-surface bg-surface-container-lowest hover:bg-surface-container border border-outline-variant/80 py-1.5 px-2.5 rounded-lg transition-colors duration-150" type="button">Sửa nguồn</button>
+<button class="flex-1 text-xs font-medium text-on-surface bg-surface-container-lowest hover:bg-surface-container border border-outline-variant/80 py-1.5 px-2.5 rounded-lg transition-colors duration-150" type="button">Xem lịch sử</button>
+</div>
+</div>
+</div>
+</article>
+<!-- Hàng 3: Mai An (thu gọn) -->
+<article class="relative pl-7">
+<!-- Timeline node -->
+<span class="absolute left-[7px] top-4 w-[9px] h-[9px] rounded-full bg-outline-variant ring-4 ring-surface"></span>
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded-lg p-3.5 transition-colors duration-150">
+<!-- Tầng 1 -->
+<div class="flex items-start justify-between gap-2 mb-2">
+<div>
+<h2 class="text-sm font-semibold text-on-surface leading-snug">Mai An</h2>
+<p class="text-xs text-on-surface-variant mt-0.5">TikTok · @maian.travel</p>
+</div>
+<span class="text-[11px] font-medium text-on-surface-variant text-right leading-tight shrink-0">Tạm ngừng</span>
+</div>
+<!-- Tầng 2 -->
+<div class="pt-2 border-t border-outline-variant/40 flex items-center justify-between gap-2">
+<span class="text-xs text-on-surface-variant tabular-nums">3 giờ trước · 15/15 bài</span>
+<button class="text-xs font-medium text-on-surface bg-surface-container hover:bg-surface-container-high border border-outline-variant/70 px-2.5 py-1 rounded-lg transition-colors duration-150" type="button">Cấu hình</button>
+</div>
+</div>
+</article>
+</div>
+</section>
+</main>
+<!-- BottomNavBar -->
+<nav aria-label="Điều hướng chính" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-50 bg-surface shadow-[0_-2px_8px_rgba(0,0,0,0.04)] flex justify-around items-center px-2 py-2">
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface rounded-lg px-3 py-1.5 transition-colors duration-150" href="#kham-pha">
+<span class="material-symbols-outlined mb-0.5" data-icon="explore">explore</span>
+<span class="font-label text-xs tabular-nums">Khám phá</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface rounded-lg px-3 py-1.5 transition-colors duration-150" href="#xu-ly">
+<span class="material-symbols-outlined mb-0.5" data-icon="tune">tune</span>
+<span class="font-label text-xs tabular-nums">Xử lý</span>
+</a>
+<a aria-current="page" class="flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-lg px-3 py-1.5 font-semibold transition-colors duration-150" href="#nguon">
+<span class="material-symbols-outlined mb-0.5" data-icon="source" data-weight="fill" style="font-variation-settings: 'FILL' 1;">source</span>
+<span class="font-label text-xs tabular-nums">Nguồn</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface rounded-lg px-3 py-1.5 transition-colors duration-150" href="#phong-thu">
+<span class="material-symbols-outlined mb-0.5" data-icon="science">science</span>
+<span class="font-label text-xs tabular-nums">Phòng thử</span>
+</a>
+</nav>
+</div>
+</body></html>

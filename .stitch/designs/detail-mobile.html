@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+
+<html class="light" lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Chi tiết và gán nhãn · Mạch Nội Dung</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary-container": "#174b3d",
+            "secondary-fixed": "#cee5ff",
+            "inverse-surface": "#30312d",
+            "on-tertiary-container": "#f89766",
+            "on-primary-container": "#87baa8",
+            "secondary-container": "#9ecefd",
+            "on-surface": "#1b1c18",
+            "surface-container-high": "#eae8e2",
+            "on-error-container": "#93000a",
+            "on-surface-variant": "#404945",
+            "secondary-fixed-dim": "#9bcbfa",
+            "on-secondary-fixed": "#001d32",
+            "surface": "#fbf9f3",
+            "on-tertiary-fixed-variant": "#773208",
+            "surface-container-low": "#f5f3ed",
+            "tertiary-fixed": "#ffdbcc",
+            "tertiary-fixed-dim": "#ffb693",
+            "surface-variant": "#e4e2dd",
+            "inverse-primary": "#9dd1be",
+            "secondary": "#2f628b",
+            "on-secondary": "#ffffff",
+            "outline-variant": "#c0c9c3",
+            "on-background": "#1b1c18",
+            "on-error": "#ffffff",
+            "error-container": "#ffdad6",
+            "on-tertiary-fixed": "#351000",
+            "error": "#ba1a1a",
+            "on-primary": "#ffffff",
+            "tertiary-container": "#722e04",
+            "primary-fixed-dim": "#9dd1be",
+            "inverse-on-surface": "#f3f1eb",
+            "surface-container-highest": "#e4e2dd",
+            "background": "#fbf9f3",
+            "on-secondary-container": "#235881",
+            "on-tertiary": "#ffffff",
+            "surface-dim": "#dcdad4",
+            "primary": "#003428",
+            "outline": "#707975",
+            "primary-fixed": "#b9eeda",
+            "surface-container-lowest": "#ffffff",
+            "surface-bright": "#fbf9f3",
+            "on-secondary-fixed-variant": "#0e4a72",
+            "on-primary-fixed": "#002018",
+            "on-primary-fixed-variant": "#1c4f41",
+            "surface-tint": "#366758",
+            "surface-container": "#f0eee8",
+            "tertiary": "#501d00"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Be Vietnam Pro"
+            ],
+            "display": [
+              "Be Vietnam Pro"
+            ],
+            "body": [
+              "Be Vietnam Pro"
+            ],
+            "label": [
+              "Be Vietnam Pro"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Be Vietnam Pro', sans-serif;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-surface-container text-on-surface font-body antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<div class="w-full max-w-[390px] mx-auto min-h-screen bg-surface flex flex-col relative">
+<!-- 1. Thanh đầu trang con toàn chiều ngang -->
+<header class="sticky top-0 z-30 bg-surface/95 backdrop-blur-sm px-4 h-14 flex items-center justify-between border-b border-outline-variant">
+<button class="inline-flex items-center gap-1.5 text-sm font-medium text-on-surface hover:text-primary-container transition-colors py-1.5 -ml-1 px-1 rounded-lg" onclick="history.back()" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="arrow_back">arrow_back</span>
+<span>Quay lại rà soát</span>
+</button>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed-variant text-xs font-semibold tabular-nums">
+<span class="w-1.5 h-1.5 rounded-full bg-on-tertiary-fixed-variant"></span>
+        Cần rà soát
+      </span>
+</header>
+<!-- Nội dung chính -->
+<main class="flex-1 px-4 py-4 space-y-4 pb-28">
+<!-- 2. Khối thông tin bài viết -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 space-y-3">
+<div class="space-y-1.5">
+<div class="flex items-start justify-between gap-2">
+<h1 class="text-lg font-bold text-on-surface leading-snug tracking-tight">
+              Ba món cơm nhà với nấm
+            </h1>
+</div>
+<p class="text-xs text-on-surface-variant tabular-nums">@linh.chuyenbep · TikTok · 14/12/2026 · Phiên TikTok 12/2026</p>
+</div>
+<div class="flex items-center justify-between pt-1">
+<a class="inline-flex items-center gap-1 text-xs font-semibold text-secondary hover:underline" href="#source-post">
+<span>Xem bài gốc</span>
+<span class="material-symbols-outlined text-[15px]" data-icon="open_in_new">open_in_new</span>
+</a>
+<button class="inline-flex items-center gap-1 text-xs font-semibold text-primary-container hover:bg-surface-container-low px-2.5 py-1.5 rounded-lg border border-outline-variant transition-colors" id="reclassify-btn" type="button">
+<span class="material-symbols-outlined text-[15px]" data-icon="refresh">refresh</span>
+<span>Phân loại lại bài</span>
+</button>
+</div>
+<!-- Khối Bằng chứng AI (OCR / STT) -->
+<div class="bg-surface-container-low border border-outline-variant rounded-lg p-3 space-y-1.5">
+<div class="flex items-center justify-between">
+<span class="text-[11px] font-semibold text-on-surface-variant tracking-wide">
+              Bằng chứng AI (OCR / STT)
+            </span>
+</div>
+<p class="text-xs text-on-surface leading-relaxed">
+            "...Hôm nay mình làm ba món cơm nhà cực nhanh với nấm đùi gà kho tiêu, nấm đông cô xào cải thìa và canh nấm thanh ngọt cho bữa tối..."
+          </p>
+</div>
+</section>
+<!-- 3. Khối Gán chủ đề (Form gán theo cấp) -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 space-y-4">
+<div class="flex items-center justify-between border-b border-outline-variant pb-2.5">
+<h2 class="text-sm font-bold text-on-surface">Gán chủ đề</h2>
+<span class="text-[11px] text-on-surface-variant tabular-nums">Cây đang hoạt động · draft-0.2</span>
+</div>
+<form class="space-y-3" id="labeling-form">
+<!-- Trường nhập Người gán -->
+<div class="space-y-1">
+<label class="block text-xs font-semibold text-on-surface-variant" for="assigner">
+              Người gán
+            </label>
+<input class="w-full text-sm text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" id="assigner" type="text" value="Minh Thư"/>
+</div>
+<!-- Nhánh chính -->
+<div class="space-y-2.5 pt-1" id="taxonomy-branches">
+<div class="space-y-2.5 p-3 bg-surface-container-low border border-outline-variant rounded-lg">
+<!-- Cấp 1 -->
+<div class="space-y-1">
+<label class="block text-[11px] font-semibold text-on-surface-variant">Cấp 1</label>
+<div class="relative">
+<select class="w-full appearance-none text-sm text-on-surface bg-surface-container-lowest border border-outline-variant rounded-lg pl-3 pr-8 py-2 focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container">
+<option selected="">Ẩm thực và đồ uống</option>
+<option>Đời sống gia đình</option>
+<option>Sức khỏe &amp; Dinh dưỡng</option>
+</select>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" data-icon="expand_more">expand_more</span>
+</div>
+</div>
+<!-- Cấp 2 -->
+<div class="space-y-1">
+<label class="block text-[11px] font-semibold text-on-surface-variant">Cấp 2</label>
+<div class="relative">
+<select class="w-full appearance-none text-sm text-on-surface bg-surface-container-lowest border border-outline-variant rounded-lg pl-3 pr-8 py-2 focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container">
+<option selected="">Chế biến và làm bánh</option>
+<option>Đánh giá quán ăn</option>
+<option>Nguyên liệu &amp; Gia vị</option>
+</select>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" data-icon="expand_more">expand_more</span>
+</div>
+</div>
+<!-- Cấp 3 -->
+<div class="space-y-1">
+<label class="block text-[11px] font-semibold text-on-surface-variant">Cấp 3</label>
+<div class="relative">
+<select class="w-full appearance-none text-sm text-on-surface bg-surface-container-lowest border border-outline-variant rounded-lg pl-3 pr-8 py-2 focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container">
+<option selected="">Nấu món ăn</option>
+<option>Làm bánh ngọt</option>
+<option>Pha chế đồ uống</option>
+</select>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" data-icon="expand_more">expand_more</span>
+</div>
+</div>
+<!-- Cấp 4 -->
+<div class="space-y-1">
+<label class="block text-[11px] font-semibold text-on-surface-variant">Cấp 4</label>
+<div class="relative">
+<select class="w-full appearance-none text-sm text-on-surface bg-surface-container-lowest border border-outline-variant rounded-lg pl-3 pr-8 py-2 focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container">
+<option selected="">Bữa cơm và món ăn gia đình</option>
+<option>Món chay &amp; Thực dưỡng</option>
+<option>Món ăn nhanh</option>
+</select>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" data-icon="expand_more">expand_more</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Nút phụ + Thêm nhánh -->
+<button class="w-full inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-primary-container bg-surface-container-low hover:bg-surface-container border border-outline-variant rounded-lg py-2.5 transition-colors" id="add-branch-btn" type="button">
+<span class="material-symbols-outlined text-[16px]" data-icon="add">add</span>
+<span>Thêm nhánh</span>
+</button>
+</form>
+</section>
+<!-- 4. Vùng trạng thái: Mở lại cây nếu taxonomy đổi -->
+<section class="bg-surface-container-low border border-outline-variant rounded-lg p-3 flex items-center justify-between gap-3">
+<div class="flex items-center gap-2.5 min-w-0">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant shrink-0" data-icon="account_tree">account_tree</span>
+<p class="text-xs text-on-surface-variant leading-snug">Nếu cây chủ đề thay đổi khi đang gán, hệ thống sẽ báo lỗi 409 và hiển thị tùy chọn Mở lại cây.</p>
+</div>
+</section>
+</main>
+<!-- 5. Chân khung: Nút chính Lưu nhãn -->
+<footer class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] bg-surface/95 backdrop-blur-sm border-t border-outline-variant px-4 py-3 z-30">
+<button class="w-full bg-primary-container hover:bg-primary text-on-primary font-semibold text-sm py-3 px-4 rounded-lg transition-colors flex items-center justify-center gap-2" id="save-label-btn" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="check">check</span>
+<span>Lưu nhãn</span>
+</button>
+</footer>
+</div>
+<script>
+    const addBranchBtn = document.getElementById('add-branch-btn');
+    const branchesContainer = document.getElementById('taxonomy-branches');
+    const saveBtn = document.getElementById('save-label-btn');
+    const reclassifyBtn = document.getElementById('reclassify-btn');
+
+    addBranchBtn.addEventListener('click', () => {
+      const branchCount = branchesContainer.children.length + 1;
+      const newBranch = document.createElement('div');
+      newBranch.className = 'space-y-2.5 p-3 bg-surface-container-low border border-outline-variant rounded-lg';
+      newBranch.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-semibold text-primary-container">Nhánh phụ #${branchCount}</span>
+          <button type="button" class="text-[11px] text-error hover:underline" onclick="this.closest('.space-y-2\\.5').remove()">Xóa</button>
+        </div>
+        <div class="space-y-1">
+          <label class="block text-[11px] font-semibold text-on-surface-variant">Cấp 1</label>
+          <div class="relative">
+            <select class="w-full appearance-none text-sm text-on-surface bg-surface-container-lowest border border-outline-variant rounded-lg pl-3 pr-8 py-2 focus:outline-none focus:border-primary-container">
+              <option>Đời sống gia đình</option>
+              <option>Ẩm thực và đồ uống</option>
+              <option>Sức khỏe &amp; Dinh dưỡng</option>
+            </select>
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" data-icon="expand_more">expand_more</span>
+          </div>
+        </div>
+        <div class="space-y-1">
+          <label class="block text-[11px] font-semibold text-on-surface-variant">Cấp 2</label>
+          <div class="relative">
+            <select class="w-full appearance-none text-sm text-on-surface bg-surface-container-lowest border border-outline-variant rounded-lg pl-3 pr-8 py-2 focus:outline-none focus:border-primary-container">
+              <option>Mẹo vặt nhà bếp</option>
+              <option>Chế biến và làm bánh</option>
+            </select>
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" data-icon="expand_more">expand_more</span>
+          </div>
+        </div>
+      `;
+      branchesContainer.appendChild(newBranch);
+    });
+
+    saveBtn.addEventListener('click', () => {
+      const originalHTML = saveBtn.innerHTML;
+      saveBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]" data-icon="check">check</span><span>Đã lưu nhãn</span>';
+      saveBtn.classList.add('opacity-90');
+      setTimeout(() => {
+        saveBtn.innerHTML = originalHTML;
+        saveBtn.classList.remove('opacity-90');
+      }, 1500);
+    });
+
+    reclassifyBtn.addEventListener('click', () => {
+      reclassifyBtn.classList.add('bg-surface-container');
+      setTimeout(() => reclassifyBtn.classList.remove('bg-surface-container'), 300);
+    });
+  </script>
+</body></html>

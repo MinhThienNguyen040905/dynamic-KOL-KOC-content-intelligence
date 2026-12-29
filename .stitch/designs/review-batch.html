@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+
+<html lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Bài cần xử lý — Mạch Nội Dung · Dynamic KOL/KOC V2</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-fixed": "#002018",
+            "surface-container-highest": "#e4e2dd",
+            "surface-dim": "#dcdad4",
+            "tertiary": "#501d00",
+            "surface-variant": "#e4e2dd",
+            "on-error-container": "#93000a",
+            "primary-container": "#174b3d",
+            "error": "#ba1a1a",
+            "surface-tint": "#366758",
+            "secondary-fixed": "#cee5ff",
+            "surface": "#fbf9f3",
+            "on-primary-fixed-variant": "#1c4f41",
+            "outline": "#707975",
+            "surface-container": "#f0eee8",
+            "background": "#fbf9f3",
+            "on-surface": "#1b1c18",
+            "inverse-surface": "#30312d",
+            "on-background": "#1b1c18",
+            "on-error": "#ffffff",
+            "error-container": "#ffdad6",
+            "tertiary-fixed-dim": "#ffb693",
+            "outline-variant": "#c0c9c3",
+            "on-surface-variant": "#404945",
+            "secondary": "#2f628b",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed-dim": "#9dd1be",
+            "tertiary-container": "#722e04",
+            "on-primary-container": "#87baa8",
+            "surface-container-low": "#f5f3ed",
+            "primary-fixed": "#b9eeda",
+            "on-primary": "#ffffff",
+            "tertiary-fixed": "#ffdbcc",
+            "surface-container-high": "#eae8e2",
+            "on-secondary-fixed-variant": "#0e4a72",
+            "on-secondary": "#ffffff",
+            "on-tertiary-fixed-variant": "#773208",
+            "on-tertiary": "#ffffff",
+            "surface-bright": "#fbf9f3",
+            "inverse-on-surface": "#f3f1eb",
+            "inverse-primary": "#9dd1be",
+            "primary": "#003428",
+            "secondary-container": "#9ecefd",
+            "on-secondary-fixed": "#001d32",
+            "secondary-fixed-dim": "#9bcbfa",
+            "on-secondary-container": "#235881",
+            "on-tertiary-container": "#f89766",
+            "on-tertiary-fixed": "#351000"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Be Vietnam Pro"
+            ],
+            "display": [
+              "Be Vietnam Pro"
+            ],
+            "body": [
+              "Be Vietnam Pro"
+            ],
+            "label": [
+              "Be Vietnam Pro"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Be Vietnam Pro', sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline sticky top-0 z-30 w-full">
+<div class="flex justify-between items-center w-full px-6 max-w-7xl mx-auto h-14">
+<div class="flex items-center gap-8">
+<a class="text-headline-sm font-headline-sm font-bold tracking-tight text-on-surface dark:text-inverse-on-surface" href="#">
+          Mạch Nội Dung · Dynamic KOL/KOC V2
+        </a>
+<nav class="hidden md:flex items-center gap-6 h-14">
+<a class="text-on-surface-variant dark:text-surface-variant pb-1 font-label-lg text-label-lg text-sm font-medium hover:text-on-surface dark:hover:text-inverse-on-surface hover:border-on-surface dark:hover:border-inverse-on-surface transition-colors duration-150 h-full flex items-center border-b-2 border-transparent" href="#">
+            Khám phá
+          </a>
+<a class="border-b-2 border-primary text-primary dark:text-inverse-primary dark:border-inverse-primary pb-1 font-label-lg text-label-lg text-sm font-semibold transition-colors duration-150 h-full flex items-center" href="#">
+            Bài cần xử lý
+          </a>
+<a class="text-on-surface-variant dark:text-surface-variant pb-1 font-label-lg text-label-lg text-sm font-medium hover:text-on-surface dark:hover:text-inverse-on-surface hover:border-on-surface dark:hover:border-inverse-on-surface transition-colors duration-150 h-full flex items-center border-b-2 border-transparent" href="#">
+            Nguồn theo dõi
+          </a>
+<a class="text-on-surface-variant dark:text-surface-variant pb-1 font-label-lg text-label-lg text-sm font-medium hover:text-on-surface dark:hover:text-inverse-on-surface hover:border-on-surface dark:hover:border-inverse-on-surface transition-colors duration-150 h-full flex items-center border-b-2 border-transparent" href="#">
+            Phòng thử
+          </a>
+</nav>
+</div>
+<div class="flex items-center gap-3 text-xs text-on-surface-variant">
+<span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-container-low border border-outline-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+          Đồng bộ 5 phút trước
+        </span>
+</div>
+</div>
+</header>
+<!-- Main Workspace -->
+<main class="flex-1 w-full max-w-7xl mx-auto px-6 py-8">
+<!-- Page Header -->
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+<div>
+<h1 class="text-2xl font-bold tracking-tight text-on-surface mb-2">Bài cần xử lý</h1>
+<div class="flex flex-wrap items-center gap-2 text-sm">
+<button class="px-3 py-1 rounded-lg bg-surface-container-highest text-on-surface font-medium border border-outline-variant transition-colors" type="button">
+            Tất cả: <span class="tabular-nums font-semibold">12</span> bài
+          </button>
+<span class="text-outline">·</span>
+<button class="px-3 py-1 rounded-lg bg-error-container/60 text-on-error-container font-medium border border-error/20 hover:bg-error-container transition-colors" type="button">
+<span class="tabular-nums font-semibold">2</span> lỗi
+          </button>
+<span class="text-outline">·</span>
+<button class="px-3 py-1 rounded-lg bg-tertiary-fixed/70 text-on-tertiary-fixed-variant font-medium border border-on-tertiary-fixed-variant/20 hover:bg-tertiary-fixed transition-colors" type="button">
+<span class="tabular-nums font-semibold">10</span> cần rà soát
+          </button>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<button class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary-container text-on-primary text-sm font-medium hover:bg-primary transition-colors duration-150" id="openModalBtn" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="refresh">refresh</span>
+          Phân loại lại tất cả
+        </button>
+</div>
+</div>
+<!-- Review Table Card -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-outline-variant text-xs font-semibold text-on-surface-variant">
+<th class="py-3 px-4 w-32">Ngày đăng</th>
+<th class="py-3 px-4 w-48">Creator &amp; Nguồn</th>
+<th class="py-3 px-4">Nội dung bài viết</th>
+<th class="py-3 px-4 w-48">Chủ đề dự kiến</th>
+<th class="py-3 px-4 w-36">Trạng thái</th>
+<th class="py-3 px-4 w-28 text-right">Thao tác</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/60 text-sm">
+<!-- Row 1: Lỗi -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-3.5 px-4 text-on-surface-variant tabular-nums whitespace-nowrap">14/05/2025</td>
+<td class="py-3.5 px-4">
+<div class="font-medium text-on-surface">Minh Anh Review</div>
+<div class="text-xs text-on-surface-variant">TikTok · @minhanh.rv</div>
+</td>
+<td class="py-3.5 px-4 text-on-surface max-w-md">
+<p class="line-clamp-2">Đập hộp bộ mỹ phẩm dưỡng ẩm mới nhất, cảm nhận sau 7 ngày sử dụng trên da dầu mụn...</p>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant">Làm đẹp &amp; Chăm sóc da</td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-medium bg-error-container text-on-error-container">
+<span class="w-1.5 h-1.5 rounded-full bg-on-error-container"></span>
+                  Lỗi
+                </span>
+</td>
+<td class="py-3.5 px-4 text-right">
+<button class="text-xs font-medium text-primary hover:underline" type="button">Xem chi tiết</button>
+</td>
+</tr>
+<!-- Row 2: Lỗi -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-3.5 px-4 text-on-surface-variant tabular-nums whitespace-nowrap">14/05/2025</td>
+<td class="py-3.5 px-4">
+<div class="font-medium text-on-surface">Tuấn Kiệt Tech</div>
+<div class="text-xs text-on-surface-variant">YouTube · @tuankiet.tech</div>
+</td>
+<td class="py-3.5 px-4 text-on-surface max-w-md">
+<p class="line-clamp-2">So sánh hiệu năng chip mới trên 3 mẫu laptop mỏng nhẹ dưới 25 triệu đồng cho sinh viên...</p>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant">Công nghệ &amp; Thiết bị</td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-medium bg-error-container text-on-error-container">
+<span class="w-1.5 h-1.5 rounded-full bg-on-error-container"></span>
+                  Lỗi
+                </span>
+</td>
+<td class="py-3.5 px-4 text-right">
+<button class="text-xs font-medium text-primary hover:underline" type="button">Xem chi tiết</button>
+</td>
+</tr>
+<!-- Row 3: Cần rà soát -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-3.5 px-4 text-on-surface-variant tabular-nums whitespace-nowrap">13/05/2025</td>
+<td class="py-3.5 px-4">
+<div class="font-medium text-on-surface">Bếp Nhà Mây</div>
+<div class="text-xs text-on-surface-variant">Facebook · Bếp Nhà Mây</div>
+</td>
+<td class="py-3.5 px-4 text-on-surface max-w-md">
+<p class="line-clamp-2">Công thức làm bánh mì hoa cúc bằng nồi chiên không dầu siêu mềm xốp tại nhà...</p>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant">Ẩm thực &amp; Nấu ăn</td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-medium bg-tertiary-fixed text-on-tertiary-fixed-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-on-tertiary-fixed-variant"></span>
+                  Cần rà soát
+                </span>
+</td>
+<td class="py-3.5 px-4 text-right">
+<button class="text-xs font-medium text-primary hover:underline" type="button">Rà soát</button>
+</td>
+</tr>
+<!-- Row 4: Cần rà soát -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-3.5 px-4 text-on-surface-variant tabular-nums whitespace-nowrap">13/05/2025</td>
+<td class="py-3.5 px-4">
+<div class="font-medium text-on-surface">Hành Trình Xanh</div>
+<div class="text-xs text-on-surface-variant">Instagram · @hanhtrinhxanh</div>
+</td>
+<td class="py-3.5 px-4 text-on-surface max-w-md">
+<p class="line-clamp-2">Review homestay gần Đà Lạt có view rừng thông yên tĩnh, phù hợp cho chuyến đi cuối tuần...</p>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant">Du lịch &amp; Trải nghiệm</td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-medium bg-tertiary-fixed text-on-tertiary-fixed-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-on-tertiary-fixed-variant"></span>
+                  Cần rà soát
+                </span>
+</td>
+<td class="py-3.5 px-4 text-right">
+<button class="text-xs font-medium text-primary hover:underline" type="button">Rà soát</button>
+</td>
+</tr>
+<!-- Row 5: Cần rà soát -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-3.5 px-4 text-on-surface-variant tabular-nums whitespace-nowrap">12/05/2025</td>
+<td class="py-3.5 px-4">
+<div class="font-medium text-on-surface">Linh Chi Decor</div>
+<div class="text-xs text-on-surface-variant">TikTok · @linhchi.home</div>
+</td>
+<td class="py-3.5 px-4 text-on-surface max-w-md">
+<p class="line-clamp-2">Cải tạo góc làm việc 4m2 với ngân sách tiết kiệm, tối ưu ánh sáng tự nhiên...</p>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant">Nhà cửa &amp; Đời sống</td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-medium bg-tertiary-fixed text-on-tertiary-fixed-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-on-tertiary-fixed-variant"></span>
+                  Cần rà soát
+                </span>
+</td>
+<td class="py-3.5 px-4 text-right">
+<button class="text-xs font-medium text-primary hover:underline" type="button">Rà soát</button>
+</td>
+</tr>
+<!-- Row 6: Cần rà soát -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-3.5 px-4 text-on-surface-variant tabular-nums whitespace-nowrap">12/05/2025</td>
+<td class="py-3.5 px-4">
+<div class="font-medium text-on-surface">Đức Huy Fitness</div>
+<div class="text-xs text-on-surface-variant">YouTube · @duchuyfit</div>
+</td>
+<td class="py-3.5 px-4 text-on-surface max-w-md">
+<p class="line-clamp-2">Lịch tập 4 buổi/tuần cho người bận rộn văn phòng và thực đơn tăng cơ giảm mỡ...</p>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant">Sức khỏe &amp; Thể hình</td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-medium bg-tertiary-fixed text-on-tertiary-fixed-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-on-tertiary-fixed-variant"></span>
+                  Cần rà soát
+                </span>
+</td>
+<td class="py-3.5 px-4 text-right">
+<button class="text-xs font-medium text-primary hover:underline" type="button">Rà soát</button>
+</td>
+</tr>
+<!-- Row 7: Cần rà soát -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-3.5 px-4 text-on-surface-variant tabular-nums whitespace-nowrap">11/05/2025</td>
+<td class="py-3.5 px-4">
+<div class="font-medium text-on-surface">Mẹ Bỉm Sữa Vlog</div>
+<div class="text-xs text-on-surface-variant">Facebook · Mẹ Bỉm Sữa</div>
+</td>
+<td class="py-3.5 px-4 text-on-surface max-w-md">
+<p class="line-clamp-2">Kinh nghiệm chọn xe đẩy gấp gọn cho bé dưới 1 tuổi khi đi du lịch bằng máy bay...</p>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant">Mẹ &amp; Bé</td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-medium bg-tertiary-fixed text-on-tertiary-fixed-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-on-tertiary-fixed-variant"></span>
+                  Cần rà soát
+                </span>
+</td>
+<td class="py-3.5 px-4 text-right">
+<button class="text-xs font-medium text-primary hover:underline" type="button">Rà soát</button>
+</td>
+</tr>
+<!-- Row 8: Cần rà soát -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-3.5 px-4 text-on-surface-variant tabular-nums whitespace-nowrap">11/05/2025</td>
+<td class="py-3.5 px-4">
+<div class="font-medium text-on-surface">Tài Chính Cá Nhân 360</div>
+<div class="text-xs text-on-surface-variant">TikTok · @tccn360</div>
+</td>
+<td class="py-3.5 px-4 text-on-surface max-w-md">
+<p class="line-clamp-2">Phân bổ quỹ dự phòng khẩn cấp 6 tháng chi tiêu sao cho hợp lý trong năm 2025...</p>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant">Tài chính &amp; Đầu tư</td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-medium bg-tertiary-fixed text-on-tertiary-fixed-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-on-tertiary-fixed-variant"></span>
+                  Cần rà soát
+                </span>
+</td>
+<td class="py-3.5 px-4 text-right">
+<button class="text-xs font-medium text-primary hover:underline" type="button">Rà soát</button>
+</td>
+</tr>
+<!-- Row 9: Cần rà soát -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-3.5 px-4 text-on-surface-variant tabular-nums whitespace-nowrap">10/05/2025</td>
+<td class="py-3.5 px-4">
+<div class="font-medium text-on-surface">Sách &amp; Cà Phê</div>
+<div class="text-xs text-on-surface-variant">Instagram · @sachvacaphe</div>
+</td>
+<td class="py-3.5 px-4 text-on-surface max-w-md">
+<p class="line-clamp-2">Điểm qua 3 cuốn sách hay về tư duy hệ thống và thói quen đọc sâu mỗi sáng...</p>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant">Giáo dục &amp; Sách</td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-medium bg-tertiary-fixed text-on-tertiary-fixed-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-on-tertiary-fixed-variant"></span>
+                  Cần rà soát
+                </span>
+</td>
+<td class="py-3.5 px-4 text-right">
+<button class="text-xs font-medium text-primary hover:underline" type="button">Rà soát</button>
+</td>
+</tr>
+<!-- Row 10: Cần rà soát -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-3.5 px-4 text-on-surface-variant tabular-nums whitespace-nowrap">10/05/2025</td>
+<td class="py-3.5 px-4">
+<div class="font-medium text-on-surface">Quang Huy Auto</div>
+<div class="text-xs text-on-surface-variant">YouTube · @quanghuyauto</div>
+</td>
+<td class="py-3.5 px-4 text-on-surface max-w-md">
+<p class="line-clamp-2">Đánh giá chi phí bảo dưỡng định kỳ xe điện đô thị sau 20.000 km vận hành thực tế...</p>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant">Ô tô &amp; Xe máy</td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-medium bg-tertiary-fixed text-on-tertiary-fixed-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-on-tertiary-fixed-variant"></span>
+                  Cần rà soát
+                </span>
+</td>
+<td class="py-3.5 px-4 text-right">
+<button class="text-xs font-medium text-primary hover:underline" type="button">Rà soát</button>
+</td>
+</tr>
+<!-- Row 11: Cần rà soát -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-3.5 px-4 text-on-surface-variant tabular-nums whitespace-nowrap">09/05/2025</td>
+<td class="py-3.5 px-4">
+<div class="font-medium text-on-surface">Ngọc Hân Style</div>
+<div class="text-xs text-on-surface-variant">TikTok · @ngochan.style</div>
+</td>
+<td class="py-3.5 px-4 text-on-surface max-w-md">
+<p class="line-clamp-2">Gợi ý 5 cách phối đồ công sở tối giản với áo sơ mi linen cho mùa hè...</p>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant">Thời trang</td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-medium bg-tertiary-fixed text-on-tertiary-fixed-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-on-tertiary-fixed-variant"></span>
+                  Cần rà soát
+                </span>
+</td>
+<td class="py-3.5 px-4 text-right">
+<button class="text-xs font-medium text-primary hover:underline" type="button">Rà soát</button>
+</td>
+</tr>
+<!-- Row 12: Cần rà soát -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-3.5 px-4 text-on-surface-variant tabular-nums whitespace-nowrap">09/05/2025</td>
+<td class="py-3.5 px-4">
+<div class="font-medium text-on-surface">Tiệm Cà Phê Nhỏ</div>
+<div class="text-xs text-on-surface-variant">Facebook · Tiệm Cà Phê Nhỏ</div>
+</td>
+<td class="py-3.5 px-4 text-on-surface max-w-md">
+<p class="line-clamp-2">Chia sẻ cách pha cold brew hương cam quế tại nhà giữ được vị thanh mát...</p>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant">Ẩm thực &amp; Đồ uống</td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-medium bg-tertiary-fixed text-on-tertiary-fixed-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-on-tertiary-fixed-variant"></span>
+                  Cần rà soát
+                </span>
+</td>
+<td class="py-3.5 px-4 text-right">
+<button class="text-xs font-medium text-primary hover:underline" type="button">Rà soát</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</main>
+<!-- Confirmation Modal Dialog -->
+<div aria-labelledby="modalTitle" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-on-surface/35 backdrop-blur-[2px]" id="confirmModal" role="dialog">
+<div class="w-full max-w-md bg-surface-container-lowest border border-outline-variant rounded-lg shadow-xl overflow-hidden">
+<div class="p-6">
+<div class="flex items-start gap-3 mb-3">
+<div class="w-9 h-9 rounded-lg bg-primary-fixed/60 text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]" data-icon="layers">layers</span>
+</div>
+<div>
+<h2 class="text-lg font-bold text-on-surface leading-snug" id="modalTitle">
+              Xác nhận phân loại lại toàn bộ
+            </h2>
+</div>
+</div>
+<p class="text-sm text-on-surface-variant leading-relaxed pl-12">
+          Xếp hàng lại 12 bài trên toàn hệ thống với cấu hình của lượt trước. Nếu trạng thái vừa thay đổi, bài đó sẽ được bỏ qua.
+        </p>
+</div>
+<div class="px-6 py-4 bg-surface-container-low border-t border-outline-variant flex items-center justify-end gap-3">
+<button class="px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface text-sm font-medium hover:bg-surface-container-high transition-colors duration-150" id="cancelModalBtn" type="button">
+          Quay lại
+        </button>
+<button class="px-4 py-2 rounded-lg bg-primary-container text-on-primary text-sm font-medium hover:bg-primary transition-colors duration-150" id="confirmQueueBtn" type="button">
+          Xếp hàng 12 bài
+        </button>
+</div>
+</div>
+</div>
+<script>
+    const modal = document.getElementById('confirmModal');
+    const openBtn = document.getElementById('openModalBtn');
+    const cancelBtn = document.getElementById('cancelModalBtn');
+    const confirmBtn = document.getElementById('confirmQueueBtn');
+
+    function closeModal() {
+      modal.classList.add('hidden');
+    }
+
+    function openModal() {
+      modal.classList.remove('hidden');
+    }
+
+    cancelBtn.addEventListener('click', closeModal);
+    openBtn.addEventListener('click', openModal);
+    confirmBtn.addEventListener('click', () => {
+      closeModal();
+    });
+  </script>
+</body></html>

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+
+<html class="light" lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Theo dõi nguồn mới · Mạch Nội Dung</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary": "#501d00",
+            "secondary-fixed": "#cee5ff",
+            "on-tertiary-container": "#f89766",
+            "on-error": "#ffffff",
+            "on-background": "#1b1c18",
+            "surface-container-high": "#eae8e2",
+            "on-secondary-container": "#235881",
+            "on-tertiary-fixed": "#351000",
+            "tertiary-fixed-dim": "#ffb693",
+            "surface-container-low": "#f5f3ed",
+            "secondary-container": "#9ecefd",
+            "outline": "#707975",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed": "#b9eeda",
+            "on-surface-variant": "#404945",
+            "secondary": "#2f628b",
+            "surface-container": "#f0eee8",
+            "on-primary": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "on-secondary-fixed": "#001d32",
+            "primary-fixed-dim": "#9dd1be",
+            "error": "#ba1a1a",
+            "outline-variant": "#c0c9c3",
+            "tertiary-container": "#722e04",
+            "surface-dim": "#dcdad4",
+            "inverse-primary": "#9dd1be",
+            "primary": "#003428",
+            "on-secondary-fixed-variant": "#0e4a72",
+            "on-primary-container": "#87baa8",
+            "on-primary-fixed": "#002018",
+            "surface-tint": "#366758",
+            "error-container": "#ffdad6",
+            "on-secondary": "#ffffff",
+            "surface-variant": "#e4e2dd",
+            "on-primary-fixed-variant": "#1c4f41",
+            "inverse-on-surface": "#f3f1eb",
+            "inverse-surface": "#30312d",
+            "secondary-fixed-dim": "#9bcbfa",
+            "primary-container": "#174b3d",
+            "surface": "#fbf9f3",
+            "surface-container-highest": "#e4e2dd",
+            "on-surface": "#1b1c18",
+            "background": "#fbf9f3",
+            "on-error-container": "#93000a",
+            "surface-bright": "#fbf9f3",
+            "on-tertiary-fixed-variant": "#773208",
+            "tertiary-fixed": "#ffdbcc"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Be Vietnam Pro"
+            ],
+            "display": [
+              "Be Vietnam Pro"
+            ],
+            "body": [
+              "Be Vietnam Pro"
+            ],
+            "label": [
+              "Be Vietnam Pro"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Be Vietnam Pro', sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface min-h-screen flex flex-col antialiased">
+<!-- TopNavBar -->
+<header class="sticky top-0 z-30 w-full bg-surface-container-lowest dark:bg-inverse-surface">
+<div class="flex justify-between items-center w-full px-6 max-w-7xl mx-auto h-14">
+<div class="flex items-center gap-3">
+<span class="text-headline-sm font-headline-sm font-bold tracking-tight text-on-surface dark:text-inverse-on-surface text-base">
+          Mạch Nội Dung · Dynamic KOL/KOC V2
+        </span>
+</div>
+<nav class="hidden md:flex items-center gap-8 h-full">
+<a class="text-on-surface-variant dark:text-surface-variant pb-1 font-label-lg text-label-lg text-sm font-medium hover:text-on-surface dark:hover:text-inverse-on-surface hover:border-on-surface dark:hover:border-inverse-on-surface transition-colors duration-150" href="#">
+          Khám phá
+        </a>
+<a class="text-on-surface-variant dark:text-surface-variant pb-1 font-label-lg text-label-lg text-sm font-medium hover:text-on-surface dark:hover:text-inverse-on-surface hover:border-on-surface dark:hover:border-inverse-on-surface transition-colors duration-150" href="#">
+          Bài cần xử lý
+        </a>
+<a aria-current="page" class="border-b-2 border-primary text-primary dark:text-inverse-primary dark:border-inverse-primary pb-1 font-label-lg text-label-lg text-sm font-semibold transition-colors duration-150" href="#">
+          Nguồn theo dõi
+        </a>
+<a class="text-on-surface-variant dark:text-surface-variant pb-1 font-label-lg text-label-lg text-sm font-medium hover:text-on-surface dark:hover:text-inverse-on-surface hover:border-on-surface dark:hover:border-inverse-on-surface transition-colors duration-150" href="#">
+          Phòng thử
+        </a>
+</nav>
+</div>
+</header>
+<!-- Main Workspace -->
+<main class="flex-1 w-full max-w-7xl mx-auto px-6 py-8">
+<!-- Page Header -->
+<div class="mb-8">
+<h1 class="text-2xl font-bold tracking-tight text-on-surface">Theo dõi nguồn mới</h1>
+<p class="mt-1.5 text-sm text-on-surface-variant">
+        Quản lý kênh thu thập dữ liệu và thêm nguồn creator mới vào lịch chạy định kỳ.
+      </p>
+</div>
+<!-- 12-Column Grid: Left ~60% (7 cols), Right ~40% (5 cols) -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+<!-- Left Column: Bảng nguồn theo dõi -->
+<section class="lg:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden">
+<div class="px-6 py-4 border-b border-outline-variant flex items-center justify-between bg-surface-container-lowest">
+<div class="flex items-baseline gap-3">
+<h2 class="text-base font-semibold text-on-surface">Sổ nguồn</h2>
+<span class="text-xs text-on-surface-variant font-medium">5 nguồn đang cấu hình</span>
+</div>
+<div class="flex items-center gap-2 text-xs text-on-surface-variant">
+<span class="material-symbols-outlined text-base" data-icon="sync">sync</span>
+<span>Lịch chạy tự động</span>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-outline-variant text-xs font-semibold text-on-surface-variant">
+<th class="py-3 px-4">Nền tảng</th>
+<th class="py-3 px-4">Tài khoản nguồn</th>
+<th class="py-3 px-4">Lịch thu</th>
+<th class="py-3 px-4">Lượt gần nhất</th>
+<th class="py-3 px-4 text-right">Trạng thái</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant text-sm">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-3.5 px-4 font-medium text-on-surface whitespace-nowrap">TikTok</td>
+<td class="py-3.5 px-4">
+<div class="font-medium text-on-surface">@linh.chuyenbep</div>
+<div class="text-xs text-on-surface-variant">Linh Trần</div>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant whitespace-nowrap">6 giờ / 10 bài</td>
+<td class="py-3.5 px-4 text-on-surface-variant whitespace-nowrap">10 phút trước</td>
+<td class="py-3.5 px-4 text-right whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-primary-fixed/40 text-primary-container">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+                    Đang hoạt động
+                  </span>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-3.5 px-4 font-medium text-on-surface whitespace-nowrap">YouTube</td>
+<td class="py-3.5 px-4">
+<div class="font-medium text-on-surface">@nhatnam.tech</div>
+<div class="text-xs text-on-surface-variant">Nhật Nam</div>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant whitespace-nowrap">6 giờ / 10 bài</td>
+<td class="py-3.5 px-4 text-on-surface-variant whitespace-nowrap">1 giờ trước</td>
+<td class="py-3.5 px-4 text-right whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-primary-fixed/40 text-primary-container">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+                    Đang hoạt động
+                  </span>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-3.5 px-4 font-medium text-on-surface whitespace-nowrap">TikTok</td>
+<td class="py-3.5 px-4">
+<div class="font-medium text-on-surface">@maian.travel</div>
+<div class="text-xs text-on-surface-variant">Mai An</div>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant whitespace-nowrap">12 giờ / 15 bài</td>
+<td class="py-3.5 px-4 text-on-surface-variant whitespace-nowrap">3 giờ trước</td>
+<td class="py-3.5 px-4 text-right whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-surface-container-high text-on-surface-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+                    Tạm ngừng
+                  </span>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-3.5 px-4 font-medium text-on-surface whitespace-nowrap">Facebook</td>
+<td class="py-3.5 px-4">
+<div class="font-medium text-on-surface">@minhkhoi.taichinh</div>
+<div class="text-xs text-on-surface-variant">Minh Khôi</div>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant whitespace-nowrap">6 giờ / 10 bài</td>
+<td class="py-3.5 px-4 text-on-surface-variant whitespace-nowrap">4 giờ trước</td>
+<td class="py-3.5 px-4 text-right whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-error-container text-on-error-container">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span>
+                    Lỗi kết nối
+                  </span>
+</td>
+</tr>
+<!-- Row 5 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-3.5 px-4 font-medium text-on-surface whitespace-nowrap">TikTok</td>
+<td class="py-3.5 px-4">
+<div class="font-medium text-on-surface">@thaovy.beauty</div>
+<div class="text-xs text-on-surface-variant">Thảo Vy</div>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant whitespace-nowrap">24 giờ / 10 bài</td>
+<td class="py-3.5 px-4 text-on-surface-variant whitespace-nowrap">8 giờ trước</td>
+<td class="py-3.5 px-4 text-right whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-primary-fixed/40 text-primary-container">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+                    Đang hoạt động
+                  </span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- Right Column: Khung thêm nguồn mới -->
+<section class="lg:col-span-5 bg-surface-container-lowest border border-outline-variant rounded-lg p-6">
+<div class="pb-4 mb-5 border-b border-outline-variant">
+<h2 class="text-base font-semibold text-on-surface">Thêm nguồn mới</h2>
+</div>
+<form class="space-y-5" onsubmit="return false;">
+<!-- URL hồ sơ (Validation Error State) -->
+<div>
+<label class="block text-sm font-medium text-on-surface mb-1.5" for="profile-url">
+              URL hồ sơ
+            </label>
+<div class="relative">
+<input aria-describedby="profile-url-error" aria-invalid="true" class="w-full rounded-lg border border-error bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-error/20 focus:border-error" id="profile-url" type="url" value="https://tiktok.com/invalid-url"/>
+</div>
+<p class="mt-1.5 flex items-start gap-1.5 text-xs text-error font-medium leading-relaxed" id="profile-url-error">
+<span class="material-symbols-outlined text-sm shrink-0 mt-0.5" data-icon="error">error</span>
+<span>URL không hợp lệ. Vui lòng nhập đúng định dạng liên kết hồ sơ TikTok, YouTube hoặc Facebook.</span>
+</p>
+</div>
+<!-- Chu kỳ thu & Số bài tối đa -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+<div>
+<label class="block text-sm font-medium text-on-surface mb-1.5" for="fetch-interval">
+                Chu kỳ thu
+              </label>
+<select class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2.5 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" id="fetch-interval">
+<option selected="" value="6h">6 giờ</option>
+<option value="12h">12 giờ</option>
+<option value="24h">24 giờ</option>
+</select>
+</div>
+<div>
+<label class="block text-sm font-medium text-on-surface mb-1.5" for="max-posts">
+                Số bài tối đa
+              </label>
+<select class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2.5 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" id="max-posts">
+<option selected="" value="10">10 bài/lượt</option>
+<option value="15">15 bài/lượt</option>
+<option value="20">20 bài/lượt</option>
+</select>
+</div>
+</div>
+<!-- Mô hình phân loại -->
+<div>
+<label class="block text-sm font-medium text-on-surface mb-1.5" for="classifier-model">
+              Mô hình phân loại
+            </label>
+<select class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2.5 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" id="classifier-model">
+<option selected="" value="phobert-016">PhoBERT 016</option>
+<option value="phobert-015">PhoBERT 015</option>
+<option value="vit5-base">ViT5 Base</option>
+</select>
+</div>
+<!-- Tùy chọn dự phòng -->
+<div class="pt-1">
+<label class="flex items-start gap-3 cursor-pointer select-none">
+<input checked="" class="mt-0.5 h-4 w-4 rounded border-outline-variant text-primary-container focus:ring-primary-container" type="checkbox"/>
+<span class="text-sm text-on-surface leading-snug">
+                Dùng Ollama dự phòng khi mô hình chính gặp lỗi
+              </span>
+</label>
+</div><div class="pt-1"><label class="flex items-start gap-3 cursor-pointer select-none"><input class="mt-0.5 h-4 w-4 rounded border-outline-variant text-primary-container focus:ring-primary-container" type="checkbox"/><span class="text-sm text-on-surface leading-snug">Tìm tài khoản liên quan</span></label></div><div class="pt-1"><label class="flex items-start gap-3 cursor-pointer select-none"><input class="mt-0.5 h-4 w-4 rounded border-outline-variant text-primary-container focus:ring-primary-container" type="checkbox"/><span class="text-sm text-on-surface leading-snug">STT qua API ngoài (có thể dùng quota)</span></label></div><div class="pt-1"><label class="flex items-start gap-3 cursor-pointer select-none"><input class="mt-0.5 h-4 w-4 rounded border-outline-variant text-primary-container focus:ring-primary-container" type="checkbox"/><span class="text-sm text-on-surface leading-snug">Đọc chữ trong ảnh</span></label></div>
+<!-- Primary CTA -->
+<div class="pt-2">
+<button class="w-full rounded-lg bg-primary-container hover:bg-primary text-on-primary font-semibold text-sm px-4 py-2.5 transition-colors duration-150 flex items-center justify-center gap-2" type="submit">
+<span class="material-symbols-outlined text-lg" data-icon="add_circle">add_circle</span>
+<span>Theo dõi nguồn</span>
+</button>
+</div>
+</form>
+</section>
+</div>
+</main>
+</body></html>

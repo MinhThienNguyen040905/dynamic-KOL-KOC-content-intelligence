@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+
+<html lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Tạo phiên Drive — Mạch Nội Dung · Dynamic KOL/KOC V2</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface": "#fbf9f3",
+            "background": "#fbf9f3",
+            "on-surface": "#1b1c18",
+            "surface-container": "#f0eee8",
+            "on-primary-fixed": "#002018",
+            "surface-container-high": "#eae8e2",
+            "primary-container": "#174b3d",
+            "on-tertiary-container": "#f89766",
+            "outline-variant": "#c0c9c3",
+            "surface-variant": "#e4e2dd",
+            "surface-dim": "#dcdad4",
+            "primary-fixed": "#b9eeda",
+            "on-secondary-fixed-variant": "#0e4a72",
+            "on-primary-fixed-variant": "#1c4f41",
+            "on-tertiary-fixed": "#351000",
+            "on-surface-variant": "#404945",
+            "outline": "#707975",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-fixed": "#ffdbcc",
+            "on-tertiary": "#ffffff",
+            "on-background": "#1b1c18",
+            "tertiary-fixed-dim": "#ffb693",
+            "on-tertiary-fixed-variant": "#773208",
+            "tertiary-container": "#722e04",
+            "surface-container-low": "#f5f3ed",
+            "surface-bright": "#fbf9f3",
+            "tertiary": "#501d00",
+            "primary": "#003428",
+            "on-primary-container": "#87baa8",
+            "secondary-container": "#9ecefd",
+            "secondary-fixed-dim": "#9bcbfa",
+            "inverse-primary": "#9dd1be",
+            "primary-fixed-dim": "#9dd1be",
+            "on-secondary-container": "#235881",
+            "error-container": "#ffdad6",
+            "on-secondary": "#ffffff",
+            "on-error-container": "#93000a",
+            "on-primary": "#ffffff",
+            "secondary": "#2f628b",
+            "surface-container-highest": "#e4e2dd",
+            "inverse-surface": "#30312d",
+            "error": "#ba1a1a",
+            "on-error": "#ffffff",
+            "on-secondary-fixed": "#001d32",
+            "surface-tint": "#366758",
+            "secondary-fixed": "#cee5ff",
+            "inverse-on-surface": "#f3f1eb"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": ["Be Vietnam Pro"],
+            "display": ["Be Vietnam Pro"],
+            "body": ["Be Vietnam Pro"],
+            "label": ["Be Vietnam Pro"]
+          },
+          "fontSize": {}
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Be Vietnam Pro', sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      font-size: 18px;
+      line-height: 1;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="sticky top-0 w-full z-30 bg-surface-container-lowest dark:bg-inverse-surface">
+<div class="flex justify-between items-center w-full px-6 max-w-7xl mx-auto h-14">
+<div class="flex items-center gap-3">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span class="text-headline-sm font-headline-sm font-bold tracking-tight text-on-surface dark:text-inverse-on-surface">
+          Mạch Nội Dung · Dynamic KOL/KOC V2
+        </span>
+</div>
+<nav aria-label="Điều hướng chính" class="hidden md:flex items-center gap-8 h-full">
+<a class="flex items-center gap-2 text-on-surface-variant dark:text-surface-variant pb-1 font-label-lg text-label-lg hover:text-on-surface dark:hover:text-inverse-on-surface hover:border-on-surface dark:hover:border-inverse-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="explore">explore</span>
+<span>Khám phá</span>
+</a>
+<a class="flex items-center gap-2 text-on-surface-variant dark:text-surface-variant pb-1 font-label-lg text-label-lg hover:text-on-surface dark:hover:text-inverse-on-surface hover:border-on-surface dark:hover:border-inverse-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="inbox">inbox</span>
+<span>Bài cần xử lý</span>
+</a>
+<a class="flex items-center gap-2 text-on-surface-variant dark:text-surface-variant pb-1 font-label-lg text-label-lg hover:text-on-surface dark:hover:text-inverse-on-surface hover:border-on-surface dark:hover:border-inverse-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="rss_feed">rss_feed</span>
+<span>Nguồn theo dõi</span>
+</a>
+<a aria-current="page" class="flex items-center gap-2 border-b-2 border-primary text-primary dark:text-inverse-primary dark:border-inverse-primary pb-1 font-label-lg text-label-lg font-semibold transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="science" data-weight="fill" style="font-variation-settings: 'FILL' 1;">science</span>
+<span>Phòng thử</span>
+</a>
+</nav>
+</div>
+</header>
+<!-- Main Workspace -->
+<main class="flex-1 w-full max-w-7xl mx-auto px-6 py-8">
+<!-- Page Header -->
+<div class="mb-8">
+<p class="text-xs font-medium text-on-surface-variant tracking-wide mb-1.5 flex items-center gap-2">
+<span class="inline-block w-4 h-px bg-outline-variant"></span>
+<span>Phòng thử · Cấu hình phiên chạy</span>
+</p>
+<h1 class="text-2xl font-bold tracking-tight text-on-surface">Tạo phiên Drive</h1>
+</div>
+<!-- 12-Column Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+<!-- Left Column: Configuration Form with Timeline Thread -->
+<section class="lg:col-span-7 xl:col-span-8">
+<form class="relative pl-6 border-l border-outline-variant space-y-6" id="drive-session-form">
+<!-- Step 1: Nguồn dữ liệu Drive -->
+<div class="relative bg-surface-container-lowest border border-outline-variant rounded-lg p-6">
+<span class="absolute -left-[29px] top-7 w-2.5 h-2.5 rounded-full bg-primary-container ring-4 ring-surface"></span>
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-2.5">
+<span class="text-xs font-semibold text-primary bg-primary-fixed/60 px-2 py-0.5 rounded">01</span>
+<h2 class="text-base font-semibold text-on-surface">Nguồn dữ liệu Drive</h2>
+</div>
+<span class="text-xs text-on-surface-variant">Đồng bộ sẵn từ kho</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div>
+<label class="block text-xs font-medium text-on-surface-variant mb-1.5" for="drive-batch">
+                  Chọn lượt dữ liệu Drive
+                </label>
+<select class="w-full rounded-lg border-outline-variant bg-surface text-sm text-on-surface focus:border-primary focus:ring-primary py-2 px-3" id="drive-batch" name="driveBatch">
+<option data-short="Lô TikTok tháng 12" selected="" value="Lô TikTok tháng 12 (24 bài)">Lô TikTok tháng 12 (24 bài)</option>
+<option data-short="Lô Reels tuần 49" value="Lô Reels tuần 49 (16 bài)">Lô Reels tuần 49 (16 bài)</option>
+<option data-short="Lô Shorts ẩm thực" value="Lô Shorts ẩm thực (12 bài)">Lô Shorts ẩm thực (12 bài)</option>
+</select>
+</div>
+<div>
+<label class="block text-xs font-medium text-on-surface-variant mb-1.5" for="creator-select">
+                  Chọn creator từ lượt
+                </label>
+<select class="w-full rounded-lg border-outline-variant bg-surface text-sm text-on-surface focus:border-primary focus:ring-primary py-2 px-3" id="creator-select" name="creator">
+<option data-short="Linh Trần" selected="" value="Linh Trần (@linh.chuyenbep)">Linh Trần (@linh.chuyenbep)</option>
+<option data-short="Minh Khôi" value="Minh Khôi (@khoi.review)">Minh Khôi (@khoi.review)</option>
+<option data-short="Hà Vy" value="Hà Vy (@havy.daily)">Hà Vy (@havy.daily)</option>
+</select>
+</div>
+</div>
+</div>
+<!-- Step 2: Chế độ & nhịp phát -->
+<div class="relative bg-surface-container-lowest border border-outline-variant rounded-lg p-6">
+<span class="absolute -left-[29px] top-7 w-2.5 h-2.5 rounded-full bg-primary-container ring-4 ring-surface"></span>
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-2.5">
+<span class="text-xs font-semibold text-primary bg-primary-fixed/60 px-2 py-0.5 rounded">02</span>
+<h2 class="text-base font-semibold text-on-surface">Chế độ &amp; nhịp phát</h2>
+</div>
+<span class="text-xs text-on-surface-variant">Kiểm soát luồng gửi</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+<div class="md:col-span-7">
+<span class="block text-xs font-medium text-on-surface-variant mb-1.5">Chế độ gửi bài</span>
+<div class="flex flex-wrap items-center gap-2">
+<div aria-label="Chế độ gửi bài" class="inline-flex rounded-lg border border-outline-variant bg-surface-container-low p-1" role="radiogroup">
+<label class="cursor-pointer">
+<input checked="" class="sr-only peer" name="sendMode" type="radio" value="limited"/>
+<span class="inline-block px-3 py-1.5 text-xs font-medium rounded-md peer-checked:bg-surface-container-lowest peer-checked:text-primary peer-checked:shadow-sm text-on-surface-variant transition-colors">
+                        Giới hạn số bài
+                      </span>
+</label>
+<label class="cursor-pointer">
+<input class="sr-only peer" name="sendMode" type="radio" value="continuous"/>
+<span class="inline-block px-3 py-1.5 text-xs font-medium rounded-md peer-checked:bg-surface-container-lowest peer-checked:text-primary peer-checked:shadow-sm text-on-surface-variant transition-colors">
+                        Liên tục
+                      </span>
+</label>
+</div>
+<div class="flex items-center gap-1.5 border border-outline-variant rounded-lg bg-surface px-2.5 py-1.5" id="limit-count-wrapper">
+<input class="w-12 border-0 bg-transparent p-0 text-sm font-semibold text-on-surface focus:ring-0 tabular-nums text-center" id="post-limit" max="24" min="1" type="number" value="8"/>
+<span class="text-xs text-on-surface-variant">bài</span>
+</div>
+</div>
+</div>
+<div class="md:col-span-5">
+<label class="block text-xs font-medium text-on-surface-variant mb-1.5" for="cadence-select">
+                  Nhịp phát
+                </label>
+<select class="w-full rounded-lg border-outline-variant bg-surface text-sm text-on-surface focus:border-primary focus:ring-primary py-2 px-3" id="cadence-select" name="cadence">
+<option selected="" value="mỗi 2 giây">Mỗi 2 giây</option>
+<option value="mỗi 5 giây">Mỗi 5 giây</option>
+<option value="mỗi 10 giây">Mỗi 10 giây</option>
+</select>
+</div>
+</div>
+</div>
+<!-- Step 3: Mô hình & xử lý nội dung -->
+<div class="relative bg-surface-container-lowest border border-outline-variant rounded-lg p-6">
+<span class="absolute -left-[29px] top-7 w-2.5 h-2.5 rounded-full bg-primary-container ring-4 ring-surface"></span>
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-2.5">
+<span class="text-xs font-semibold text-primary bg-primary-fixed/60 px-2 py-0.5 rounded">03</span>
+<h2 class="text-base font-semibold text-on-surface">Mô hình &amp; xử lý nội dung</h2>
+</div>
+<span class="text-xs text-on-surface-variant">Phân loại &amp; tiền xử lý</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+<div>
+<label class="block text-xs font-medium text-on-surface-variant mb-1.5" for="model-select">
+                  Mô hình phân loại
+                </label>
+<select class="w-full rounded-lg border-outline-variant bg-surface text-sm text-on-surface focus:border-primary focus:ring-primary py-2 px-3" id="model-select" name="model">
+<option selected="" value="PhoBERT 016">PhoBERT 016</option>
+<option value="PhoBERT 015">PhoBERT 015</option>
+<option value="ViDeBERTa v2">ViDeBERTa v2</option>
+</select>
+</div>
+<div>
+<label class="block text-xs font-medium text-on-surface-variant mb-1.5" for="fallback-select">
+                  Dự phòng khi lỗi
+                </label>
+<select class="w-full rounded-lg border-outline-variant bg-surface text-sm text-on-surface focus:border-primary focus:ring-primary py-2 px-3" id="fallback-select" name="fallback">
+<option selected="" value="Ollama">Ollama</option>
+<option value="Không dùng dự phòng">Không dùng dự phòng</option>
+</select>
+</div>
+</div>
+<div class="pt-4 border-t border-outline-variant/60 space-y-3">
+<label class="flex items-start gap-3 cursor-pointer">
+<input checked="" class="mt-0.5 rounded border-outline text-primary-container focus:ring-primary" id="toggle-stt" type="checkbox"/>
+<div>
+<span class="block text-sm font-medium text-on-surface">STT ngoài (có thể dùng quota)</span>
+<span class="block text-xs text-on-surface-variant mt-0.5">Ưu tiên bóc tách lời thoại từ video bằng dịch vụ ngoài khi âm thanh phức tạp.</span>
+</div>
+</label>
+<label class="flex items-start gap-3 cursor-pointer">
+<input checked="" class="mt-0.5 rounded border-outline text-primary-container focus:ring-primary" id="toggle-ocr" type="checkbox"/>
+<div>
+<span class="block text-sm font-medium text-on-surface">OCR nhận diện chữ trong ảnh/video</span>
+<span class="block text-xs text-on-surface-variant mt-0.5">Trích xuất phụ đề cứng và nhãn sản phẩm hiển thị trên khung hình.</span>
+</div>
+</label>
+</div>
+</div>
+<!-- Step 4: Primary Action -->
+<div class="relative pt-1 flex items-center justify-between gap-4">
+<span class="absolute -left-[29px] top-4 w-2.5 h-2.5 rounded-full bg-outline-variant ring-4 ring-surface"></span>
+<button class="inline-flex items-center justify-center gap-2 bg-primary-container hover:bg-primary text-on-primary font-medium text-sm px-6 py-2.5 rounded-lg transition-colors duration-150" type="submit">
+<span class="material-symbols-outlined" data-icon="play_arrow">play_arrow</span>
+<span>Bắt đầu gửi bài</span>
+</button>
+<span class="text-xs text-primary font-medium hidden" id="submit-feedback">
+              Đã ghi nhận cấu hình phiên chạy mẫu.
+            </span>
+</div>
+</form>
+</section>
+<!-- Right Column: Session Summary -->
+<aside class="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-20">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-6">
+<div class="flex items-center justify-between mb-4">
+<h2 class="text-base font-semibold text-on-surface">Tóm tắt phiên</h2>
+<span class="text-xs font-medium text-primary bg-primary-fixed/60 px-2 py-0.5 rounded">Sẵn sàng</span>
+</div>
+<!-- Highlighted Summary with Thin Timeline Thread -->
+<div class="relative pl-4 border-l-2 border-primary-container py-1 mb-6 bg-surface-container-low rounded-r-lg pr-3">
+<span class="absolute -left-[5px] top-2.5 w-2 h-2 rounded-full bg-primary-container"></span>
+<p class="text-sm font-semibold text-on-surface leading-relaxed" id="summary-headline">
+              Lô TikTok tháng 12 · Linh Trần · 8 bài · mỗi 2 giây
+            </p>
+</div>
+<!-- Detailed Configuration Breakdown -->
+<dl class="space-y-3 text-sm border-t border-outline-variant/60 pt-4">
+<div class="flex justify-between gap-4">
+<dt class="text-on-surface-variant shrink-0">Lượt dữ liệu</dt>
+<dd class="font-medium text-on-surface text-right" id="sum-batch">Lô TikTok tháng 12</dd>
+</div>
+<div class="flex justify-between gap-4">
+<dt class="text-on-surface-variant shrink-0">Creator</dt>
+<dd class="font-medium text-on-surface text-right" id="sum-creator">Linh Trần (@linh.chuyenbep)</dd>
+</div>
+<div class="flex justify-between gap-4">
+<dt class="text-on-surface-variant shrink-0">Số lượng</dt>
+<dd class="font-medium text-on-surface text-right tabular-nums" id="sum-count">8 bài</dd>
+</div>
+<div class="flex justify-between gap-4">
+<dt class="text-on-surface-variant shrink-0">Nhịp phát</dt>
+<dd class="font-medium text-on-surface text-right" id="sum-cadence">mỗi 2 giây</dd>
+</div>
+<div class="flex justify-between gap-4">
+<dt class="text-on-surface-variant shrink-0">Mô hình</dt>
+<dd class="font-medium text-on-surface text-right" id="sum-model">PhoBERT 016 (dự phòng Ollama)</dd>
+</div>
+<div class="flex justify-between gap-4">
+<dt class="text-on-surface-variant shrink-0">Tiền xử lý</dt>
+<dd class="font-medium text-on-surface text-right" id="sum-preprocess">STT ngoài (có thể dùng quota), OCR</dd>
+</div>
+</dl>
+</div>
+</aside>
+</div>
+</main>
+<script>
+    (function () {
+      const form = document.getElementById('drive-session-form');
+      const batchEl = document.getElementById('drive-batch');
+      const creatorEl = document.getElementById('creator-select');
+      const modeRadios = document.querySelectorAll('input[name="sendMode"]');
+      const limitWrapper = document.getElementById('limit-count-wrapper');
+      const postLimitEl = document.getElementById('post-limit');
+      const cadenceEl = document.getElementById('cadence-select');
+      const modelEl = document.getElementById('model-select');
+      const fallbackEl = document.getElementById('fallback-select');
+      const sttEl = document.getElementById('toggle-stt');
+      const ocrEl = document.getElementById('toggle-ocr');
+      const feedbackEl = document.getElementById('submit-feedback');
+
+      const summaryHeadline = document.getElementById('summary-headline');
+      const sumBatch = document.getElementById('sum-batch');
+      const sumCreator = document.getElementById('sum-creator');
+      const sumCount = document.getElementById('sum-count');
+      const sumCadence = document.getElementById('sum-cadence');
+      const sumModel = document.getElementById('sum-model');
+      const sumPreprocess = document.getElementById('sum-preprocess');
+
+      function updateSummary() {
+        const batchShort = batchEl.options[batchEl.selectedIndex].dataset.short;
+        const creatorFull = creatorEl.value;
+        const creatorShort = creatorEl.options[creatorEl.selectedIndex].dataset.short;
+        const mode = document.querySelector('input[name="sendMode"]:checked').value;
+        const countText = mode === 'limited' ? `${postLimitEl.value || 8} bài` : 'Liên tục';
+        const cadenceText = cadenceEl.value;
+
+        limitWrapper.classList.toggle('opacity-40', mode !== 'limited');
+        postLimitEl.disabled = mode !== 'limited';
+
+        summaryHeadline.textContent = `${batchShort} · ${creatorShort} · ${countText} · ${cadenceText}`;
+        sumBatch.textContent = batchShort;
+        sumCreator.textContent = creatorFull;
+        sumCount.textContent = countText;
+        sumCadence.textContent = cadenceText;
+
+        const fallbackText = fallbackEl.value === 'Không dùng dự phòng'
+          ? ''
+          : ` (dự phòng ${fallbackEl.value})`;
+        sumModel.textContent = `${modelEl.value}${fallbackText}`;
+
+        const pre = [];
+        if (sttEl.checked) pre.push('STT ngoài (có thể dùng quota)');
+        if (ocrEl.checked) pre.push('OCR');
+        sumPreprocess.textContent = pre.length ? pre.join(', ') : 'Không bật';
+      }
+
+      [batchEl, creatorEl, postLimitEl, cadenceEl, modelEl, fallbackEl, sttEl, ocrEl].forEach(el => {
+        el.addEventListener('change', updateSummary);
+        el.addEventListener('input', updateSummary);
+      });
+      modeRadios.forEach(r => r.addEventListener('change', updateSummary));
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        feedbackEl.classList.remove('hidden');
+        setTimeout(() => feedbackEl.classList.add('hidden'), 3000);
+      });
+
+      updateSummary();
+    })();
+  </script>
+</body></html>

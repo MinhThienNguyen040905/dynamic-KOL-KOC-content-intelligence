@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+
+<html lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Storyboard · bốn luồng chính — Mạch Nội Dung · Dynamic KOL/KOC V2</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-container": "#9ecefd",
+            "on-secondary-fixed-variant": "#0e4a72",
+            "on-tertiary": "#ffffff",
+            "on-primary-container": "#87baa8",
+            "on-error-container": "#93000a",
+            "secondary-fixed": "#cee5ff",
+            "surface-container": "#f0eee8",
+            "error": "#ba1a1a",
+            "tertiary-fixed": "#ffdbcc",
+            "primary-container": "#174b3d",
+            "on-background": "#1b1c18",
+            "error-container": "#ffdad6",
+            "surface-container-highest": "#e4e2dd",
+            "on-secondary": "#ffffff",
+            "on-error": "#ffffff",
+            "surface-tint": "#366758",
+            "tertiary-container": "#722e04",
+            "primary-fixed": "#b9eeda",
+            "inverse-surface": "#30312d",
+            "inverse-primary": "#9dd1be",
+            "primary-fixed-dim": "#9dd1be",
+            "on-tertiary-fixed": "#351000",
+            "inverse-on-surface": "#f3f1eb",
+            "outline-variant": "#c0c9c3",
+            "secondary-fixed-dim": "#9bcbfa",
+            "on-primary": "#ffffff",
+            "on-primary-fixed": "#002018",
+            "on-surface": "#1b1c18",
+            "secondary": "#2f628b",
+            "tertiary": "#501d00",
+            "surface-variant": "#e4e2dd",
+            "surface-container-lowest": "#ffffff",
+            "surface": "#fbf9f3",
+            "surface-bright": "#fbf9f3",
+            "surface-dim": "#dcdad4",
+            "on-tertiary-fixed-variant": "#773208",
+            "on-secondary-fixed": "#001d32",
+            "primary": "#003428",
+            "on-secondary-container": "#235881",
+            "background": "#fbf9f3",
+            "outline": "#707975",
+            "tertiary-fixed-dim": "#ffb693",
+            "on-tertiary-container": "#f89766",
+            "surface-container-high": "#eae8e2",
+            "on-surface-variant": "#404945",
+            "on-primary-fixed-variant": "#1c4f41",
+            "surface-container-low": "#f5f3ed"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": ["Be Vietnam Pro"],
+            "display": ["Be Vietnam Pro"],
+            "body": ["Be Vietnam Pro"],
+            "label": ["Be Vietnam Pro"]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Be Vietnam Pro', sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface min-h-screen antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- TopNavBar -->
+<header class="sticky top-0 z-30 w-full bg-surface-container-lowest dark:bg-inverse-surface shadow-[0_1px_3px_rgba(27,28,24,0.06)]">
+<div class="flex justify-between items-center w-full px-6 max-w-[1440px] mx-auto h-14">
+<div class="flex items-center gap-3">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container inline-block"></span>
+<span class="text-base font-bold tracking-tight text-on-surface dark:text-inverse-on-surface">Mạch Nội Dung · Dynamic KOL/KOC V2</span>
+</div>
+<nav class="hidden md:flex items-center gap-8 h-full">
+<a class="flex items-center gap-1.5 h-full pt-1 border-b-2 border-primary text-primary dark:text-inverse-primary dark:border-inverse-primary pb-1 font-medium text-sm transition-colors duration-150" href="#explore">
+<span class="material-symbols-outlined text-[18px]">explore</span>
+<span>Khám phá</span>
+</a>
+<a class="flex items-center gap-1.5 h-full pt-1 text-on-surface-variant dark:text-surface-variant pb-1 font-medium text-sm hover:text-on-surface dark:hover:text-inverse-on-surface hover:border-on-surface dark:hover:border-inverse-on-surface transition-colors duration-150" href="#queue">
+<span class="material-symbols-outlined text-[18px]">checklist</span>
+<span>Bài cần xử lý</span>
+</a>
+<a class="flex items-center gap-1.5 h-full pt-1 text-on-surface-variant dark:text-surface-variant pb-1 font-medium text-sm hover:text-on-surface dark:hover:text-inverse-on-surface hover:border-on-surface dark:hover:border-inverse-on-surface transition-colors duration-150" href="#sources">
+<span class="material-symbols-outlined text-[18px]">rss_feed</span>
+<span>Nguồn theo dõi</span>
+</a>
+<a class="flex items-center gap-1.5 h-full pt-1 text-on-surface-variant dark:text-surface-variant pb-1 font-medium text-sm hover:text-on-surface dark:hover:text-inverse-on-surface hover:border-on-surface dark:hover:border-inverse-on-surface transition-colors duration-150" href="#lab">
+<span class="material-symbols-outlined text-[18px]">science</span>
+<span>Phòng thử</span>
+</a>
+</nav>
+</div>
+</header>
+<!-- Main Storyboard Canvas -->
+<main class="max-w-[1440px] mx-auto px-6 py-8 space-y-10">
+<!-- Editorial Header -->
+<section class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-outline-variant">
+<div class="space-y-1.5">
+<div class="flex items-center gap-2 text-xs font-medium text-on-surface-variant">
+<span class="px-2 py-0.5 rounded bg-surface-container-high text-on-surface">Tài liệu bàn giao</span>
+<span>·</span>
+<span>1440px Desktop</span>
+</div>
+<h1 class="text-2xl font-bold tracking-tight text-on-surface">Storyboard · bốn luồng chính</h1>
+<p class="text-sm text-on-surface-variant max-w-2xl">
+          Đặc tả trực quan trạng thái giao diện và chuyển tiếp dữ liệu cho 4 luồng nghiệp vụ cốt lõi: rà soát gán nhãn, hồ sơ creator theo tháng, luồng xử lý bài và lưu nhãn.
+        </p>
+</div>
+<div class="flex items-center gap-4 text-xs text-on-surface-variant">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container"></span>
+<span>Hành động chính</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary"></span>
+<span>Dữ liệu / Biểu đồ</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-on-tertiary-fixed-variant"></span>
+<span>Chờ / Xử lý</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-error"></span>
+<span>Nhánh lỗi</span>
+</div>
+</div>
+</section>
+<!-- DẢI 1 · RÀ SOÁT VÀ GÁN NHÃN -->
+<section class="space-y-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded bg-primary-container text-on-primary text-xs font-bold flex items-center justify-center">01</span>
+<h2 class="text-lg font-bold text-on-surface">Dải 1 · Rà soát và gán nhãn</h2>
+</div>
+<span class="text-xs text-on-surface-variant">Luồng chọn bài → mở panel tải → gán cây chủ đề 4 cấp</span>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-11 gap-3 items-stretch">
+<!-- Khung 1 -->
+<div class="lg:col-span-3 bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex flex-col justify-between gap-3">
+<div class="space-y-3">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-primary">Khung 1 · Chọn dòng</span>
+<span class="text-[11px] px-2 py-0.5 rounded bg-surface-container text-on-surface-variant">Danh sách bài</span>
+</div>
+<div class="border border-outline-variant rounded-lg overflow-hidden text-xs">
+<div class="bg-surface-container-low px-3 py-1.5 font-medium text-on-surface-variant border-b border-outline-variant flex justify-between">
+<span>Tiêu đề bài viết</span>
+<span>Trạng thái</span>
+</div>
+<div class="divide-y divide-outline-variant">
+<div class="px-3 py-2 flex justify-between items-center text-on-surface-variant">
+<span class="truncate pr-2">Review nồi chiên không dầu 6L</span>
+<span class="text-[11px] shrink-0">Chờ gán</span>
+</div>
+<div class="px-3 py-2 flex justify-between items-center bg-primary-fixed/40 border-l-2 border-primary-container font-medium text-on-surface">
+<span class="truncate pr-2">Ba món cơm nhà với nấm</span>
+<span class="text-[11px] px-1.5 py-0.5 rounded bg-primary-container text-on-primary shrink-0">Đang chọn</span>
+</div>
+<div class="px-3 py-2 flex justify-between items-center text-on-surface-variant">
+<span class="truncate pr-2">Góc làm việc tối giản T11</span>
+<span class="text-[11px] shrink-0">Chờ gán</span>
+</div>
+</div>
+</div>
+</div>
+<p class="text-xs text-on-surface-variant">Người dùng nhấp chọn dòng <span class="font-medium text-on-surface">"Ba món cơm nhà với nấm"</span> trong bảng bài cần xử lý.</p>
+</div>
+<!-- Connector 1 -> 2 -->
+<div class="hidden lg:flex lg:col-span-1 items-center justify-center relative">
+<div class="w-full h-px bg-outline-variant relative">
+<span class="material-symbols-outlined text-[16px] text-primary bg-surface px-1 absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">arrow_forward</span>
+</div>
+</div>
+<!-- Khung 2 -->
+<div class="lg:col-span-3 bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex flex-col justify-between gap-3">
+<div class="space-y-3">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-primary">Khung 2 · Panel mở và tải</span>
+<span class="text-[11px] px-2 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed-variant">Đang tải</span>
+</div>
+<div class="grid grid-cols-5 gap-2 border border-outline-variant rounded-lg p-2 bg-surface-container-low">
+<div class="col-span-2 space-y-1.5 pr-1 border-r border-outline-variant">
+<div class="h-5 rounded bg-surface-container-highest/60"></div>
+<div class="h-6 rounded bg-primary-fixed/50 border-l-2 border-primary-container px-1.5 flex items-center text-[10px] font-medium truncate">Ba món cơm nhà...</div>
+<div class="h-5 rounded bg-surface-container-highest/60"></div>
+</div>
+<div class="col-span-3 space-y-2 pl-1">
+<div class="flex items-center justify-between text-[11px] font-medium text-on-surface">
+<span>Chi tiết bài viết</span>
+<span class="material-symbols-outlined text-[14px] animate-spin text-primary">progress_activity</span>
+</div>
+<div class="space-y-1.5">
+<div class="h-2.5 w-3/4 rounded bg-surface-container-highest animate-pulse"></div>
+<div class="h-2.5 w-full rounded bg-surface-container-highest animate-pulse"></div>
+<div class="h-2.5 w-2/3 rounded bg-surface-container-highest animate-pulse"></div>
+</div>
+<div class="pt-1 border-t border-outline-variant space-y-1">
+<div class="text-[10px] text-on-surface-variant">Đang tải cây chủ đề...</div>
+<div class="h-4 w-5/6 rounded bg-surface-container-highest animate-pulse"></div>
+</div>
+</div>
+</div>
+</div>
+<p class="text-xs text-on-surface-variant">Khung chi tiết bên phải trượt mở, hiển thị trạng thái tải nội dung bài và cây chủ đề.</p>
+</div>
+<!-- Connector 2 -> 3 -->
+<div class="hidden lg:flex lg:col-span-1 items-center justify-center relative">
+<div class="w-full h-px bg-outline-variant relative">
+<span class="material-symbols-outlined text-[16px] text-primary bg-surface px-1 absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">arrow_forward</span>
+</div>
+</div>
+<!-- Khung 3 -->
+<div class="lg:col-span-3 bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex flex-col justify-between gap-3">
+<div class="space-y-3">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-primary">Khung 3 · Gán theo cây</span>
+<span class="text-[11px] px-2 py-0.5 rounded bg-primary-fixed text-on-primary-fixed">Cây 4 cấp</span>
+</div>
+<div class="grid grid-cols-5 gap-2 border border-outline-variant rounded-lg p-2 bg-surface-container-low">
+<div class="col-span-2 space-y-1.5 pr-1 border-r border-outline-variant">
+<div class="h-5 rounded bg-surface-container-highest/60"></div>
+<div class="h-6 rounded bg-primary-fixed/50 border-l-2 border-primary-container px-1.5 flex items-center text-[10px] font-medium truncate">Ba món cơm nhà...</div>
+<div class="h-5 rounded bg-surface-container-highest/60"></div>
+</div>
+<div class="col-span-3 space-y-1 pl-1 text-[11px]">
+<div class="text-on-surface-variant">Ẩm thực và đồ uống</div>
+<div class="pl-2 text-on-surface-variant">↳ Chế biến và làm bánh</div>
+<div class="pl-4 text-on-surface-variant">↳ Nấu món ăn</div>
+<div class="pl-6 font-semibold text-primary flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">check_circle</span>
+<span>Bữa cơm và món ăn gia đình</span>
+</div>
+</div>
+</div>
+</div>
+<p class="text-xs text-on-surface-variant">Chọn đủ 4 cấp chủ đề trong panel; dòng <span class="font-medium text-on-surface">"Ba món cơm nhà với nấm"</span> ở bảng vẫn giữ đánh dấu.</p>
+</div>
+</div>
+</section>
+<!-- DẢI 2 · HỒ SƠ CREATOR THEO THÁNG -->
+<section class="space-y-4 pt-4 border-t border-outline-variant">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded bg-secondary text-on-secondary text-xs font-bold flex items-center justify-center">02</span>
+<h2 class="text-lg font-bold text-on-surface">Dải 2 · Hồ sơ creator theo tháng</h2>
+</div>
+<span class="text-xs text-on-surface-variant">Mốc T11 (30%) → chọn T12 giữ trục 0–100% → cập nhật T12 (40% · 12/30)</span>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-11 gap-3 items-stretch">
+<!-- Khung 1 -->
+<div class="lg:col-span-3 bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex flex-col justify-between gap-3">
+<div class="space-y-3">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-secondary">Khung 1 · Hồ sơ T11 · 30%</span>
+<span class="text-[11px] px-2 py-0.5 rounded bg-secondary-fixed text-on-secondary-fixed">Mốc T11</span>
+</div>
+<div class="grid grid-cols-5 gap-2 border border-outline-variant rounded-lg p-2.5 bg-surface-container-low">
+<div class="col-span-3 flex flex-col justify-between pr-2 border-r border-outline-variant">
+<div class="flex justify-between text-[10px] text-on-surface-variant">
+<span>100%</span>
+<span class="font-semibold text-secondary">T11: 30%</span>
+</div>
+<svg class="w-full h-12 my-1" viewbox="0 0 120 48">
+<line stroke="#c0c9c3" stroke-width="1" x1="0" x2="120" y1="44" y2="44"></line>
+<polyline fill="none" points="10,36 45,32 75,30 105,25" stroke="#2f628b" stroke-width="2"></polyline>
+<circle cx="75" cy="30" fill="#2f628b" r="4"></circle>
+</svg>
+<div class="flex justify-between text-[10px] text-on-surface-variant">
+<span>0%</span>
+<span class="font-semibold text-on-surface">T11</span>
+<span>T12</span>
+</div>
+</div>
+<div class="col-span-2 space-y-1 text-[10px]">
+<div class="font-semibold text-on-surface">Bài nguồn T11</div>
+<div class="p-1 rounded bg-surface-container-lowest border border-outline-variant truncate">Cơm trưa văn phòng</div>
+<div class="p-1 rounded bg-surface-container-lowest border border-outline-variant truncate">Canh chua cá lóc</div>
+</div>
+</div>
+</div>
+<p class="text-xs text-on-surface-variant">Biểu đồ đường trục 0–100% đang chọn mốc T11 ở mức 30%, cột bên cạnh là bài nguồn tháng 11.</p>
+</div>
+<!-- Connector 1 -> 2 -->
+<div class="hidden lg:flex lg:col-span-1 items-center justify-center relative">
+<div class="w-full h-px bg-outline-variant relative">
+<span class="material-symbols-outlined text-[16px] text-secondary bg-surface px-1 absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">arrow_forward</span>
+</div>
+</div>
+<!-- Khung 2 -->
+<div class="lg:col-span-3 bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex flex-col justify-between gap-3">
+<div class="space-y-3">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-secondary">Khung 2 · Chọn T12 giữ trục</span>
+<span class="text-[11px] px-2 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed-variant">Chuyển mốc</span>
+</div>
+<div class="grid grid-cols-5 gap-2 border border-outline-variant rounded-lg p-2.5 bg-surface-container-low">
+<div class="col-span-3 flex flex-col justify-between pr-2 border-r border-outline-variant">
+<div class="flex justify-between text-[10px] text-on-surface-variant">
+<span>100%</span>
+<span class="text-on-surface-variant">Trục cố định</span>
+</div>
+<svg class="w-full h-12 my-1" viewbox="0 0 120 48">
+<line stroke="#c0c9c3" stroke-width="1" x1="0" x2="120" y1="44" y2="44"></line>
+<polyline fill="none" points="10,36 45,32 75,30 105,25" stroke="#2f628b" stroke-width="2"></polyline>
+<circle cx="105" cy="25" fill="#ffffff" r="5" stroke="#2f628b" stroke-width="2"></circle>
+</svg>
+<div class="flex justify-between text-[10px] text-on-surface-variant">
+<span>0%</span>
+<span>T11</span>
+<span class="font-semibold text-secondary">T12</span>
+</div>
+</div>
+<div class="col-span-2 space-y-1.5 text-[10px]">
+<div class="font-semibold text-on-surface">Đang nạp T12...</div>
+<div class="h-4 rounded bg-surface-container-highest animate-pulse"></div>
+<div class="h-4 rounded bg-surface-container-highest animate-pulse"></div>
+</div>
+</div>
+</div>
+<p class="text-xs text-on-surface-variant">Người dùng chọn mốc T12, trục tung 0–100% giữ nguyên cố định, vùng dữ liệu chuyển sang tháng 12.</p>
+</div>
+<!-- Connector 2 -> 3 -->
+<div class="hidden lg:flex lg:col-span-1 items-center justify-center relative">
+<div class="w-full h-px bg-outline-variant relative">
+<span class="material-symbols-outlined text-[16px] text-secondary bg-surface px-1 absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">arrow_forward</span>
+</div>
+</div>
+<!-- Khung 3 -->
+<div class="lg:col-span-3 bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex flex-col justify-between gap-3">
+<div class="space-y-3">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-secondary">Khung 3 · T12 · 40% · 12/30</span>
+<span class="text-[11px] px-2 py-0.5 rounded bg-secondary-container text-on-secondary-container font-medium">12/30 bài</span>
+</div>
+<div class="grid grid-cols-5 gap-2 border border-outline-variant rounded-lg p-2.5 bg-surface-container-low">
+<div class="col-span-3 flex flex-col justify-between pr-2 border-r border-outline-variant">
+<div class="flex justify-between text-[10px] text-on-surface-variant">
+<span>100%</span>
+<span class="font-semibold text-secondary">T12: 40%</span>
+</div>
+<svg class="w-full h-12 my-1" viewbox="0 0 120 48">
+<line stroke="#c0c9c3" stroke-width="1" x1="0" x2="120" y1="44" y2="44"></line>
+<polyline fill="none" points="10,36 45,32 75,30 105,25" stroke="#2f628b" stroke-width="2"></polyline>
+<circle cx="105" cy="25" fill="#2f628b" r="4"></circle>
+</svg>
+<div class="flex justify-between text-[10px] text-on-surface-variant">
+<span>0%</span>
+<span>T11</span>
+<span class="font-semibold text-on-surface">T12 (12/30)</span>
+</div>
+</div>
+<div class="col-span-2 space-y-1 text-[10px]">
+<div class="font-semibold text-on-surface">Bài nguồn T12</div>
+<div class="p-1 rounded bg-surface-container-lowest border border-outline-variant truncate">Lẩu nấm cuối tuần</div>
+<div class="p-1 rounded bg-surface-container-lowest border border-outline-variant truncate">Mâm cơm tất niên</div>
+</div>
+</div>
+</div>
+<p class="text-xs text-on-surface-variant">Mốc T12 hiển thị 40% (12/30 bài có nhãn), cột bài nguồn cập nhật đúng danh sách tháng 12.</p>
+</div>
+</div>
+</section>
+<!-- DẢI 3 · LUỒNG XỬ LÝ BÀI -->
+<section class="space-y-4 pt-4 border-t border-outline-variant">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded bg-primary-container text-on-primary text-xs font-bold flex items-center justify-center">03</span>
+<h2 class="text-lg font-bold text-on-surface">Dải 3 · Luồng xử lý bài</h2>
+</div>
+<span class="text-xs text-on-surface-variant">Phân loại → Chờ ghi kết quả → Kết quả (giữ nguyên neo danh sách)</span>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-11 gap-3 items-stretch">
+<!-- Khung 1 -->
+<div class="lg:col-span-3 bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex flex-col justify-between gap-3">
+<div class="space-y-3">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-primary">Khung 1 · Phân loại</span>
+<span class="text-[11px] px-2 py-0.5 rounded bg-secondary-fixed text-on-secondary-fixed">Đang chạy</span>
+</div>
+<div class="border border-outline-variant rounded-lg p-2.5 bg-surface-container-low space-y-2 text-xs">
+<div class="flex justify-between items-center text-on-surface-variant text-[11px]">
+<span>#104 · Mẹo bảo quản rau củ</span>
+<span>Đã xong</span>
+</div>
+<div class="p-2 rounded bg-surface-container-lowest border border-secondary/40 space-y-1.5">
+<div class="flex justify-between items-center font-medium text-on-surface">
+<span>#105 · Ba món cơm nhà với nấm</span>
+<span class="text-[11px] text-secondary font-semibold">Phân loại</span>
+</div>
+<div class="w-full h-1 bg-surface-container-highest rounded-full overflow-hidden">
+<div class="w-1/2 h-full bg-secondary rounded-full"></div>
+</div>
+</div>
+<div class="flex justify-between items-center text-on-surface-variant text-[11px]">
+<span>#106 · Góc bếp nhỏ T12</span>
+<span>Chờ xử lý</span>
+</div>
+</div>
+</div>
+<p class="text-xs text-on-surface-variant">Dòng #105 ở trạng thái <span class="font-medium text-on-surface">"Phân loại"</span>, sợi mảnh tiến trình hiển thị bước phân loại đang chạy.</p>
+</div>
+<!-- Connector 1 -> 2 -->
+<div class="hidden lg:flex lg:col-span-1 items-center justify-center relative">
+<div class="w-full h-px bg-outline-variant relative">
+<span class="material-symbols-outlined text-[16px] text-primary bg-surface px-1 absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">arrow_forward</span>
+</div>
+</div>
+<!-- Khung 2 -->
+<div class="lg:col-span-3 bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex flex-col justify-between gap-3">
+<div class="space-y-3">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-primary">Khung 2 · Chờ ghi kết quả</span>
+<span class="text-[11px] px-2 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed-variant">Giữ neo #105</span>
+</div>
+<div class="border border-outline-variant rounded-lg p-2.5 bg-surface-container-low space-y-2 text-xs">
+<div class="flex justify-between items-center text-on-surface-variant text-[11px]">
+<span>#104 · Mẹo bảo quản rau củ</span>
+<span>Đã xong</span>
+</div>
+<div class="p-2 rounded bg-surface-container-lowest border border-on-tertiary-fixed-variant/40 space-y-1.5">
+<div class="flex justify-between items-center font-medium text-on-surface">
+<span>#105 · Ba món cơm nhà với nấm</span>
+<span class="text-[11px] text-on-tertiary-fixed-variant font-semibold">Chờ ghi kết quả</span>
+</div>
+<div class="w-full h-1 bg-surface-container-highest rounded-full overflow-hidden">
+<div class="w-5/6 h-full bg-on-tertiary-fixed-variant rounded-full"></div>
+</div>
+</div>
+<div class="flex justify-between items-center text-on-surface-variant text-[11px]">
+<span>#106 · Góc bếp nhỏ T12</span>
+<span>Chờ xử lý</span>
+</div>
+</div>
+</div>
+<p class="text-xs text-on-surface-variant">Chuyển sang <span class="font-medium text-on-surface">"Chờ ghi kết quả"</span>, vị trí dòng #105 trong danh sách vẫn giữ nguyên neo.</p>
+</div>
+<!-- Connector 2 -> 3 -->
+<div class="hidden lg:flex lg:col-span-1 items-center justify-center relative">
+<div class="w-full h-px bg-outline-variant relative">
+<span class="material-symbols-outlined text-[16px] text-primary bg-surface px-1 absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">arrow_forward</span>
+</div>
+</div>
+<!-- Khung 3 -->
+<div class="lg:col-span-3 bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex flex-col justify-between gap-3">
+<div class="space-y-3">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-primary">Khung 3 · Kết quả · giữ neo</span>
+<span class="text-[11px] px-2 py-0.5 rounded bg-primary-fixed text-on-primary-fixed">Đã phân loại</span>
+</div>
+<div class="border border-outline-variant rounded-lg p-2.5 bg-surface-container-low space-y-2 text-xs">
+<div class="flex justify-between items-center text-on-surface-variant text-[11px]">
+<span>#104 · Mẹo bảo quản rau củ</span>
+<span>Đã xong</span>
+</div>
+<div class="p-2 rounded bg-primary-fixed/30 border border-primary-container/40 space-y-1.5">
+<div class="flex justify-between items-center font-medium text-on-surface">
+<span>#105 · Ba món cơm nhà với nấm</span>
+<span class="text-[11px] text-primary font-semibold">Kết quả</span>
+</div>
+<div class="w-full h-1 bg-primary-container rounded-full"></div>
+</div>
+<div class="flex justify-between items-center text-on-surface-variant text-[11px]">
+<span>#106 · Góc bếp nhỏ T12</span>
+<span>Chờ xử lý</span>
+</div>
+</div>
+</div>
+<p class="text-xs text-on-surface-variant">Hoàn tất <span class="font-medium text-on-surface">"Kết quả" (Đã phân loại)</span>, danh sách giữ nguyên neo không bị nhảy vị trí.</p>
+</div>
+</div>
+</section>
+<!-- DẢI 4 · LƯU NHÃN VÀ NHÁNH LỖI -->
+<section class="space-y-4 pt-4 border-t border-outline-variant">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded bg-primary-container text-on-primary text-xs font-bold flex items-center justify-center">04</span>
+<h2 class="text-lg font-bold text-on-surface">Dải 4 · Lưu nhãn và nhánh lỗi</h2>
+</div>
+<span class="text-xs text-on-surface-variant">Lưu nhãn → Đang lưu... → Gán thủ công / Nhánh lỗi + Thử lại</span>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-11 gap-3 items-stretch">
+<!-- Khung 1 -->
+<div class="lg:col-span-3 bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex flex-col justify-between gap-3">
+<div class="space-y-3">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-primary">Khung 1 · Lưu nhãn</span>
+<span class="text-[11px] px-2 py-0.5 rounded bg-surface-container text-on-surface-variant">Sẵn sàng</span>
+</div>
+<div class="border border-outline-variant rounded-lg p-3 bg-surface-container-low space-y-3">
+<div class="text-[11px] text-on-surface-variant">
+                Chủ đề đã chọn: <span class="font-medium text-on-surface">Bữa cơm và món ăn gia đình</span>
+</div>
+<div class="pt-2 border-t border-outline-variant flex justify-end gap-2">
+<button class="px-3 py-1.5 rounded-lg border border-outline-variant text-xs font-medium text-on-surface-variant bg-surface-container-lowest" type="button">Hủy</button>
+<button class="px-3 py-1.5 rounded-lg bg-primary-container text-on-primary text-xs font-medium" type="button">Lưu nhãn</button>
+</div>
+</div>
+</div>
+<p class="text-xs text-on-surface-variant">Nút <span class="font-medium text-on-surface">"Lưu nhãn"</span> sẵn sàng ở chân panel gán chủ đề.</p>
+</div>
+<!-- Connector 1 -> 2 -->
+<div class="hidden lg:flex lg:col-span-1 items-center justify-center relative">
+<div class="w-full h-px bg-outline-variant relative">
+<span class="material-symbols-outlined text-[16px] text-primary bg-surface px-1 absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">arrow_forward</span>
+</div>
+</div>
+<!-- Khung 2 -->
+<div class="lg:col-span-3 bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex flex-col justify-between gap-3">
+<div class="space-y-3">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-primary">Khung 2 · Đang lưu</span>
+<span class="text-[11px] px-2 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed-variant">Khóa trùng</span>
+</div>
+<div class="border border-outline-variant rounded-lg p-3 bg-surface-container-low space-y-3">
+<div class="text-[11px] text-on-surface-variant">
+                Chủ đề đã chọn: <span class="font-medium text-on-surface">Bữa cơm và món ăn gia đình</span>
+</div>
+<div class="pt-2 border-t border-outline-variant flex justify-end gap-2">
+<button class="px-3 py-1.5 rounded-lg border border-outline-variant text-xs font-medium text-on-surface-variant/50 bg-surface-container cursor-not-allowed" disabled="" type="button">Hủy</button>
+<button class="px-3 py-1.5 rounded-lg bg-primary-container/70 text-on-primary text-xs font-medium flex items-center gap-1.5 cursor-not-allowed" disabled="" type="button">
+<span class="material-symbols-outlined text-[14px] animate-spin">progress_activity</span>
+<span>Đang lưu...</span>
+</button>
+</div>
+</div>
+</div>
+<p class="text-xs text-on-surface-variant">Trạng thái nút chuyển sang <span class="font-medium text-on-surface">"Đang lưu..."</span>, vô hiệu hóa thao tác gửi trùng.</p>
+</div>
+<!-- Connector 2 -> 3 -->
+<div class="hidden lg:flex lg:col-span-1 items-center justify-center relative">
+<div class="w-full h-px bg-outline-variant relative">
+<span class="material-symbols-outlined text-[16px] text-primary bg-surface px-1 absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">arrow_forward</span>
+</div>
+</div>
+<!-- Khung 3 -->
+<div class="lg:col-span-3 bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex flex-col justify-between gap-3">
+<div class="space-y-3">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-primary">Khung 3 · Gán thủ công / Nhánh lỗi</span>
+<span class="text-[11px] px-2 py-0.5 rounded bg-primary-fixed text-on-primary-fixed">2 nhánh</span>
+</div>
+<div class="space-y-2 text-xs">
+<div class="p-2.5 rounded-lg bg-primary-fixed/30 border border-primary-container/40 flex items-center justify-between">
+<div class="flex items-center gap-1.5 font-medium text-primary">
+<span class="material-symbols-outlined text-[15px]">check_circle</span>
+<span>Gán thủ công</span>
+</div>
+<span class="text-[11px] text-on-surface-variant">Đã lưu nhãn</span>
+</div>
+<div class="p-2.5 rounded-lg bg-error-container/50 border border-error/40 flex items-center justify-between gap-2">
+<div class="flex items-center gap-1.5 text-on-error-container text-[11px] font-medium">
+<span class="material-symbols-outlined text-[15px] text-error">error</span>
+<span>Lỗi lưu nhãn, vui lòng thử lại</span>
+</div>
+<button class="px-2.5 py-1 rounded bg-error text-on-error text-[11px] font-medium shrink-0" type="button">Thử lại</button>
+</div>
+</div>
+</div>
+<p class="text-xs text-on-surface-variant">Hiển thị kết quả <span class="font-medium text-on-surface">"Gán thủ công"</span> khi thành công, kèm nhánh lỗi và nút <span class="font-medium text-on-surface">"Thử lại"</span>.</p>
+</div>
+</div>
+</section>
+</main>
+</body></html>

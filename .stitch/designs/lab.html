@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+
+<html class="light" lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Phòng thử · Theo dõi phiên Drive — Mạch Nội Dung · Dynamic KOL/KOC V2</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-surface": "#30312d",
+            "tertiary-fixed-dim": "#ffb693",
+            "secondary": "#2f628b",
+            "secondary-fixed-dim": "#9bcbfa",
+            "on-surface-variant": "#404945",
+            "surface-container-highest": "#e4e2dd",
+            "secondary-container": "#9ecefd",
+            "surface-bright": "#fbf9f3",
+            "on-primary-fixed": "#002018",
+            "secondary-fixed": "#cee5ff",
+            "error": "#ba1a1a",
+            "surface-container-low": "#f5f3ed",
+            "on-surface": "#1b1c18",
+            "surface-variant": "#e4e2dd",
+            "on-secondary-fixed-variant": "#0e4a72",
+            "on-secondary-container": "#235881",
+            "on-secondary-fixed": "#001d32",
+            "surface-dim": "#dcdad4",
+            "surface-tint": "#366758",
+            "on-error-container": "#93000a",
+            "primary-fixed": "#b9eeda",
+            "surface-container-lowest": "#ffffff",
+            "on-primary-container": "#87baa8",
+            "inverse-on-surface": "#f3f1eb",
+            "outline": "#707975",
+            "on-background": "#1b1c18",
+            "tertiary": "#501d00",
+            "on-tertiary": "#ffffff",
+            "tertiary-container": "#722e04",
+            "outline-variant": "#c0c9c3",
+            "primary": "#003428",
+            "on-secondary": "#ffffff",
+            "on-tertiary-fixed": "#351000",
+            "surface-container-high": "#eae8e2",
+            "on-error": "#ffffff",
+            "primary-container": "#174b3d",
+            "on-tertiary-container": "#f89766",
+            "inverse-primary": "#9dd1be",
+            "on-primary-fixed-variant": "#1c4f41",
+            "on-tertiary-fixed-variant": "#773208",
+            "surface-container": "#f0eee8",
+            "error-container": "#ffdad6",
+            "tertiary-fixed": "#ffdbcc",
+            "background": "#fbf9f3",
+            "primary-fixed-dim": "#9dd1be",
+            "surface": "#fbf9f3",
+            "on-primary": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": ["Be Vietnam Pro"],
+            "display": ["Be Vietnam Pro"],
+            "body": ["Be Vietnam Pro"],
+            "label": ["Be Vietnam Pro"]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Be Vietnam Pro', sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface min-h-screen flex flex-col antialiased">
+<header class="sticky top-0 z-30 w-full bg-surface-container-lowest dark:bg-inverse-surface shadow-sm">
+<div class="flex justify-between items-center w-full px-6 max-w-7xl mx-auto h-14">
+<div class="flex items-center gap-3">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span class="text-base font-bold tracking-tight text-on-surface dark:text-inverse-on-surface">
+          Mạch Nội Dung · Dynamic KOL/KOC V2
+        </span>
+</div>
+<nav class="hidden md:flex items-center gap-7 h-full">
+<a class="flex items-center gap-1.5 h-full pt-1 text-sm font-medium text-on-surface-variant dark:text-surface-variant pb-1 hover:text-on-surface dark:hover:text-inverse-on-surface hover:border-on-surface dark:hover:border-inverse-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="explore">explore</span>
+<span>Khám phá</span>
+</a>
+<a class="flex items-center gap-1.5 h-full pt-1 text-sm font-medium text-on-surface-variant dark:text-surface-variant pb-1 hover:text-on-surface dark:hover:text-inverse-on-surface hover:border-on-surface dark:hover:border-inverse-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="fact_check">fact_check</span>
+<span>Bài cần xử lý</span>
+</a>
+<a class="flex items-center gap-1.5 h-full pt-1 text-sm font-medium text-on-surface-variant dark:text-surface-variant pb-1 hover:text-on-surface dark:hover:text-inverse-on-surface hover:border-on-surface dark:hover:border-inverse-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="rss_feed">rss_feed</span>
+<span>Nguồn theo dõi</span>
+</a>
+<a class="flex items-center gap-1.5 h-full pt-1 text-sm font-semibold border-b-2 border-primary text-primary dark:text-inverse-primary dark:border-inverse-primary pb-1 transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="science" data-weight="fill" style="font-variation-settings: 'FILL' 1;">science</span>
+<span>Phòng thử</span>
+</a>
+</nav>
+</div>
+</header>
+<main class="flex-1 w-full max-w-7xl mx-auto px-6 py-8">
+<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6">
+<div>
+<div class="flex items-center gap-2 text-xs font-medium text-on-surface-variant mb-1.5">
+<span>Phòng thử</span>
+<span class="text-outline">·</span>
+<span>Theo dõi phiên chạy</span>
+</div>
+<div class="flex items-center gap-3 flex-wrap">
+<h1 class="text-2xl font-bold tracking-tight text-on-surface">Theo dõi phiên Drive</h1>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-secondary-fixed text-on-secondary-fixed border border-outline-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+            Giả lập Drive
+          </span>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-primary-container text-on-primary hover:bg-primary transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="add">add</span>
+<span>Phiên mới</span>
+</button>
+</div>
+</div>
+<section class="mb-8 bg-surface-container-lowest border border-outline-variant rounded-lg px-6 py-4">
+<div class="flex items-center justify-between max-w-3xl">
+<div class="flex items-center gap-3">
+<span class="w-5 h-5 rounded-full bg-primary-container text-on-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[14px]" data-icon="check">check</span>
+</span>
+<div class="flex flex-col">
+<span class="text-sm font-semibold text-on-surface">Nguồn dữ liệu</span>
+<span class="text-xs text-on-surface-variant">Hoàn tất</span>
+</div>
+</div>
+<div class="flex-1 h-px bg-primary-container mx-4"></div>
+<div class="flex items-center gap-3">
+<span class="w-5 h-5 rounded-full bg-primary-container text-on-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[14px]" data-icon="check">check</span>
+</span>
+<div class="flex flex-col">
+<span class="text-sm font-semibold text-on-surface">Cấu hình</span>
+<span class="text-xs text-on-surface-variant">Hoàn tất</span>
+</div>
+</div>
+<div class="flex-1 h-px bg-primary-container mx-4"></div>
+<div class="flex items-center gap-3">
+<span class="relative flex h-5 w-5 items-center justify-center shrink-0">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary-container opacity-30"></span>
+<span class="relative inline-flex rounded-full h-3 w-3 bg-primary-container ring-4 ring-primary-fixed"></span>
+</span>
+<div class="flex flex-col">
+<span class="text-sm font-bold text-primary">Theo dõi</span>
+<span class="text-xs text-primary-container font-medium">Đang hoạt động</span>
+</div>
+</div>
+</div>
+</section>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+<div class="lg:col-span-8 space-y-6">
+<section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-6">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+<div>
+<div class="flex items-center gap-2.5">
+<h2 class="text-base font-bold text-on-surface">Tiến độ phiên</h2>
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium bg-primary-fixed text-on-primary-fixed" id="session-status-badge">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+                  Đang chạy
+                </span>
+</div>
+<p class="text-xs text-on-surface-variant mt-1">Mã phiên: DRV-202412-084 · Nhịp phát 2 giây/bài</p>
+</div>
+<div class="text-left sm:text-right">
+<div class="text-2xl font-bold text-on-surface tabular-nums">5/8 bài đã gửi</div>
+<div class="text-xs text-on-surface-variant">Còn 3 bài chưa gửi</div>
+</div>
+</div>
+<div class="w-full h-3 bg-surface-container-high rounded-full overflow-hidden flex mb-4 border border-outline-variant/50">
+<div class="h-full bg-primary-container transition-all duration-300" style="width: 25%" title="2 đã xử lý"></div>
+<div class="h-full bg-secondary transition-all duration-300" style="width: 12.5%" title="1 đang xử lý"></div>
+<div class="h-full bg-tertiary-fixed-dim transition-all duration-300" style="width: 25%" title="2 đang chờ"></div>
+</div>
+<div class="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-outline-variant/60">
+<div class="flex flex-wrap items-center gap-5 text-xs font-medium text-on-surface">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-sm bg-primary-container"></span>
+<span>2 đã xử lý</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-sm bg-secondary"></span>
+<span>1 đang xử lý</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-sm bg-tertiary-fixed-dim"></span>
+<span>2 đang chờ</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="w-2.5 h-2.5 rounded-sm bg-surface-container-high border border-outline-variant"></span>
+<span>3 chưa gửi</span>
+</div>
+</div>
+<div class="flex items-center gap-2.5">
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low transition-colors duration-150" id="btn-pause" type="button">
+<span class="material-symbols-outlined text-[16px]" data-icon="pause">pause</span>
+<span>Tạm dừng</span>
+</button>
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-error/40 bg-error-container/40 text-on-error-container hover:bg-error-container transition-colors duration-150" id="btn-stop" type="button">
+<span class="material-symbols-outlined text-[16px]" data-icon="stop">stop</span>
+<span>Dừng gửi thêm</span>
+</button>
+</div>
+</div>
+</section>
+<section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-6">
+<div class="flex items-center justify-between mb-6">
+<div>
+<h2 class="text-base font-bold text-on-surface">Dòng sự kiện</h2>
+<p class="text-xs text-on-surface-variant mt-0.5">Nhật ký gửi bài và xử lý theo thời gian thực</p>
+</div>
+<span class="text-xs font-medium text-on-surface-variant tabular-nums">5 sự kiện gần nhất</span>
+</div>
+<div class="relative pl-6">
+<div class="absolute left-[9px] top-2 bottom-2 w-px bg-outline-variant"></div>
+<div class="space-y-5">
+<div class="relative flex items-start justify-between gap-4">
+<span class="absolute -left-[19px] top-1.5 w-2.5 h-2.5 rounded-full bg-secondary ring-4 ring-surface-container-lowest"></span>
+<div class="space-y-0.5">
+<div class="text-sm font-semibold text-on-surface">Gửi bài #5 vào hàng đợi xử lý</div>
+<div class="text-xs text-on-surface-variant">Nguồn: Lô TikTok tháng 12 · Đang chờ tiền xử lý STT/OCR</div>
+</div>
+<span class="text-xs font-medium text-on-surface-variant tabular-nums shrink-0">14:22:08</span>
+</div>
+<div class="relative flex items-start justify-between gap-4">
+<span class="absolute -left-[19px] top-1.5 w-2.5 h-2.5 rounded-full bg-secondary ring-4 ring-surface-container-lowest"></span>
+<div class="space-y-0.5">
+<div class="text-sm font-semibold text-on-surface">Bài #4 đang phân loại</div>
+<div class="text-xs text-on-surface-variant">Mô hình PhoBERT 016 đang chấm điểm ngữ cảnh</div>
+</div>
+<span class="text-xs font-medium text-on-surface-variant tabular-nums shrink-0">14:22:06</span>
+</div>
+<div class="relative flex items-start justify-between gap-4">
+<span class="absolute -left-[19px] top-1.5 w-2.5 h-2.5 rounded-full bg-primary-container ring-4 ring-surface-container-lowest"></span>
+<div class="space-y-0.5">
+<div class="text-sm font-semibold text-on-surface">Bài #3 hoàn tất gán nhãn</div>
+<div class="text-xs text-on-surface-variant">Nhãn: Đời sống &amp; Tiêu dùng · Độ tin cậy 0.94</div>
+</div>
+<span class="text-xs font-medium text-on-surface-variant tabular-nums shrink-0">14:22:04</span>
+</div>
+<div class="relative flex items-start justify-between gap-4">
+<span class="absolute -left-[19px] top-1.5 w-2.5 h-2.5 rounded-full bg-primary-container ring-4 ring-surface-container-lowest"></span>
+<div class="space-y-0.5">
+<div class="text-sm font-semibold text-on-surface">Bài #2 hoàn tất STT/OCR</div>
+<div class="text-xs text-on-surface-variant">Trích xuất 412 ký tự phụ đề và khung hình</div>
+</div>
+<span class="text-xs font-medium text-on-surface-variant tabular-nums shrink-0">14:22:02</span>
+</div>
+<div class="relative flex items-start justify-between gap-4">
+<span class="absolute -left-[19px] top-1.5 w-2.5 h-2.5 rounded-full bg-outline ring-4 ring-surface-container-lowest"></span>
+<div class="space-y-0.5">
+<div class="text-sm font-semibold text-on-surface">Bắt đầu phiên Drive · Lô TikTok tháng 12</div>
+<div class="text-xs text-on-surface-variant">Khởi tạo 8 bài từ TikTok · Linh Trần (nhịp phát 2 giây)</div>
+</div>
+<span class="text-xs font-medium text-on-surface-variant tabular-nums shrink-0">14:21:58</span>
+</div>
+</div>
+</div>
+</section>
+</div>
+<aside class="lg:col-span-4 space-y-6">
+<section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-6">
+<div class="flex items-center justify-between mb-4">
+<h2 class="text-base font-bold text-on-surface">Tóm tắt Drive</h2>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant" data-icon="tune">tune</span>
+</div>
+<dl class="divide-y divide-outline-variant/60 text-sm">
+<div class="py-2.5 flex items-center justify-between gap-4">
+<dt class="text-on-surface-variant">Nguồn</dt>
+<dd class="font-semibold text-on-surface text-right">Lô TikTok tháng 12</dd>
+</div>
+<div class="py-2.5 flex items-center justify-between gap-4">
+<dt class="text-on-surface-variant">Creator</dt>
+<dd class="font-semibold text-on-surface text-right">TikTok · Linh Trần</dd>
+</div>
+<div class="py-2.5 flex items-center justify-between gap-4">
+<dt class="text-on-surface-variant">Số lượng</dt>
+<dd class="font-semibold text-on-surface tabular-nums text-right">8 bài</dd>
+</div>
+<div class="py-2.5 flex items-center justify-between gap-4">
+<dt class="text-on-surface-variant">Nhịp phát</dt>
+<dd class="font-semibold text-on-surface tabular-nums text-right">2 giây</dd>
+</div>
+<div class="py-2.5 flex items-center justify-between gap-4">
+<dt class="text-on-surface-variant">Mô hình</dt>
+<dd class="font-semibold text-on-surface text-right">PhoBERT 016</dd>
+</div>
+<div class="py-2.5 flex items-center justify-between gap-4">
+<dt class="text-on-surface-variant">Tiền xử lý</dt>
+<dd class="font-semibold text-on-surface text-right">STT/OCR</dd>
+</div>
+</dl>
+</section>
+<section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-6">
+<div class="flex items-center justify-between mb-4">
+<h2 class="text-base font-bold text-on-surface">Các phiên gần đây</h2>
+<span class="text-xs font-medium text-on-surface-variant">4 phiên</span>
+</div>
+<div class="space-y-3">
+<a class="block p-3 rounded-lg border border-outline-variant/70 bg-surface-container-low/50 hover:bg-surface-container-low transition-colors duration-150" href="#">
+<div class="flex items-center justify-between gap-2 mb-1">
+<span class="text-xs font-bold text-on-surface tabular-nums">DRV-202412-083</span>
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-primary-fixed text-on-primary-fixed">Hoàn tất</span>
+</div>
+<div class="flex items-center justify-between text-xs text-on-surface-variant">
+<span class="truncate">Lô TikTok tháng 12 · Minh Anh</span>
+<span class="tabular-nums shrink-0 ml-2">12/12 bài</span>
+</div>
+</a>
+<a class="block p-3 rounded-lg border border-outline-variant/70 bg-surface-container-low/50 hover:bg-surface-container-low transition-colors duration-150" href="#">
+<div class="flex items-center justify-between gap-2 mb-1">
+<span class="text-xs font-bold text-on-surface tabular-nums">DRV-202412-082</span>
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-tertiary-fixed text-on-tertiary-fixed-variant">Đã dừng</span>
+</div>
+<div class="flex items-center justify-between text-xs text-on-surface-variant">
+<span class="truncate">Chiến dịch Thu Đông · Khoa Lê</span>
+<span class="tabular-nums shrink-0 ml-2">6/10 bài</span>
+</div>
+</a>
+<a class="block p-3 rounded-lg border border-outline-variant/70 bg-surface-container-low/50 hover:bg-surface-container-low transition-colors duration-150" href="#">
+<div class="flex items-center justify-between gap-2 mb-1">
+<span class="text-xs font-bold text-on-surface tabular-nums">DRV-202412-081</span>
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-primary-fixed text-on-primary-fixed">Hoàn tất</span>
+</div>
+<div class="flex items-center justify-between text-xs text-on-surface-variant">
+<span class="truncate">Review Mỹ phẩm · Thảo Vy</span>
+<span class="tabular-nums shrink-0 ml-2">8/8 bài</span>
+</div>
+</a>
+<a class="block p-3 rounded-lg border border-outline-variant/70 bg-surface-container-low/50 hover:bg-surface-container-low transition-colors duration-150" href="#">
+<div class="flex items-center justify-between gap-2 mb-1">
+<span class="text-xs font-bold text-on-surface tabular-nums">DRV-202412-080</span>
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-primary-fixed text-on-primary-fixed">Hoàn tất</span>
+</div>
+<div class="flex items-center justify-between text-xs text-on-surface-variant">
+<span class="truncate">Lô TikTok tháng 11 · Linh Trần</span>
+<span class="tabular-nums shrink-0 ml-2">15/15 bài</span>
+</div>
+</a>
+</div>
+</section>
+</aside>
+</div>
+</main>
+<script>
+    (function () {
+      const btnPause = document.getElementById('btn-pause');
+      const btnStop = document.getElementById('btn-stop');
+      const badge = document.getElementById('session-status-badge');
+      let isPaused = false;
+      let isStopped = false;
+
+      if (btnPause && badge) {
+        btnPause.addEventListener('click', function () {
+          if (isStopped) return;
+          isPaused = !isPaused;
+          const icon = btnPause.querySelector('.material-symbols-outlined');
+          const label = btnPause.querySelector('span:last-child');
+          if (isPaused) {
+            icon.textContent = 'play_arrow';
+            label.textContent = 'Tiếp tục';
+            badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium bg-tertiary-fixed text-on-tertiary-fixed-variant';
+            badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>Đang tạm dừng';
+          } else {
+            icon.textContent = 'pause';
+            label.textContent = 'Tạm dừng';
+            badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium bg-primary-fixed text-on-primary-fixed';
+            badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>Đang chạy';
+          }
+        });
+      }
+
+      if (btnStop && badge) {
+        btnStop.addEventListener('click', function () {
+          if (isStopped) return;
+          isStopped = true;
+          badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium bg-error-container text-on-error-container';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-error"></span>Đã dừng gửi thêm';
+          btnPause.disabled = true;
+          btnPause.classList.add('opacity-50', 'cursor-not-allowed');
+          btnStop.disabled = true;
+          btnStop.classList.add('opacity-50', 'cursor-not-allowed');
+        });
+      }
+    })();
+  </script>
+</body></html>

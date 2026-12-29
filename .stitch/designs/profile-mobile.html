@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+
+<html lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Hồ sơ creator · Mạch Nội Dung</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-fixed-variant": "#1c4f41",
+            "inverse-surface": "#30312d",
+            "tertiary-container": "#722e04",
+            "on-error": "#ffffff",
+            "surface-container-high": "#eae8e2",
+            "secondary-container": "#9ecefd",
+            "outline": "#707975",
+            "error-container": "#ffdad6",
+            "on-tertiary-fixed-variant": "#773208",
+            "tertiary-fixed-dim": "#ffb693",
+            "on-error-container": "#93000a",
+            "tertiary": "#501d00",
+            "on-surface-variant": "#404945",
+            "on-tertiary": "#ffffff",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed-dim": "#9dd1be",
+            "on-surface": "#1b1c18",
+            "primary-fixed": "#b9eeda",
+            "on-secondary-fixed": "#001d32",
+            "on-background": "#1b1c18",
+            "surface-dim": "#dcdad4",
+            "outline-variant": "#c0c9c3",
+            "surface-tint": "#366758",
+            "on-primary": "#ffffff",
+            "secondary": "#2f628b",
+            "on-tertiary-container": "#f89766",
+            "on-secondary-container": "#235881",
+            "on-tertiary-fixed": "#351000",
+            "tertiary-fixed": "#ffdbcc",
+            "inverse-primary": "#9dd1be",
+            "primary-container": "#174b3d",
+            "on-secondary": "#ffffff",
+            "secondary-fixed-dim": "#9bcbfa",
+            "background": "#fbf9f3",
+            "surface-variant": "#e4e2dd",
+            "secondary-fixed": "#cee5ff",
+            "surface-container": "#f0eee8",
+            "surface-bright": "#fbf9f3",
+            "surface-container-highest": "#e4e2dd",
+            "on-primary-container": "#87baa8",
+            "primary": "#003428",
+            "on-secondary-fixed-variant": "#0e4a72",
+            "error": "#ba1a1a",
+            "inverse-on-surface": "#f3f1eb",
+            "surface": "#fbf9f3",
+            "surface-container-low": "#f5f3ed",
+            "on-primary-fixed": "#002018"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": ["Be Vietnam Pro"],
+            "display": ["Be Vietnam Pro"],
+            "body": ["Be Vietnam Pro"],
+            "label": ["Be Vietnam Pro"]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Be Vietnam Pro', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface min-h-screen overflow-x-hidden">
+<div class="max-w-[390px] mx-auto min-h-screen bg-surface relative pb-24">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-40 docked full-width top-0 bg-surface dark:bg-inverse-surface shadow-[0_1px_3px_rgba(27,28,24,0.06)]">
+<div class="flex justify-between items-center w-full px-4 h-14">
+<div class="flex items-center gap-2.5">
+<button aria-label="Mạch Nội Dung" class="p-1.5 -ml-1.5 rounded-lg text-primary dark:text-inverse-primary hover:bg-surface-container dark:hover:bg-surface-container-high transition-colors duration-150" data-icon="timeline" type="button">
+<span class="material-symbols-outlined text-[22px]">timeline</span>
+</button>
+<h1 class="text-base font-headline font-bold tracking-tight text-on-surface dark:text-inverse-on-surface">Mạch Nội Dung</h1>
+</div>
+<button aria-label="Tài khoản" class="p-1.5 -mr-1.5 rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150" data-icon="account_circle" type="button">
+<span class="material-symbols-outlined text-[22px]">account_circle</span>
+</button>
+</div>
+</header>
+<!-- Main Content -->
+<main class="px-4 pt-4 space-y-6">
+<!-- 1. Đầu trang hồ sơ -->
+<section aria-label="Thông tin creator" class="space-y-3">
+<div class="flex items-start justify-between gap-2">
+<div>
+<div class="flex items-center gap-2">
+<h2 class="text-xl font-headline font-bold text-on-surface tracking-tight">Linh Trần</h2>
+<span class="text-xs font-medium text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-lg border border-outline-variant">TikTok</span>
+</div>
+<p class="text-sm text-on-surface-variant mt-0.5">@linh.chuyenbep</p>
+</div>
+<span class="text-[11px] font-medium text-on-surface-variant bg-surface-container-low px-2 py-1 rounded-lg border border-outline-variant tabular-nums shrink-0">draft-0.2 · PhoBERT 016</span>
+</div>
+<!-- Bộ lọc chủ đề & kỳ -->
+<div class="grid grid-cols-2 gap-2 pt-1">
+<div class="relative">
+<label class="sr-only" for="topic-filter">Chủ đề</label>
+<select class="w-full text-xs font-medium text-on-surface bg-surface-container-lowest border border-outline-variant rounded-lg px-2.5 py-2 pr-7 focus:outline-none focus:border-primary appearance-none" id="topic-filter">
+<option selected="" value="food">Ẩm thực và đồ uống</option>
+<option value="all">Tất cả chủ đề</option>
+<option value="lifestyle">Đời sống bếp</option>
+</select>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" data-icon="expand_more">expand_more</span>
+</div>
+<div class="relative">
+<label class="sr-only" for="period-filter">Kỳ thống kê</label>
+<select class="w-full text-xs font-medium text-on-surface bg-surface-container-lowest border border-outline-variant rounded-lg px-2.5 py-2 pr-7 tabular-nums focus:outline-none focus:border-primary appearance-none" id="period-filter">
+<option selected="" value="t9-t12">T9–T12 2026</option>
+<option value="t6-t9">T6–T9 2026</option>
+</select>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" data-icon="expand_more">expand_more</span>
+</div>
+</div>
+</section>
+<!-- 2. Biểu đồ diễn biến tỷ trọng chủ đề -->
+<section aria-label="Biểu đồ diễn biến tỷ trọng chủ đề" class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 space-y-3">
+<div class="flex items-center justify-between">
+<h3 class="text-sm font-headline font-semibold text-on-surface">Diễn biến tỷ trọng chủ đề</h3>
+<span class="text-[11px] text-on-surface-variant tabular-nums">0–100%</span>
+</div>
+<!-- SVG Timeline Thread Chart -->
+<div class="relative w-full">
+<svg aria-label="Biểu đồ tỷ trọng chủ đề từ T9 đến T12" class="w-full h-auto overflow-visible" role="img" viewbox="0 0 326 148">
+<!-- Horizontal gridlines -->
+<line stroke="#e4e2dd" stroke-dasharray="2 2" stroke-width="1" x1="28" x2="314" y1="12" y2="12"></line>
+<line stroke="#e4e2dd" stroke-dasharray="2 2" stroke-width="1" x1="28" x2="314" y1="62" y2="62"></line>
+<line stroke="#c0c9c3" stroke-width="1" x1="28" x2="314" y1="112" y2="112"></line>
+<!-- Y-axis labels -->
+<text class="tabular-nums" fill="#404945" font-family="Be Vietnam Pro" font-size="10" x="0" y="16">100%</text>
+<text class="tabular-nums" fill="#404945" font-family="Be Vietnam Pro" font-size="10" x="6" y="66">50%</text>
+<text class="tabular-nums" fill="#404945" font-family="Be Vietnam Pro" font-size="10" x="12" y="116">0%</text>
+<!-- Secondary line (Đời sống bếp) -->
+<polyline fill="none" points="50,84 134,82 218,86 302,88" stroke="#2f628b" stroke-dasharray="3 3" stroke-width="1.5"></polyline>
+<!-- Primary line (Ẩm thực và đồ uống): T9=24%, T10=28%, T11=30%, T12=40% -->
+<!-- Y = 112 - (pct * 1.0) -->
+<polyline fill="none" points="50,88 134,84 218,82 302,72" stroke="#174b3d" stroke-width="2"></polyline>
+<!-- Vertical guide for selected T12 -->
+<line stroke="#174b3d" stroke-opacity="0.25" stroke-width="1" x1="302" x2="302" y1="12" y2="112"></line>
+<!-- Data nodes -->
+<circle cx="50" cy="88" fill="#fbf9f3" r="3.5" stroke="#174b3d" stroke-width="1.5"></circle>
+<circle cx="134" cy="84" fill="#fbf9f3" r="3.5" stroke="#174b3d" stroke-width="1.5"></circle>
+<circle cx="218" cy="82" fill="#fbf9f3" r="3.5" stroke="#174b3d" stroke-width="1.5"></circle>
+<!-- Selected T12 node -->
+<circle cx="302" cy="72" fill="#174b3d" fill-opacity="0.15" r="6"></circle>
+<circle cx="302" cy="72" fill="#174b3d" r="4" stroke="#fbf9f3" stroke-width="1.5"></circle>
+<!-- X-axis labels -->
+<text fill="#404945" font-family="Be Vietnam Pro" font-size="11" text-anchor="middle" x="50" y="132">T9</text>
+<text fill="#404945" font-family="Be Vietnam Pro" font-size="11" text-anchor="middle" x="134" y="132">T10</text>
+<text fill="#404945" font-family="Be Vietnam Pro" font-size="11" text-anchor="middle" x="218" y="132">T11</text>
+<text fill="#003428" font-family="Be Vietnam Pro" font-size="11" font-weight="700" text-anchor="middle" x="302" y="132">T12</text>
+</svg>
+</div>
+<!-- Legend & Active T12 Callout -->
+<div class="pt-2 border-t border-outline-variant space-y-2">
+<div class="flex items-center justify-between text-xs">
+<span class="font-semibold text-primary">Ẩm thực và đồ uống 40%</span>
+<span class="text-on-surface-variant tabular-nums">12/30 bài có nhãn</span>
+</div>
+<div class="flex items-center justify-between text-xs">
+<div class="flex items-center gap-3 text-on-surface-variant">
+<span class="inline-flex items-center gap-1.5">
+<span class="w-2.5 h-0.5 bg-primary-container inline-block"></span>
+                Ẩm thực
+              </span>
+<span class="inline-flex items-center gap-1.5">
+<span class="w-2.5 h-0.5 border-t border-dashed border-secondary inline-block"></span>
+                Đời sống
+              </span>
+</div>
+<span class="font-medium text-primary-container tabular-nums">tăng 10 điểm %</span>
+</div>
+</div>
+</section>
+<!-- 3. Bài nguồn tháng 12 -->
+<section aria-label="Bài nguồn tháng 12" class="space-y-3">
+<div class="flex items-center justify-between">
+<h3 class="text-sm font-headline font-semibold text-on-surface">Bài nguồn tháng 12</h3>
+<span class="text-xs text-on-surface-variant tabular-nums">3 bài tiêu biểu</span>
+</div>
+<div class="space-y-2.5">
+<!-- Article 1 -->
+<article class="flex gap-3 p-2.5 bg-surface-container-lowest border border-outline-variant rounded-lg">
+<img alt="Mâm cơm chiều cuối năm" class="w-16 h-16 rounded-lg object-cover shrink-0 bg-surface-container" data-alt="A quiet editorial overhead photograph of a Vietnamese home kitchen counter with a steaming ceramic bowl of pho, fresh green herbs, and warm morning sunlight on natural wood. Soft paper-white and deep pine green tones, clean minimalist composition, high-key natural lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuASMLFIaZWod9nQYn_ZDjgUss0FPonaL8b00IXTv63C9ZoUnd1O8EZ5kqj6e_xXRAGMJsI_BVUokGjVweaz_85RFU2PMtoFLapvR9bI_Cq_MpuIbRdxcyRgwaxmvxaEGpaBSPZQ73dv8MnwTgTaNhjERuK_ppfUE7GSNTCVP2112ycuwhObv6z6shXE6dlAp0PJqkTTMcAiYqwDnOneMiHrQ0bqf2DMnnOM1KbPafSwQZG_mZVPV3Y5jl9T1FlzWQ"/>
+<div class="flex-1 min-w-0 flex flex-col justify-between">
+<div>
+<div class="text-[11px] text-on-surface-variant tabular-nums">18/12/2026</div>
+<h4 class="text-xs font-medium text-on-surface leading-snug line-clamp-2 mt-0.5">Mâm cơm chiều cuối năm với canh chua cá lóc và rau luộc</h4>
+</div>
+<a class="text-[11px] font-semibold text-primary hover:underline inline-flex items-center gap-0.5 mt-1 w-fit" href="#source-1">
+                Mở bài gốc
+                <span class="material-symbols-outlined text-[13px]" data-icon="open_in_new">open_in_new</span>
+</a>
+</div>
+</article>
+<!-- Article 2 -->
+<article class="flex gap-3 p-2.5 bg-surface-container-lowest border border-outline-variant rounded-lg">
+<img alt="Pha trà sữa lá dứa tại nhà" class="w-16 h-16 rounded-lg object-cover shrink-0 bg-surface-container" data-alt="A minimalist editorial food photograph of homemade iced pandan milk tea in a clear glass on a warm off-white linen cloth, accompanied by a small ceramic dish. Calm natural daylight, muted sage and cream palette, crisp focus." src="https://lh3.googleusercontent.com/aida-public/AB6AXuChAnk0k7sV0y0HE5L6aR9xhtxdKks1lpgVt5YnjgHqcf5DAL43e0hahym6rlj_Gt4wwXVP9-pgVM7KYOAAUL-iEXkeNrfioXuhmxKLzNT3OfOZNUhpcxyPpjltchAyB6XCq4g2EEr47REiImpGSJQIM_uB7gwriWCyxOMXgOMpONiYnfRvdp7ODm3-DgWdJNOOCsZHVgM8aG3Y97QFFytuqvQC0UDnebIn4Y9d0WAsSpaLpApfo0FbKNp-5SFxbA"/>
+<div class="flex-1 min-w-0 flex flex-col justify-between">
+<div>
+<div class="text-[11px] text-on-surface-variant tabular-nums">14/12/2026</div>
+<h4 class="text-xs font-medium text-on-surface leading-snug line-clamp-2 mt-0.5">Thử công thức trà sữa lá dứa ít ngọt cho buổi xế</h4>
+</div>
+<a class="text-[11px] font-semibold text-primary hover:underline inline-flex items-center gap-0.5 mt-1 w-fit" href="#source-2">
+                Mở bài gốc
+                <span class="material-symbols-outlined text-[13px]" data-icon="open_in_new">open_in_new</span>
+</a>
+</div>
+</article>
+<!-- Article 3 -->
+<article class="flex gap-3 p-2.5 bg-surface-container-lowest border border-outline-variant rounded-lg">
+<img alt="Sắp xếp góc gia vị bếp" class="w-16 h-16 rounded-lg object-cover shrink-0 bg-surface-container" data-alt="A clean editorial photograph of neatly arranged glass spice jars and dried Vietnamese culinary herbs on a pale wooden shelf. Soft natural window light, quiet paper-toned background, deep forest green accents." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAixw8qJmCuSaf75_nHZqjhJvakUlb_m3VTtbHFnwpk0VkGhr-zfpsymbe_oFXgaJ15P0KBDBO6fBzWMSE4NwgACO8H0Gw0-y6mMJMKwYxHLK132kS4CzoneFcjwMR3EPY6C_y66uC2aiusz5_ZTkBxDbxAmaewZ9Z-3TagZmz69JhOt4xus8LuEFSWSMEJPOH6MdMkiM_xR4j0Grj_GWPrIhx0S2o6Dlj8J7KicdsVtQXpARSEajQm-9jIRBvQWg"/>
+<div class="flex-1 min-w-0 flex flex-col justify-between">
+<div>
+<div class="text-[11px] text-on-surface-variant tabular-nums">09/12/2026</div>
+<h4 class="text-xs font-medium text-on-surface leading-snug line-clamp-2 mt-0.5">Góc gia vị khô và cách bảo quản hành tỏi không bị ẩm</h4>
+</div>
+<a class="text-[11px] font-semibold text-primary hover:underline inline-flex items-center gap-0.5 mt-1 w-fit" href="#source-3">
+                Mở bài gốc
+                <span class="material-symbols-outlined text-[13px]" data-icon="open_in_new">open_in_new</span>
+</a>
+</div>
+</article>
+</div>
+</section>
+<!-- 4. Bảng số liệu dạng chữ & Cây chủ đề -->
+<section aria-label="Bảng số liệu theo tháng" class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 space-y-3">
+<div class="flex items-center justify-between">
+<h3 class="text-sm font-headline font-semibold text-on-surface">Bảng số liệu theo tháng</h3>
+<a class="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1" href="#topic-tree">
+            Cây chủ đề
+            <span class="material-symbols-outlined text-[15px]" data-icon="account_tree">account_tree</span>
+</a>
+</div>
+<div class="w-full">
+<table class="w-full text-left border-collapse text-xs tabular-nums">
+<thead>
+<tr class="border-b border-outline-variant text-on-surface-variant">
+<th class="py-1.5 font-medium">Kỳ</th>
+<th class="py-1.5 font-medium text-right">Ẩm thực</th>
+<th class="py-1.5 font-medium text-right">Đời sống</th>
+<th class="py-1.5 font-medium text-right">Có nhãn</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-variant text-on-surface">
+<tr>
+<td class="py-2 font-medium">T9</td>
+<td class="py-2 text-right">24%</td>
+<td class="py-2 text-right text-secondary">28%</td>
+<td class="py-2 text-right text-on-surface-variant">6/25</td>
+</tr>
+<tr>
+<td class="py-2 font-medium">T10</td>
+<td class="py-2 text-right">28%</td>
+<td class="py-2 text-right text-secondary">30%</td>
+<td class="py-2 text-right text-on-surface-variant">7/25</td>
+</tr>
+<tr>
+<td class="py-2 font-medium">T11</td>
+<td class="py-2 text-right">30%</td>
+<td class="py-2 text-right text-secondary">26%</td>
+<td class="py-2 text-right text-on-surface-variant">9/30</td>
+</tr>
+<tr class="bg-surface-container-low font-semibold text-primary">
+<td class="py-2 pl-1 rounded-l">T12</td>
+<td class="py-2 text-right">40%</td>
+<td class="py-2 text-right text-secondary">24%</td>
+<td class="py-2 pr-1 text-right rounded-r">12/30</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+<!-- BottomNavBar -->
+<nav aria-label="Điều hướng chính" class="fixed bottom-0 left-0 w-full z-50 bg-surface dark:bg-inverse-surface shadow-[0_-2px_8px_rgba(27,28,24,0.06)]">
+<div class="max-w-[390px] mx-auto flex justify-around items-center px-2 py-2">
+<a aria-current="page" class="flex flex-col items-center justify-center bg-primary-container dark:bg-primary text-on-primary-container dark:text-on-primary rounded-lg px-3 py-1.5 font-semibold font-label text-xs tabular-nums transition-colors duration-150" data-icon="explore" href="#kham-pha">
+<span class="material-symbols-outlined text-[20px]">explore</span>
+<span class="mt-0.5">Khám phá</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1.5 font-label text-xs tabular-nums hover:bg-surface-container dark:hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150 rounded-lg" data-icon="tune" href="#xu-ly">
+<span class="material-symbols-outlined text-[20px]">tune</span>
+<span class="mt-0.5">Xử lý</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1.5 font-label text-xs tabular-nums hover:bg-surface-container dark:hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150 rounded-lg" data-icon="source" href="#nguon">
+<span class="material-symbols-outlined text-[20px]">source</span>
+<span class="mt-0.5">Nguồn</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1.5 font-label text-xs tabular-nums hover:bg-surface-container dark:hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150 rounded-lg" data-icon="science" href="#phong-thu">
+<span class="material-symbols-outlined text-[20px]">science</span>
+<span class="mt-0.5">Phòng thử</span>
+</a>
+</div>
+</nav>
+</div>
+</body></html>

@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+
+<html lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Tạo phiên Drive · Mạch Nội Dung</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-container": "#722e04",
+            "surface-variant": "#e4e2dd",
+            "primary-fixed": "#b9eeda",
+            "secondary-fixed-dim": "#9bcbfa",
+            "inverse-primary": "#9dd1be",
+            "tertiary": "#501d00",
+            "surface-container-high": "#eae8e2",
+            "on-surface-variant": "#404945",
+            "surface-bright": "#fbf9f3",
+            "surface-tint": "#366758",
+            "on-primary-fixed-variant": "#1c4f41",
+            "on-tertiary-container": "#f89766",
+            "on-primary-fixed": "#002018",
+            "on-primary": "#ffffff",
+            "on-tertiary-fixed-variant": "#773208",
+            "on-surface": "#1b1c18",
+            "on-tertiary": "#ffffff",
+            "secondary-container": "#9ecefd",
+            "on-secondary-fixed-variant": "#0e4a72",
+            "on-secondary-container": "#235881",
+            "surface": "#fbf9f3",
+            "inverse-surface": "#30312d",
+            "outline-variant": "#c0c9c3",
+            "background": "#fbf9f3",
+            "secondary-fixed": "#cee5ff",
+            "tertiary-fixed": "#ffdbcc",
+            "on-error-container": "#93000a",
+            "primary-fixed-dim": "#9dd1be",
+            "outline": "#707975",
+            "surface-dim": "#dcdad4",
+            "secondary": "#2f628b",
+            "inverse-on-surface": "#f3f1eb",
+            "on-background": "#1b1c18",
+            "surface-container-low": "#f5f3ed",
+            "error": "#ba1a1a",
+            "on-tertiary-fixed": "#351000",
+            "on-error": "#ffffff",
+            "primary-container": "#174b3d",
+            "error-container": "#ffdad6",
+            "on-secondary-fixed": "#001d32",
+            "primary": "#003428",
+            "on-primary-container": "#87baa8",
+            "surface-container-lowest": "#ffffff",
+            "surface-container": "#f0eee8",
+            "tertiary-fixed-dim": "#ffb693",
+            "on-secondary": "#ffffff",
+            "surface-container-highest": "#e4e2dd"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Be Vietnam Pro"
+            ],
+            "display": [
+              "Be Vietnam Pro"
+            ],
+            "body": [
+              "Be Vietnam Pro"
+            ],
+            "label": [
+              "Be Vietnam Pro"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Be Vietnam Pro', sans-serif;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface min-h-screen flex justify-center">
+<div class="w-full max-w-[390px] min-h-screen bg-surface relative flex flex-col pb-24">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-40 bg-surface/95 backdrop-blur-sm shadow-[0_1px_2px_rgba(27,28,24,0.04)] flex justify-between items-center w-full px-4 h-14">
+<div class="flex items-center gap-2.5">
+<button aria-label="Mạch Nội Dung" class="p-1.5 -ml-1.5 rounded-lg text-primary hover:bg-surface-container transition-colors duration-150 flex items-center justify-center" type="button">
+<span class="material-symbols-outlined text-[22px]">timeline</span>
+</button>
+<span class="text-base font-headline font-bold tracking-tight text-on-surface">Mạch Nội Dung</span>
+</div>
+<button aria-label="Tài khoản" class="p-1.5 -mr-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-150 flex items-center justify-center" type="button">
+<span class="material-symbols-outlined text-[22px]">account_circle</span>
+</button>
+</header>
+<!-- Main Content -->
+<main class="flex-1 px-4 pt-5 pb-6">
+<!-- Page Header -->
+<div class="mb-6">
+<p class="text-xs font-medium text-on-surface-variant mb-1">Phòng thử · Cấu hình phiên chạy</p>
+<h1 class="text-2xl font-headline font-bold tracking-tight text-on-surface">Tạo phiên Drive</h1>
+</div>
+<!-- Timeline Steps Container -->
+<div class="relative pl-6">
+<!-- Vertical Timeline Line -->
+<div class="absolute left-[11px] top-3 bottom-6 w-px bg-outline-variant"></div>
+<!-- Bước 01 -->
+<section class="relative mb-6">
+<div class="absolute -left-6 top-0.5 w-6 h-6 rounded-full bg-primary-container text-on-primary text-[11px] font-bold flex items-center justify-center ring-4 ring-surface">
+            01
+          </div>
+<div class="mb-3">
+<h2 class="text-sm font-bold text-on-surface">Bước 01 · Nguồn dữ liệu Drive</h2>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 space-y-4">
+<!-- Field: Chọn lượt dữ liệu Drive -->
+<div>
+<label class="block text-xs font-medium text-on-surface-variant mb-1.5" for="drive-batch">
+                Chọn lượt dữ liệu Drive
+              </label>
+<div class="relative">
+<select class="w-full appearance-none bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2.5 pr-9 text-sm font-medium text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors" id="drive-batch">
+<option selected="" value="tiktok-dec-24">Lô TikTok tháng 12 (24 bài)</option>
+<option value="tiktok-nov-18">Lô TikTok tháng 11 (18 bài)</option>
+<option value="reels-dec-12">Lô Reels tháng 12 (12 bài)</option>
+</select>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2">expand_more</span>
+</div>
+</div>
+<!-- Field: Chọn creator từ lượt (Error State) -->
+<div>
+<label class="block text-xs font-medium text-on-surface-variant mb-1.5" for="drive-creator">
+                Chọn creator từ lượt
+              </label>
+<div class="relative">
+<select aria-invalid="true" class="w-full appearance-none bg-error-container/20 border border-error rounded-lg px-3 py-2.5 pr-9 text-sm text-on-surface-variant focus:outline-none focus:border-error focus:ring-1 focus:ring-error transition-colors" id="drive-creator">
+<option disabled="" selected="" value="">Chưa có danh sách creator</option>
+</select>
+<span class="material-symbols-outlined text-[18px] text-error pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2">error</span>
+</div>
+<!-- Error status + Retry button -->
+<div class="mt-2 flex items-center justify-between gap-2">
+<p class="text-xs font-medium text-error leading-snug" id="creator-error-msg">
+                  Không tải được danh sách creator
+                </p>
+<button class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-low text-xs font-semibold text-on-surface hover:bg-surface-container active:bg-surface-container-high transition-colors" id="retry-creator-btn" type="button">
+<span class="material-symbols-outlined text-[14px]">refresh</span>
+<span>Tải lại</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Bước 02 -->
+<section class="relative mb-6">
+<div class="absolute -left-6 top-0.5 w-6 h-6 rounded-full bg-surface-container-high border border-outline-variant text-on-surface text-[11px] font-bold flex items-center justify-center ring-4 ring-surface">
+            02
+          </div>
+<div class="mb-3">
+<h2 class="text-sm font-bold text-on-surface">Bước 02 · Chế độ &amp; nhịp phát</h2>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 space-y-4">
+<!-- Chế độ gửi bài -->
+<div>
+<span class="block text-xs font-medium text-on-surface-variant mb-1.5">
+                Chế độ gửi bài
+              </span>
+<div aria-label="Chế độ gửi bài" class="grid grid-cols-2 gap-1 p-1 bg-surface-container rounded-lg border border-outline-variant/60" role="group">
+<button class="mode-btn py-2 px-2.5 rounded-[6px] text-xs font-semibold bg-primary-container text-on-primary shadow-sm transition-all" data-mode="limited" type="button">
+                  Giới hạn số bài
+                </button>
+<button class="mode-btn py-2 px-2.5 rounded-[6px] text-xs font-medium text-on-surface-variant hover:text-on-surface transition-all" data-mode="continuous" type="button">
+                  Liên tục
+                </button>
+</div>
+<!-- Ô nhập số bài -->
+<div class="mt-2.5 flex items-center justify-between gap-3 bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2" id="post-limit-wrapper">
+<label class="text-xs font-medium text-on-surface-variant" for="post-limit">Số lượng gửi</label>
+<div class="flex items-center gap-1.5">
+<input class="w-14 text-right bg-surface-container-lowest border border-outline-variant rounded px-2 py-1 text-sm font-semibold text-on-surface focus:outline-none focus:border-primary" id="post-limit" max="100" min="1" type="number" value="8"/>
+<span class="text-xs font-medium text-on-surface-variant">bài</span>
+</div>
+</div>
+</div>
+<!-- Nhịp phát -->
+<div>
+<label class="block text-xs font-medium text-on-surface-variant mb-1.5" for="dispatch-pace">
+                Nhịp phát
+              </label>
+<div class="relative">
+<select class="w-full appearance-none bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2.5 pr-9 text-sm font-medium text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors" id="dispatch-pace">
+<option selected="" value="2s">Mỗi 2 giây</option>
+<option value="5s">Mỗi 5 giây</option>
+<option value="10s">Mỗi 10 giây</option>
+</select>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2">expand_more</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Bước 03 -->
+<section class="relative mb-6">
+<div class="absolute -left-6 top-0.5 w-6 h-6 rounded-full bg-surface-container-high border border-outline-variant text-on-surface text-[11px] font-bold flex items-center justify-center ring-4 ring-surface">
+            03
+          </div>
+<div class="mb-3">
+<h2 class="text-sm font-bold text-on-surface">Bước 03 · Mô hình &amp; xử lý nội dung</h2>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 space-y-4">
+<!-- Mô hình phân loại -->
+<div>
+<label class="block text-xs font-medium text-on-surface-variant mb-1.5" for="classifier-model">
+                Mô hình phân loại
+              </label>
+<div class="relative">
+<select class="w-full appearance-none bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2.5 pr-9 text-sm font-medium text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors" id="classifier-model">
+<option selected="" value="phobert-016">PhoBERT 016</option>
+<option value="ollama">Ollama</option>
+</select>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2">expand_more</span>
+</div>
+</div>
+<!-- Dự phòng khi lỗi -->
+<div>
+<label class="block text-xs font-medium text-on-surface-variant mb-1.5" for="fallback-model">
+                Dự phòng khi lỗi
+              </label>
+<div class="relative">
+<select class="w-full appearance-none bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2.5 pr-9 text-sm font-medium text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors" id="fallback-model">
+<option selected="" value="ollama">Ollama</option>
+<option value="phobert-016">PhoBERT 016</option>
+<option value="none">Không dùng dự phòng</option>
+</select>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2">expand_more</span>
+</div>
+</div>
+<!-- Checkboxes nghiệp vụ -->
+<div class="pt-1 space-y-2.5 border-t border-outline-variant/60">
+<label class="flex items-start gap-2.5 cursor-pointer pt-2">
+<input checked="" class="mt-0.5 h-4 w-4 rounded border-outline text-primary-container focus:ring-primary-container" type="checkbox"/>
+<span class="text-xs font-medium text-on-surface leading-relaxed">STT ngoài (có thể dùng quota)</span>
+</label>
+<label class="flex items-start gap-2.5 cursor-pointer">
+<input checked="" class="mt-0.5 h-4 w-4 rounded border-outline text-primary-container focus:ring-primary-container" type="checkbox"/>
+<span class="text-xs font-medium text-on-surface leading-relaxed">OCR nhận diện chữ trong ảnh/video</span>
+</label>
+</div>
+</div>
+</section>
+</div>
+<!-- Primary CTA (Disabled) -->
+<div class="mt-2">
+<button class="w-full py-3 px-4 rounded-lg bg-surface-container-highest text-on-surface-variant/60 text-sm font-semibold cursor-not-allowed border border-outline-variant/50 transition-colors" disabled="" id="start-dispatch-btn" type="button">
+          Bắt đầu gửi bài
+        </button>
+</div>
+</main>
+<!-- BottomNavBar -->
+<nav aria-label="Điều hướng chính" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-50 bg-surface shadow-[0_-2px_8px_rgba(27,28,24,0.06)] flex justify-around items-center px-2 py-2">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-lg hover:bg-surface-container hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]">explore</span>
+<span class="font-label text-xs mt-0.5">Khám phá</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-lg hover:bg-surface-container hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]">tune</span>
+<span class="font-label text-xs mt-0.5">Xử lý</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-lg hover:bg-surface-container hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]">source</span>
+<span class="font-label text-xs mt-0.5">Nguồn</span>
+</a>
+<a aria-current="page" class="flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-lg px-3 py-1.5 font-semibold transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">science</span>
+<span class="font-label text-xs mt-0.5 text-on-primary">Phòng thử</span>
+</a>
+</nav>
+</div>
+<script>
+    (function () {
+      const modeButtons = document.querySelectorAll('.mode-btn');
+      const postLimitWrapper = document.getElementById('post-limit-wrapper');
+
+      modeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          modeButtons.forEach((b) => {
+            b.classList.remove('bg-primary-container', 'text-on-primary', 'shadow-sm', 'font-semibold');
+            b.classList.add('text-on-surface-variant', 'font-medium');
+          });
+          btn.classList.add('bg-primary-container', 'text-on-primary', 'shadow-sm', 'font-semibold');
+          btn.classList.remove('text-on-surface-variant', 'font-medium');
+
+          if (btn.dataset.mode === 'limited') {
+            postLimitWrapper.classList.remove('hidden');
+          } else {
+            postLimitWrapper.classList.add('hidden');
+          }
+        });
+      });
+
+      const retryBtn = document.getElementById('retry-creator-btn');
+      retryBtn.addEventListener('click', () => {
+        const icon = retryBtn.querySelector('.material-symbols-outlined');
+        icon.classList.add('animate-spin');
+        setTimeout(() => {
+          icon.classList.remove('animate-spin');
+        }, 600);
+      });
+    })();
+  </script>
+</body></html>

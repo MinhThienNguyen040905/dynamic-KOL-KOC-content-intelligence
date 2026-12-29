@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+
+<html lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Hộp rà soát · Chọn bài — Mạch Nội Dung · Dynamic KOL/KOC V2</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "error": "#ba1a1a",
+            "on-surface-variant": "#404945",
+            "on-primary-fixed": "#002018",
+            "on-secondary": "#ffffff",
+            "inverse-primary": "#9dd1be",
+            "on-background": "#1b1c18",
+            "tertiary-fixed-dim": "#ffb693",
+            "on-secondary-fixed": "#001d32",
+            "surface": "#fbf9f3",
+            "surface-bright": "#fbf9f3",
+            "outline": "#707975",
+            "tertiary": "#501d00",
+            "on-secondary-container": "#235881",
+            "tertiary-container": "#722e04",
+            "primary-fixed": "#b9eeda",
+            "on-primary-container": "#87baa8",
+            "surface-container-highest": "#e4e2dd",
+            "primary": "#003428",
+            "surface-container-high": "#eae8e2",
+            "surface-variant": "#e4e2dd",
+            "background": "#fbf9f3",
+            "on-surface": "#1b1c18",
+            "inverse-on-surface": "#f3f1eb",
+            "error-container": "#ffdad6",
+            "primary-container": "#174b3d",
+            "on-primary-fixed-variant": "#1c4f41",
+            "surface-dim": "#dcdad4",
+            "inverse-surface": "#30312d",
+            "surface-tint": "#366758",
+            "on-tertiary": "#ffffff",
+            "secondary-fixed": "#cee5ff",
+            "outline-variant": "#c0c9c3",
+            "secondary-fixed-dim": "#9bcbfa",
+            "secondary-container": "#9ecefd",
+            "on-tertiary-fixed-variant": "#773208",
+            "on-tertiary-container": "#f89766",
+            "primary-fixed-dim": "#9dd1be",
+            "surface-container": "#f0eee8",
+            "on-primary": "#ffffff",
+            "on-tertiary-fixed": "#351000",
+            "on-secondary-fixed-variant": "#0e4a72",
+            "on-error": "#ffffff",
+            "surface-container-low": "#f5f3ed",
+            "secondary": "#2f628b",
+            "tertiary-fixed": "#ffdbcc",
+            "on-error-container": "#93000a",
+            "surface-container-lowest": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Be Vietnam Pro"
+            ],
+            "display": [
+              "Be Vietnam Pro"
+            ],
+            "body": [
+              "Be Vietnam Pro"
+            ],
+            "label": [
+              "Be Vietnam Pro"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Be Vietnam Pro', sans-serif;
+      font-feature-settings: "tnum" 1;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      font-size: 18px;
+      line-height: 1;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface antialiased min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="sticky top-0 z-30 w-full bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline">
+<div class="flex justify-between items-center w-full px-6 max-w-7xl mx-auto h-14">
+<!-- Brand Identity -->
+<a class="flex items-center gap-3 group" href="#">
+<span class="flex items-center justify-center w-7 h-7 rounded-lg bg-primary-fixed/40 border border-outline-variant text-primary-container">
+<span class="material-symbols-outlined" data-icon="hub">hub</span>
+</span>
+<span class="text-base font-bold tracking-tight text-on-surface dark:text-inverse-on-surface">
+          Mạch Nội Dung · Dynamic KOL/KOC V2
+        </span>
+</a>
+<!-- Navigation Links -->
+<nav class="hidden md:flex items-center gap-7 h-full">
+<a class="flex items-center gap-2 h-full pt-1 text-sm font-medium text-on-surface-variant dark:text-surface-variant pb-1 hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="explore">explore</span>
+<span>Khám phá</span>
+</a>
+<a class="flex items-center gap-2 h-full pt-1 text-sm font-semibold border-b-2 border-primary-container text-primary-container dark:text-inverse-primary dark:border-inverse-primary pb-1 transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="fact_check">fact_check</span>
+<span>Bài cần xử lý</span>
+</a>
+<a class="flex items-center gap-2 h-full pt-1 text-sm font-medium text-on-surface-variant dark:text-surface-variant pb-1 hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="rss_feed">rss_feed</span>
+<span>Nguồn theo dõi</span>
+</a>
+<a class="flex items-center gap-2 h-full pt-1 text-sm font-medium text-on-surface-variant dark:text-surface-variant pb-1 hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="science">science</span>
+<span>Phòng thử</span>
+</a>
+</nav>
+</div>
+</header>
+<!-- Main Workspace -->
+<main class="flex-1 w-full max-w-7xl mx-auto px-6 py-6 flex flex-col gap-6">
+<!-- Page Title & Sub-navigation Tabs -->
+<section class="flex flex-col gap-4 border-b border-outline-variant">
+<div class="flex items-baseline justify-between">
+<h1 class="text-2xl font-bold tracking-tight text-on-surface">Bài cần xử lý</h1>
+<span class="text-xs text-on-surface-variant hidden sm:inline-flex items-center gap-1.5">
+<span class="material-symbols-outlined text-sm" data-icon="keyboard">keyboard</span>
+<span>Dùng phím ↑ ↓ để chọn nhanh bài</span>
+</span>
+</div>
+<div class="flex items-center gap-6 -mb-px" role="tablist">
+<button aria-selected="true" class="flex items-center gap-2 pb-3 text-sm font-semibold text-primary-container border-b-2 border-primary-container transition-colors" role="tab" type="button">
+<span>Rà soát</span>
+<span class="inline-flex items-center justify-center px-2 py-0.5 text-xs font-semibold rounded-full bg-primary-fixed text-on-primary-fixed-variant tabular-nums">12</span>
+</button>
+<button aria-selected="false" class="pb-3 text-sm font-medium text-on-surface-variant hover:text-on-surface border-b-2 border-transparent transition-colors" role="tab" type="button">
+          Đang xử lý
+        </button>
+<button aria-selected="false" class="pb-3 text-sm font-medium text-on-surface-variant hover:text-on-surface border-b-2 border-transparent transition-colors" role="tab" type="button">
+          Hàng đợi
+        </button>
+<button aria-selected="false" class="pb-3 text-sm font-medium text-on-surface-variant hover:text-on-surface border-b-2 border-transparent transition-colors" role="tab" type="button">
+          Kết quả
+        </button>
+</div>
+</section>
+<!-- Toolbar & Summary Strip -->
+<section class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+<!-- Left: Status Summary & Filters -->
+<div class="flex flex-wrap items-center gap-3">
+<!-- Summary Chips -->
+<button class="status-chip inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-error-container/60 border border-error/25 text-error text-sm font-semibold hover:bg-error-container transition-colors" data-filter-status="Lỗi" type="button">
+<span class="w-2 h-2 rounded-full bg-error"></span>
+<span class="tabular-nums">2 Lỗi</span>
+</button>
+<button class="status-chip inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-tertiary-fixed/70 border border-on-tertiary-fixed-variant/25 text-on-tertiary-fixed-variant text-sm font-semibold hover:bg-tertiary-fixed transition-colors" data-filter-status="Cần rà soát" type="button">
+<span class="w-2 h-2 rounded-full bg-on-tertiary-fixed-variant"></span>
+<span class="tabular-nums">10 Cần rà soát</span>
+</button>
+<div class="h-5 w-px bg-outline-variant mx-1 hidden sm:block"></div>
+<!-- Search Input -->
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none" data-icon="search">search</span>
+<input class="pl-9 pr-3 py-1.5 w-60 text-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:ring-2 focus:ring-primary-container focus:border-primary-container transition-shadow" id="searchInput" placeholder="Tìm bài hoặc creator..." type="text"/>
+</div>
+<!-- Status Filter -->
+<select class="py-1.5 pl-3 pr-8 text-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface focus:outline-none focus:ring-2 focus:ring-primary-container focus:border-primary-container" id="statusFilter">
+<option value="all">Tất cả trạng thái</option>
+<option value="Lỗi">Lỗi</option>
+<option value="Cần rà soát">Cần rà soát</option>
+</select>
+<!-- Source Filter -->
+<select class="py-1.5 pl-3 pr-8 text-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface focus:outline-none focus:ring-2 focus:ring-primary-container focus:border-primary-container" id="sourceFilter">
+<option value="all">Tất cả nguồn</option>
+<option value="TikTok">TikTok</option>
+<option value="YouTube Shorts">YouTube Shorts</option>
+<option value="Facebook Reels">Facebook Reels</option>
+<option value="Instagram">Instagram</option>
+<option value="YouTube">YouTube</option>
+</select>
+</div>
+<!-- Right: Primary Action -->
+<div class="flex items-center justify-end">
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-container text-on-primary text-sm font-semibold hover:bg-primary transition-colors" type="button">
+<span class="material-symbols-outlined" data-icon="autorenew">autorenew</span>
+<span class="tabular-nums">Phân loại lại tất cả (12)</span>
+</button>
+</div>
+</section>
+<!-- Full-Width Editorial Data Table -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-outline-variant text-xs font-semibold text-on-surface-variant">
+<th class="py-3 pl-6 pr-4 w-[28%]" scope="col">Bài</th>
+<th class="py-3 px-4 w-[12%]" scope="col">Nguồn</th>
+<th class="py-3 px-4 w-[13%]" scope="col">Trạng thái</th>
+<th class="py-3 px-4 w-[20%]" scope="col">Lỗi hoặc lý do</th>
+<th class="py-3 px-4 w-[9%]" scope="col">Cập nhật</th>
+<th class="py-3 pl-4 pr-6 w-[9%] text-right" scope="col">Hành động</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/60 text-sm" id="reviewTableBody">
+<!-- Row 1: Lỗi -->
+<tr class="review-row group relative hover:bg-surface-container-low/70 focus:outline-none transition-colors cursor-pointer" data-source="YouTube Shorts" data-status="Lỗi" tabindex="0">
+<td class="py-3.5 pl-6 pr-4 relative">
+<span class="timeline-thread absolute left-2.5 top-0 bottom-0 w-px bg-outline-variant/70"></span>
+<span class="timeline-dot absolute left-[7px] top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-error ring-2 ring-surface-container-lowest"></span>
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface">Mẹo giữ rau xanh mướt khi luộc</span>
+<span class="text-xs text-on-surface-variant mt-0.5">@bepnha.huong</span>
+</div>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant"><div class="flex flex-col"><span>YouTube Shorts</span><span class="text-xs text-on-surface-variant mt-0.5">Phiên YouTube 12/2026</span></div></td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-error-container/70 text-error text-xs font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span>
+                  Lỗi
+                </span>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant">Thiếu dữ liệu OCR khung hình cuối</td>
+<td class="py-3.5 px-4 tabular-nums text-xs text-on-surface-variant">10:42</td>
+<td class="py-3.5 pl-4 pr-6 text-right">
+<button class="text-xs font-semibold text-primary-container hover:underline" type="button">Mở chi tiết</button>
+</td>
+</tr>
+<!-- Row 2: Cần rà soát (KEYBOARD SELECTED) -->
+<tr class="review-row group relative bg-primary-fixed/30 ring-2 ring-inset ring-primary-container focus:outline-none transition-colors cursor-pointer" data-selected="true" data-source="TikTok" data-status="Cần rà soát" tabindex="0">
+<td class="py-3.5 pl-6 pr-4 relative">
+<span class="timeline-thread absolute left-2.5 top-0 bottom-0 w-px bg-primary-container/50"></span>
+<span class="timeline-dot absolute left-[6px] top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-primary-container ring-2 ring-surface-container-lowest"></span>
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="font-semibold text-on-surface">Ba món cơm nhà với nấm</span>
+<span class="text-[11px] font-medium px-1.5 py-0.5 rounded bg-surface-container-lowest border border-primary-container/30 text-primary-container">Đang chọn</span>
+</div>
+<span class="text-xs text-on-surface-variant mt-0.5">@linh.chuyenbep</span>
+</div>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant"><div class="flex flex-col"><span>TikTok</span><span class="text-xs text-on-surface-variant mt-0.5">Phiên TikTok 12/2026</span></div></td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-tertiary-fixed/80 text-on-tertiary-fixed-variant text-xs font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-on-tertiary-fixed-variant"></span>
+                  Cần rà soát
+                </span>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant">Cần xác nhận phân loại</td>
+<td class="py-3.5 px-4 tabular-nums text-xs text-on-surface-variant">14/12/2026 · 10:35</td>
+<td class="py-3.5 pl-4 pr-6 text-right">
+<button class="text-xs font-semibold text-primary-container hover:underline" type="button">Rà soát</button>
+</td>
+</tr>
+<!-- Row 3: Lỗi -->
+<tr class="review-row group relative hover:bg-surface-container-low/70 focus:outline-none transition-colors cursor-pointer" data-source="Facebook Reels" data-status="Lỗi" tabindex="0">
+<td class="py-3.5 pl-6 pr-4 relative">
+<span class="timeline-thread absolute left-2.5 top-0 bottom-0 w-px bg-outline-variant/70"></span>
+<span class="timeline-dot absolute left-[7px] top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-error ring-2 ring-surface-container-lowest"></span>
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface">So sánh nồi chiên không dầu 6L</span>
+<span class="text-xs text-on-surface-variant mt-0.5">@minh.giadung</span>
+</div>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant"><div class="flex flex-col"><span>Facebook Reels</span><span class="text-xs text-on-surface-variant mt-0.5">Phiên Facebook 12/2026</span></div></td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-error-container/70 text-error text-xs font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span>
+                  Lỗi
+                </span>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant">Lỗi trích xuất âm thanh STT</td>
+<td class="py-3.5 px-4 tabular-nums text-xs text-on-surface-variant">10:18</td>
+<td class="py-3.5 pl-4 pr-6 text-right">
+<button class="text-xs font-semibold text-primary-container hover:underline" type="button">Mở chi tiết</button>
+</td>
+</tr>
+<!-- Row 4: Cần rà soát -->
+<tr class="review-row group relative hover:bg-surface-container-low/70 focus:outline-none transition-colors cursor-pointer" data-source="TikTok" data-status="Cần rà soát" tabindex="0">
+<td class="py-3.5 pl-6 pr-4 relative">
+<span class="timeline-thread absolute left-2.5 top-0 bottom-0 w-px bg-outline-variant/70"></span>
+<span class="timeline-dot absolute left-[7px] top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-on-tertiary-fixed-variant ring-2 ring-surface-container-lowest"></span>
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface">Cách pha trà sữa ô long rang tại nhà</span>
+<span class="text-xs text-on-surface-variant mt-0.5">@tiemtra.an</span>
+</div>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant"><div class="flex flex-col"><span>TikTok</span><span class="text-xs text-on-surface-variant mt-0.5">Phiên TikTok 12/2026</span></div></td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-tertiary-fixed/80 text-on-tertiary-fixed-variant text-xs font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-on-tertiary-fixed-variant"></span>
+                  Cần rà soát
+                </span>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant">Độ tin cậy nhánh cấp 4 thấp</td>
+<td class="py-3.5 px-4 tabular-nums text-xs text-on-surface-variant">09:54</td>
+<td class="py-3.5 pl-4 pr-6 text-right">
+<button class="text-xs font-semibold text-primary-container hover:underline" type="button">Rà soát</button>
+</td>
+</tr>
+<!-- Row 5: Cần rà soát -->
+<tr class="review-row group relative hover:bg-surface-container-low/70 focus:outline-none transition-colors cursor-pointer" data-source="Instagram" data-status="Cần rà soát" tabindex="0">
+<td class="py-3.5 pl-6 pr-4 relative">
+<span class="timeline-thread absolute left-2.5 top-0 bottom-0 w-px bg-outline-variant/70"></span>
+<span class="timeline-dot absolute left-[7px] top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-on-tertiary-fixed-variant ring-2 ring-surface-container-lowest"></span>
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface">Một ngày ăn gì ở khu Thảo Điền</span>
+<span class="text-xs text-on-surface-variant mt-0.5">@saigon.ditu</span>
+</div>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant"><div class="flex flex-col"><span>Instagram</span><span class="text-xs text-on-surface-variant mt-0.5">Phiên Instagram 12/2026</span></div></td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-tertiary-fixed/80 text-on-tertiary-fixed-variant text-xs font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-on-tertiary-fixed-variant"></span>
+                  Cần rà soát
+                </span>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant">Giao thoa: Ẩm thực &amp; Địa điểm</td>
+<td class="py-3.5 px-4 tabular-nums text-xs text-on-surface-variant">09:40</td>
+<td class="py-3.5 pl-4 pr-6 text-right">
+<button class="text-xs font-semibold text-primary-container hover:underline" type="button">Rà soát</button>
+</td>
+</tr>
+<!-- Row 6: Cần rà soát -->
+<tr class="review-row group relative hover:bg-surface-container-low/70 focus:outline-none transition-colors cursor-pointer" data-source="TikTok" data-status="Cần rà soát" tabindex="0">
+<td class="py-3.5 pl-6 pr-4 relative">
+<span class="timeline-thread absolute left-2.5 top-0 bottom-0 w-px bg-outline-variant/70"></span>
+<span class="timeline-dot absolute left-[7px] top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-on-tertiary-fixed-variant ring-2 ring-surface-container-lowest"></span>
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface">Bánh mì hoa cúc nướng bằng chảo</span>
+<span class="text-xs text-on-surface-variant mt-0.5">@tiembanh.may</span>
+</div>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant"><div class="flex flex-col"><span>TikTok</span><span class="text-xs text-on-surface-variant mt-0.5">Phiên TikTok 12/2026</span></div></td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-tertiary-fixed/80 text-on-tertiary-fixed-variant text-xs font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-on-tertiary-fixed-variant"></span>
+                  Cần rà soát
+                </span>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant">Cần xác nhận cấp 3: Làm bánh</td>
+<td class="py-3.5 px-4 tabular-nums text-xs text-on-surface-variant">09:12</td>
+<td class="py-3.5 pl-4 pr-6 text-right">
+<button class="text-xs font-semibold text-primary-container hover:underline" type="button">Rà soát</button>
+</td>
+</tr>
+<!-- Row 7: Cần rà soát -->
+<tr class="review-row group relative hover:bg-surface-container-low/70 focus:outline-none transition-colors cursor-pointer" data-source="YouTube" data-status="Cần rà soát" tabindex="0">
+<td class="py-3.5 pl-6 pr-4 relative">
+<span class="timeline-thread absolute left-2.5 top-0 bottom-0 w-px bg-outline-variant/70"></span>
+<span class="timeline-dot absolute left-[7px] top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-on-tertiary-fixed-variant ring-2 ring-surface-container-lowest"></span>
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface">Review máy ép chậm trục ngang 2025</span>
+<span class="text-xs text-on-surface-variant mt-0.5">@koc.thietbi</span>
+</div>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant"><div class="flex flex-col"><span>YouTube</span><span class="text-xs text-on-surface-variant mt-0.5">Phiên YouTube 12/2026</span></div></td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-tertiary-fixed/80 text-on-tertiary-fixed-variant text-xs font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-on-tertiary-fixed-variant"></span>
+                  Cần rà soát
+                </span>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant">Thiếu thẻ thương hiệu liên kết</td>
+<td class="py-3.5 px-4 tabular-nums text-xs text-on-surface-variant">08:45</td>
+<td class="py-3.5 pl-4 pr-6 text-right">
+<button class="text-xs font-semibold text-primary-container hover:underline" type="button">Rà soát</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Footer Pagination -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-6 py-3.5 bg-surface-container-low border-t border-outline-variant text-xs text-on-surface-variant">
+<span class="tabular-nums">Hiển thị 1–10 trên 12 bài</span>
+<div class="flex items-center gap-1.5">
+<button class="px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface-variant/50 cursor-not-allowed" disabled="" type="button">
+            Trang trước
+          </button>
+<button aria-current="page" class="w-7 h-7 rounded-lg bg-primary-container text-on-primary font-semibold tabular-nums flex items-center justify-center" type="button">
+            1
+          </button>
+<button class="w-7 h-7 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container font-medium tabular-nums flex items-center justify-center transition-colors" type="button">
+            2
+          </button>
+<button class="px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container font-medium transition-colors" type="button">
+            Trang sau
+          </button>
+</div>
+</div>
+</section>
+</main>
+<script>
+    (function () {
+      const tbody = document.getElementById('reviewTableBody');
+      const searchInput = document.getElementById('searchInput');
+      const statusFilter = document.getElementById('statusFilter');
+      const sourceFilter = document.getElementById('sourceFilter');
+      const statusChips = document.querySelectorAll('.status-chip');
+
+      function getVisibleRows() {
+        return Array.from(tbody.querySelectorAll('tr.review-row')).filter(r => r.style.display !== 'none');
+      }
+
+      function setSelectedRow(targetRow) {
+        const rows = tbody.querySelectorAll('tr.review-row');
+        rows.forEach(row => {
+          row.removeAttribute('data-selected');
+          row.classList.remove('bg-primary-fixed/30', 'ring-2', 'ring-inset', 'ring-primary-container');
+        });
+        if (targetRow) {
+          targetRow.setAttribute('data-selected', 'true');
+          targetRow.classList.add('bg-primary-fixed/30', 'ring-2', 'ring-inset', 'ring-primary-container');
+          targetRow.focus({ preventScroll: true });
+        }
+      }
+
+      tbody.addEventListener('click', function (e) {
+        const row = e.target.closest('tr.review-row');
+        if (row) {
+          setSelectedRow(row);
+        }
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (document.activeElement === searchInput || document.activeElement === statusFilter || document.activeElement === sourceFilter) {
+          return;
+        }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          const visible = getVisibleRows();
+          if (!visible.length) return;
+          e.preventDefault();
+          const currentIdx = visible.findIndex(r => r.getAttribute('data-selected') === 'true');
+          let nextIdx = 0;
+          if (e.key === 'ArrowDown') {
+            nextIdx = currentIdx < visible.length - 1 ? currentIdx + 1 : 0;
+          } else {
+            nextIdx = currentIdx > 0 ? currentIdx - 1 : visible.length - 1;
+          }
+          setSelectedRow(visible[nextIdx]);
+        }
+      });
+
+      function applyFilters() {
+        const q = searchInput.value.trim().toLowerCase();
+        const st = statusFilter.value;
+        const src = sourceFilter.value;
+
+        tbody.querySelectorAll('tr.review-row').forEach(row => {
+          const text = row.textContent.toLowerCase();
+          const rowStatus = row.getAttribute('data-status');
+          const rowSource = row.getAttribute('data-source');
+
+          const matchesQuery = !q || text.includes(q);
+          const matchesStatus = st === 'all' || rowStatus === st;
+          const matchesSource = src === 'all' || rowSource === src;
+
+          row.style.display = (matchesQuery && matchesStatus && matchesSource) ? '' : 'none';
+        });
+      }
+
+      searchInput.addEventListener('input', applyFilters);
+      statusFilter.addEventListener('change', applyFilters);
+      sourceFilter.addEventListener('change', applyFilters);
+
+      statusChips.forEach(chip => {
+        chip.addEventListener('click', function () {
+          const targetStatus = chip.getAttribute('data-filter-status');
+          statusFilter.value = statusFilter.value === targetStatus ? 'all' : targetStatus;
+          applyFilters();
+        });
+      });
+    })();
+  </script>
+</body></html>

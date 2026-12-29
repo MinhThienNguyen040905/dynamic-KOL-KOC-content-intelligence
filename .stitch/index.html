@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mạch Nội Dung · Bản thiết kế V2</title>
+  <style>
+    :root { color-scheme: light; font: 16px/1.55 "Be Vietnam Pro", system-ui, sans-serif; color: #192822; background: #f7f5ef; }
+    body { margin: 0 auto; padding: 32px 20px 72px; max-width: 1200px; }
+    header { border-bottom: 1px solid #abbdb3; padding-bottom: 24px; margin-bottom: 32px; }
+    h1 { font-size: clamp(2rem, 6vw, 3.5rem); line-height: 1.15; margin: 0 0 10px; }
+    h2 { margin: 36px 0 14px; }
+    a { color: #174b3d; text-underline-offset: .19em; }
+    a:focus-visible { outline: 2px solid #285c85; outline-offset: 4px; }
+    .screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
+    article { overflow: hidden; border: 1px solid #abbdb3; border-radius: 8px; background: #fff; }
+    article img { display: block; width: 100%; height: 215px; object-fit: cover; object-position: top center; background: #edece4; }
+    .mobile img { object-fit: contain; }
+    article div { padding: 14px 16px; }
+    h3 { margin: 0 0 6px; font-size: 1rem; }
+  </style>
+  <script src="screens.js" defer></script>
+  <script defer>
+    document.addEventListener('DOMContentLoaded', () => {
+      for (const screen of window.stitchScreens ?? []) {
+        const area = document.getElementById(screen.group);
+        const article = document.createElement('article');
+        if (screen.group === 'mobile') article.className = 'mobile';
+        const imageLink = document.createElement('a');
+        imageLink.href = screen.png;
+        const image = document.createElement('img');
+        image.src = screen.png;
+        image.alt = `Mở ảnh đầy đủ của ${screen.title}`;
+        image.loading = 'lazy';
+        imageLink.append(image);
+        const info = document.createElement('div');
+        const heading = document.createElement('h3');
+        heading.textContent = screen.title;
+        const html = document.createElement('a');
+        html.href = screen.html;
+        html.textContent = 'Mở bản HTML';
+        info.append(heading, html);
+        article.append(imageLink, info);
+        area?.append(article);
+      }
+    });
+  </script>
+</head>
+<body>
+  <header>
+    <h1>Mạch Nội Dung</h1>
+    <p>Bản thiết kế V2 cho Dynamic KOL/KOC Content Intelligence. Dữ liệu minh họa.</p>
+    <a href="https://stitch.withgoogle.com/projects/8843937009140540171">Project Stitch</a> · <a href="../docs/v2-stitch-handoff.md">Cấu trúc, đối chiếu và đặc tả chuyển động</a>
+  </header>
+  <section><h2>Desktop</h2><div id="desktop" class="screens"></div></section>
+  <section><h2>Mobile</h2><div id="mobile" class="screens"></div></section>
+  <section><h2>Storyboard và trạng thái</h2><div id="states" class="screens"></div></section>
+</body>
+</html>
