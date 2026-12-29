@@ -9,7 +9,7 @@ from psycopg.types.json import Jsonb
 
 from kol import creator_profiles
 from kol.db import connect
-from kol.source_profiles import profile_url
+from kol.source_profiles import profile_url, public_avatar_url
 from kol.v2_store import summarize
 
 POLICY = "reciprocal-profile-links-name-v1"
@@ -170,6 +170,22 @@ def person_accounts(person_key):
     return keys, profiles, [e for e in edges if e["left_key"] in keys]
 
 
+def person_presentation(keys, profiles, fallback):
+    name = fallback
+    for key in keys:
+        public = profiles.get(key)
+        if public and public["display_name"]:
+            name = public["display_name"]
+            break
+    for key in keys:
+        public = profiles.get(key)
+        if public and (
+            avatar := public_avatar_url(public["source"], public["snapshot"].get("avatar_url"))
+        ):
+            return public["display_name"] or name, avatar
+    return name, None
+
+
 def people(search="", limit=100, offset=0, *, hide_unfollowed=False):
     # Existing account records are untouched; this is a reversible presentation layer.
     accounts = {r["creator_key"]: r for r in creator_profiles.creators(limit=100000)}
@@ -206,8 +222,9 @@ def people(search="", limit=100, offset=0, *, hide_unfollowed=False):
         if hidden.issuperset(members):
             continue
         anchor = members[0]
-        label = next(
-            (profiles[k]["display_name"] for k in members if k in profiles),
+        label, avatar = person_presentation(
+            members,
+            profiles,
             accounts[anchor].get("display_name", accounts[anchor]["creator_id"]),
         )
         if (
@@ -223,6 +240,8 @@ def people(search="", limit=100, offset=0, *, hide_unfollowed=False):
                 "person_key": "p1-" + anchor,
                 "source": " + ".join(sorted({accounts[k]["source"] for k in members})),
                 "creator_id": label,
+                "display_name": label,
+                "avatar_url": avatar,
                 "account_count": len(members),
                 "total_contents": sum(accounts[k]["total_contents"] for k in members),
                 "completed": sum(accounts[k]["completed"] for k in members),
@@ -248,8 +267,9 @@ def profile(person_key, **filters):
     for key in keys:
         rows.extend(creator_profiles.rows_for_account(key, **filters))
     result = summarize(rows, filters.get("taxonomy_version"), filters.get("model_version"), node_id)
-    label = next(
-        (profiles[k]["display_name"] for k in keys if k in profiles),
+    label, avatar = person_presentation(
+        keys,
+        profiles,
         creator_profiles.display_name(
             *creator_profiles.account_identity(keys[0]),
             rows[0]["request"]["content"]["url"] if rows else "",
@@ -257,7 +277,13 @@ def profile(person_key, **filters):
     )
     sources = sorted({creator_profiles.account_identity(k)[0] for k in keys})
     result.update(
-        creator={"creator_key": person_key, "source": " + ".join(sources), "creator_id": label},
+        creator={
+            "creator_key": person_key,
+            "source": " + ".join(sources),
+            "creator_id": label,
+            "display_name": label,
+            "avatar_url": avatar,
+        },
         scope="person_automatic",
         run_ids=sorted({run for r in rows for run in r["run_ids"]}),
         coverage={

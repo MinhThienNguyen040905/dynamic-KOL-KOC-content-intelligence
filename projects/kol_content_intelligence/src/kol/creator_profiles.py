@@ -7,6 +7,7 @@ import re
 from urllib.parse import unquote, urlsplit
 
 from kol.db import connect
+from kol.source_profiles import public_avatar_url
 from kol.v2_store import summarize
 
 
@@ -96,6 +97,7 @@ def creators(search="", limit=100, offset=0, *, hide_unfollowed=False):
                 GROUP BY k.source,k.creator_id
             )
             SELECT k.source,k.creator_id,count(*) AS total_contents,
+                p.display_name AS profile_name,p.snapshot->>'avatar_url' AS profile_avatar,
                 (array_agg(k.request->'content'->>'url' ORDER BY k.observed_at DESC))[1] AS source_url,
                 count(*) FILTER(WHERE k.state='completed') AS completed,
                 count(*) FILTER(WHERE k.state='failed') AS failed,
@@ -105,17 +107,20 @@ def creators(search="", limit=100, offset=0, *, hide_unfollowed=False):
                 min(k.published_at) AS first_published_at,max(k.published_at) AS last_published_at,
                 max(k.observed_at) AS last_observed_at,m.run_count
             FROM canonical k JOIN memberships m USING(source,creator_id)
+            LEFT JOIN v2_account_profiles p ON p.source=k.source AND p.creator_id=k.creator_id
             WHERE (position(lower(%s) in lower(k.creator_id))>0
                 OR position(lower(%s) in lower(k.source))>0
+                OR position(lower(%s) in lower(p.display_name))>0
                 OR position(lower(%s) in lower(k.request->'content'->>'url'))>0)
             AND NOT EXISTS (
                 SELECT 1 FROM unnest(%s::text[],%s::text[]) AS hidden(source,creator_id)
                 WHERE hidden.source=k.source AND hidden.creator_id=k.creator_id
             )
-            GROUP BY k.source,k.creator_id,m.run_count
+            GROUP BY k.source,k.creator_id,m.run_count,p.display_name,p.snapshot->>'avatar_url'
             ORDER BY max(k.observed_at) DESC,k.source,k.creator_id LIMIT %s OFFSET %s
             """,
             (
+                search,
                 search,
                 search,
                 search,
@@ -125,14 +130,14 @@ def creators(search="", limit=100, offset=0, *, hide_unfollowed=False):
                 offset,
             ),
         ).fetchall()
-    return [
-        {
-            "creator_key": account_key(r["source"], r["creator_id"]),
-            **r,
-            "display_name": display_name(r["source"], r["creator_id"], r["source_url"] or ""),
-        }
-        for r in rows
-    ]
+    for row in rows:
+        source, creator_id = row["source"], row["creator_id"]
+        row["creator_key"] = account_key(source, creator_id)
+        row["display_name"] = row.pop("profile_name") or display_name(
+            source, creator_id, row["source_url"] or ""
+        )
+        row["avatar_url"] = public_avatar_url(source, row.pop("profile_avatar"))
+    return rows
 
 
 def rows_for_account(key, since=None, until=None, taxonomy_version=None, model_version=None):
@@ -217,13 +222,22 @@ def profile(key, since=None, until=None, taxonomy_version=None, model_version=No
     rows = rows_for_account(key, since, until, taxonomy_version, model_version)
     result = summarize(rows, taxonomy_version, model_version, node_id)
     source, creator_id = account_identity(key)
+    with connect() as conn:
+        public = (
+            conn.execute(
+                """SELECT display_name,snapshot->>'avatar_url' AS avatar_url
+            FROM v2_account_profiles WHERE creator_key=%s""",
+                (key,),
+            ).fetchone()
+            or {}
+        )
     result["creator"] = {
         "creator_key": key,
         "source": source,
         "creator_id": creator_id,
-        "display_name": display_name(
-            source, creator_id, rows[0]["request"]["content"]["url"] if rows else ""
-        ),
+        "display_name": public.get("display_name")
+        or display_name(source, creator_id, rows[0]["request"]["content"]["url"] if rows else ""),
+        "avatar_url": public_avatar_url(source, public.get("avatar_url")),
     }
     result["scope"] = "creator_across_runs"
     result["run_ids"] = sorted({run for row in rows for run in row["run_ids"]})

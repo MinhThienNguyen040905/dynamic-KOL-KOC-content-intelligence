@@ -22,7 +22,8 @@ snapshot.recent[0].content_key='active-post';snapshot.active_items=[{...snapshot
 snapshot.active_items.push(...Array.from({length:6},(_,i)=>({...snapshot.active_items[0],state:'queued',content_key:'queued-'+i,title:'Queued '+i})));
 snapshot.processing.queued=6;
 snapshot.recent_results=[{...snapshot.recent[0],state:'completed',content_key:'finished-post'}];
-const profile={creator:{creator_id:'Creator thử nghiệm',source:'tiktok'},total_contents:10,processing_states:{completed:8,running:1,failed:1},coverage:{total_contents:10,with_analysis:8},partitions:[],evidence:[],run_ids:['fixture-only']};
+const avatarUrl='https://p16.tiktokcdn.com/avatar.jpeg';
+const profile={creator:{creator_id:'native-id',display_name:'Creator thử nghiệm',source:'tiktok',avatar_url:avatarUrl},total_contents:10,processing_states:{completed:8,running:1,failed:1},coverage:{total_contents:10,with_analysis:8},partitions:[],evidence:[],run_ids:['fixture-only']};
 const topicAnalysis={status:'classified',taxonomy_version:'draft-0.2',model_version:'fixture-only',topic_paths:[['food'],['beauty'],['technology','technology.devices','technology.devices.smartphones'],['travel']]};
 profile.evidence=[{content_key:'fixture-post',creator_id:'native-id',title:'Bài thử nhiều chủ đề',published_at:'2026-12-15T09:00:00Z',url:'https://www.tiktok.com/@fixture/video/123',analysis:topicAnalysis}];
 profile.evidence[0].thumbnail_url=previewUrl;
@@ -62,7 +63,7 @@ const dom=new JSDOM(html,{url:'http://localhost:8000',runScripts:'dangerously',p
     if(url.endsWith('/health'))return Response.json({status:'ok'});
     if(url.endsWith('/taxonomies'))return Response.json([{version:'draft-0.2',document:taxonomy}]);
     if(url.endsWith('/runs'))return Response.json([{run_id:'fixture-only',contents:10}]);
-    if(url.includes('/people?')||url.includes('/creators?'))return Response.json(watchRemoved&&url.includes('hide_unfollowed=true')?[]:[{creator_key:'p1-fixture',source:'tiktok',creator_id:'Creator thử nghiệm',total_contents:10,completed:8,failed:1,running:1,run_count:3,last_observed_at:'2026-12-15T09:00:00Z'}]);
+    if(url.includes('/people?')||url.includes('/creators?'))return Response.json(watchRemoved&&url.includes('hide_unfollowed=true')?[]:[{creator_key:'p1-fixture',source:'tiktok',creator_id:'native-id',display_name:'Creator thử nghiệm',avatar_url:avatarUrl,total_contents:10,completed:8,failed:1,running:1,run_count:3,last_observed_at:'2026-12-15T09:00:00Z'}]);
     if(manualScenario&&url.includes('/contents/fixture-post')){
       const current={job_id:'current',state:'failed',attempts:1,updated_at:'2026-12-15T09:00:00Z'};
       const manual={...current,job_id:'manual',state:'completed',result:{manual_review:{annotator:'Người thử',reviewed_at:current.updated_at},result:{analysis:{...topicAnalysis,model_version:'human/manual-v1',topic_paths:[['food']]}}}};
@@ -216,7 +217,16 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   for(const prefix of ['reprocess','watch']){$(prefix+'Classifier').value='ollama';$(prefix+'Classifier').onchange();}
   clickView('creators');assert.equal($('overview').hidden,true);assert.equal($('creatorDirectory').hidden,false);assert.equal($('creatorProfile').hidden,false);assert.equal($('operations').hidden,true);
   assert.equal(w.document.querySelector('nav [aria-current=page]').dataset.view,'creators');assert.equal($('creatorCards').querySelector('[role=progressbar]').getAttribute('aria-valuenow'),'80');
-  $('creatorCards').querySelector('.creator-card').click();await waitFor(()=>scrollEvents.includes('contextBar'));
+  const creatorCard=$('creatorCards').querySelector('.creator-card');
+  assert.match(creatorCard.textContent,/Creator thử nghiệm/);
+  const creatorImage=creatorCard.querySelector('.creator-initials img');
+  assert.equal(creatorImage.src,avatarUrl);assert.equal(creatorImage.referrerPolicy,'no-referrer');
+  creatorImage.dispatchEvent(new w.Event('error'));
+  assert.equal(creatorCard.querySelector('.creator-initials img'),null);
+  assert.equal(creatorCard.querySelector('.creator-initials').textContent,'CT');
+  creatorCard.click();await waitFor(()=>scrollEvents.includes('contextBar'));
+  assert.equal($('contextTitle').textContent,'Creator thử nghiệm');
+  assert.equal($('contextAvatar').querySelector('img').src,avatarUrl);
   assert.equal($('creatorOverview').hidden,false);assert.equal($('source').hidden,true);
   assert.match($('monthlyRows').textContent,/Chưa có bài/);
   const monthFixture=structuredClone(profile.evidence[0]);

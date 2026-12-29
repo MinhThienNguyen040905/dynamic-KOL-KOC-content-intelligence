@@ -2,6 +2,11 @@
 
 **Cập nhật: 29/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md) và đối chiếu code, artifact hiện tại.
 
+### Ảnh đại diện và tên công khai của creator — 29/12/2026
+
+- Thẻ creator và đầu hồ sơ hiển thị ảnh đại diện cùng tên công khai từ hồ sơ nguồn. Chỉ dùng URL ảnh HTTPS của CDN nền tảng; ảnh thiếu hoặc lỗi dùng chữ viết tắt. Lần thu hồ sơ nguồn tiếp theo sẽ cập nhật metadata ảnh.
+- Đã làm mới hồ sơ công khai của Đỗ Kim Phúc theo đúng ID tác giả TikTok trong dữ liệu hiện có. Đã build lại image và tạo lại API. Dashboard HTTP 200, API danh sách và hồ sơ trả cùng tên UTF-8/URL ảnh, CDN trả JPEG HTTP 200. Kiểm tra DOM và 38 test PostgreSQL đạt.
+
 ### Phân loại lại toàn bộ bài cần kiểm tra — 29/12/2026
 
 - Bảng Bài cần kiểm tra có nút Phân loại lại tất cả. Dashboard đếm bài lỗi và cần rà soát trên toàn hệ thống trước khi xác nhận, xếp hàng theo từng đợt với cấu hình cũ của từng bài và bỏ qua kết quả đã đổi trạng thái.

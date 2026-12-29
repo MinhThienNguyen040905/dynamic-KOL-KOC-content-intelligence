@@ -193,7 +193,7 @@ a.activity-item-title:hover strong {color:#176b56;text-decoration:underline}
 .creator-directory .creator-card:hover {border-color:#d1dfd8;background:#f5f9f6;box-shadow:none}
 .creator-card-top {display:flex;align-items:center;gap:10px}
 .creator-card-top>div {min-width:0}
-.creator-initials {width:36px;height:36px;display:grid;place-items:center;flex-shrink:0;border-radius:11px;background:#e5f0eb;color:#2b6553;font-size:12px;font-weight:700}
+.creator-initials {position:relative;overflow:hidden;width:36px;height:36px;display:grid;place-items:center;flex-shrink:0;border-radius:11px;background:#e5f0eb;color:#2b6553;font-size:12px;font-weight:700}
 .creator-card .creator-id {margin:0;font-size:13px}
 .creator-platform {font-size:11px;color:var(--muted)}
 .creator-card .creator-stats {margin-top:11px;font-size:11px;gap:4px 9px}
@@ -239,6 +239,9 @@ a.activity-item-title:hover strong {color:#176b56;text-decoration:underline}
 .month-sources ul {margin:8px 0 0;padding-left:20px;max-height:240px;overflow:auto}
 .month-sources li {margin:6px 0;overflow-wrap:anywhere}
 @media(max-width:540px){.monthly-body{padding:4px 14px 16px}.month-row{grid-template-columns:5em minmax(0,1fr);gap:5px 8px}.month-delta{grid-column:2;text-align:left}}
+.creator-initials img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.creator-context-identity {display:flex;align-items:center;gap:12px;min-width:0}
+.creator-context-identity .creator-initials {width:44px;height:44px}
 .profile-identity {font-size:11px;color:var(--muted);margin-bottom:18px}
 .profile-identity summary {cursor:pointer;color:var(--muted)}
 .profile-identity .creator-banner {margin-top:10px}
@@ -325,7 +328,7 @@ a.activity-item-title:hover strong {color:#176b56;text-decoration:underline}
 <details class="panel fold"><summary>Tổng hợp đối tượng và khía cạnh</summary><p class="muted">Toàn bộ mẫu của creator đang chọn. Một bình luận có thể đề cập nhiều khía cạnh. Kết quả được thống kê riêng theo phiên bản phân tích.</p><div class="scroll"><table><thead><tr><th>Nói về</th><th>Khía cạnh</th><th>Sắc thái</th><th>Bình luận</th><th>Bài</th><th>Phiên bản</th></tr></thead><tbody id="comment-groups"></tbody></table></div></details>
 <details class="panel fold"><summary>Phạm vi lấy mẫu và ngân sách API</summary><p id="comment-status">Đang tải…</p><p class="muted">Mỗi lượt lấy tối đa 100 bình luận cấp đầu theo thứ tự TikTok trả về. Mẫu chỉ phản ánh những bình luận đã thu. Kết quả AI đang chờ duyệt.</p></details>
 </section>
-<section id="contextBar" class="context-bar" data-pages="creators operations" hidden aria-label="Hồ sơ đang xem"><div class="context-heading"><div><span class="eyebrow">Hồ sơ nội dung</span><h2 id="contextTitle">Chọn creator để xem nội dung</h2></div><div class="profile-heading-actions"><button class="btn" id="profileFilter">Bộ lọc thời gian</button></div></div><details class="advanced-controls"><summary>Phạm vi và bộ lọc nâng cao</summary><div class="filterbar"><label class="field-inline">Xem theo<select id="scope" aria-label="Phạm vi hồ sơ"><option value="person">Hồ sơ creator</option><option value="creator">Một tài khoản riêng</option><option value="run">Theo phiên nhập (nâng cao)</option></select></label><span class="filter-divider"></span><label class="field-inline" id="accountField">Creator<select id="creatorAccount" aria-label="Creator xuyên phiên"><option value="">Chọn creator</option></select></label><label class="field-inline" id="runField" hidden><svg class="icon"><use href="#i-layers"/></svg>Phiên<select id="run" aria-label="Phiên dữ liệu"><option value="">Đang tải…</option></select></label><span class="filter-divider"></span><span id="filterSummary" class="small muted">Tất cả creator · Mọi thời điểm</span><span class="filter-spacer"></span><span class="refresh-label" id="updated">Tự cập nhật mỗi 15 giây</span><button class="btn" id="openFilters"><svg class="icon"><use href="#i-filter"/></svg>Bộ lọc <span id="filterCount"></span></button></div><details class="version-details" id="profileVersion"><summary>Phiên bản dùng cho biểu đồ và cây chủ đề</summary><div class="partition-bar"><svg class="icon"><use href="#i-layers"/></svg><span>Phiên bản thống kê</span><select id="partition" aria-label="Phiên bản của biểu đồ và cây"><option value="">Chưa có kết quả</option></select></div>
+<section id="contextBar" class="context-bar" data-pages="creators operations" hidden aria-label="Hồ sơ đang xem"><div class="context-heading"><div class="creator-context-identity"><div id="contextAvatar" hidden></div><div><span class="eyebrow">Hồ sơ nội dung</span><h2 id="contextTitle">Chọn creator để xem nội dung</h2></div></div><div class="profile-heading-actions"><button class="btn" id="profileFilter">Bộ lọc thời gian</button></div></div><details class="advanced-controls"><summary>Phạm vi và bộ lọc nâng cao</summary><div class="filterbar"><label class="field-inline">Xem theo<select id="scope" aria-label="Phạm vi hồ sơ"><option value="person">Hồ sơ creator</option><option value="creator">Một tài khoản riêng</option><option value="run">Theo phiên nhập (nâng cao)</option></select></label><span class="filter-divider"></span><label class="field-inline" id="accountField">Creator<select id="creatorAccount" aria-label="Creator xuyên phiên"><option value="">Chọn creator</option></select></label><label class="field-inline" id="runField" hidden><svg class="icon"><use href="#i-layers"/></svg>Phiên<select id="run" aria-label="Phiên dữ liệu"><option value="">Đang tải…</option></select></label><span class="filter-divider"></span><span id="filterSummary" class="small muted">Tất cả creator · Mọi thời điểm</span><span class="filter-spacer"></span><span class="refresh-label" id="updated">Tự cập nhật mỗi 15 giây</span><button class="btn" id="openFilters"><svg class="icon"><use href="#i-filter"/></svg>Bộ lọc <span id="filterCount"></span></button></div><details class="version-details" id="profileVersion"><summary>Phiên bản dùng cho biểu đồ và cây chủ đề</summary><div class="partition-bar"><svg class="icon"><use href="#i-layers"/></svg><span>Phiên bản thống kê</span><select id="partition" aria-label="Phiên bản của biểu đồ và cây"><option value="">Chưa có kết quả</option></select></div>
 </details></details></section>
 
 <div class="creator-workspace" id="creatorWorkspace" data-page="creators" hidden><section class="panel creator-directory" data-page="creators" hidden id="creatorDirectory" aria-labelledby="creatorsTitle">
@@ -514,10 +517,25 @@ document.querySelectorAll('[data-creator-tab]').forEach(tab=>{
   };
 });
 $('profileFilter').onclick=()=>$('openFilters').click();
+function creatorAvatar(creator){
+  const name=creator.display_name||creator.creator_id||'';
+  const initials=name.trim().replace(/^@/,'').split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join('').toLocaleUpperCase('vi');
+  const avatar=el('span',initials||'?', 'creator-initials');avatar.setAttribute('aria-hidden','true');
+  if(creator.avatar_url){
+    try{
+      const url=new URL(creator.avatar_url);
+      if(url.protocol==='https:'&&!url.username&&!url.password){
+        const image=el('img');image.alt='';image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer';
+        image.onerror=()=>image.remove();image.src=url.href;avatar.append(image);
+      }
+    }catch{}
+  }
+  return avatar;
+}
 function renderCreatorCards(){
   $('creatorCards').replaceChildren();
   for(const c of creatorRows){const b=el('button',undefined,'creator-card'+(c.creator_key===activeCreator?' selected':''));b.setAttribute('aria-pressed',String(c.creator_key===activeCreator));b.title=c.display_name||c.creator_id;
-    const top=el('div',undefined,'creator-card-top'),avatar=el('span',(c.display_name||c.creator_id).replace(/^@/,'').slice(0,2).toLocaleUpperCase('vi'),'creator-initials'),identity=el('div');
+    const top=el('div',undefined,'creator-card-top'),avatar=creatorAvatar(c),identity=el('div');
     identity.append(el('strong',c.display_name||c.creator_id,'creator-id'),el('span',c.source,'creator-platform'));
     top.append(avatar,identity);b.append(top);const stats=el('div',undefined,'creator-stats');
     stats.append(el('span',fmt(c.total_contents)+' bài gốc'),el('span',fmt(c.completed)+' đã xong'));
@@ -656,6 +674,8 @@ async function view({quiet=false}={}){
     modelVersions=new Set([...modelVersions,...treeProfile.partitions.map(p=>p.model_version)]);options('model',[...modelVersions].map(v=>({value:v,label:modelLabel(v)})),'Tất cả phiên bản');
     renderMetrics(data);renderPartitions();renderCharts();renderTree();renderContents();updateFilters();$('updated').textContent='Cập nhật '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'});
     $('contextTitle').textContent=isCreatorScope()?(data.creator?.display_name||data.creator?.creator_id||'Creator đã chọn'):'Phiên nhập · '+$('run').value;
+    const avatarSlot=$('contextAvatar');avatarSlot.hidden=!isCreatorScope()||!data.creator;
+    avatarSlot.replaceChildren(...(avatarSlot.hidden?[]:[creatorAvatar(data.creator)]));
     if(isCreatorScope()){const c=data.creator;$('creatorBanner').hidden=false;$('creatorBanner').replaceChildren(el('strong',c.display_name||c.creator_id),el('p',c.source+' · '+fmt(data.total_contents)+' bài gốc · '+fmt(data.coverage.with_analysis)+' bài có kết quả trong khoảng xem.'));
       if(data.identity){$('creatorBanner').append(el('p',data.identity.accounts.length+' tài khoản · '+(data.identity.status==='automatic_association'?'Liên kết tự động dựa trên hồ sơ nguồn; chưa phải xác nhận danh tính của người duyệt.':'Chưa có bằng chứng liên kết tài khoản khác.')));}
       syncAccountSelect();}else $('creatorBanner').hidden=true;
@@ -674,7 +694,7 @@ async function view({quiet=false}={}){
     }
   }finally{if(id===requestId){activeRequest=false;$('source').setAttribute('aria-busy','false');}}
 }
-function renderNoRun(){$('contextTitle').textContent='Chưa chọn hồ sơ';requestId++;activeRequest=false;lastProfile={total_contents:0,processing_states:{},partitions:[],evidence:[]};treeProfile=lastProfile;allJobs=[];$('creatorBanner').hidden=true;renderMetrics(lastProfile);renderPartitions();renderCharts();renderTree();renderContents();renderJobs();updateFilters();$('source').setAttribute('aria-busy','false');notice(isCreatorScope()?'Chọn một creator để xem hồ sơ.':'Chưa có phiên dữ liệu.');}
+function renderNoRun(){$('contextAvatar').hidden=true;$('contextAvatar').replaceChildren();$('contextTitle').textContent='Chưa chọn hồ sơ';requestId++;activeRequest=false;lastProfile={total_contents:0,processing_states:{},partitions:[],evidence:[]};treeProfile=lastProfile;allJobs=[];$('creatorBanner').hidden=true;renderMetrics(lastProfile);renderPartitions();renderCharts();renderTree();renderContents();renderJobs();updateFilters();$('source').setAttribute('aria-busy','false');notice(isCreatorScope()?'Chọn một creator để xem hồ sơ.':'Chưa có phiên dữ liệu.');}
 function renderMetrics(data){const s=data.processing_states,pending=(s.queued||0)+(s.running||0)+(s.awaiting_sink||0);$('metricTotal').textContent=fmt(data.total_contents);$('metricDone').textContent=fmt(s.completed);$('metricPending').textContent=fmt(pending);$('metricFailed').textContent=fmt(s.failed);$('doneNote').textContent=data.total_contents?((s.completed||0)/data.total_contents*100).toFixed(0)+'% số bài trong hồ sơ':'Chưa có bài được xử lý';$('failedNote').textContent=s.failed?'Xem chi tiết ở tiến độ xử lý':'Chưa ghi nhận lỗi xử lý';for(const[id,n]of[['doneLine',s.completed],['pendingLine',pending],['failedLine',s.failed]])$(id).style.width=(data.total_contents?(n||0)/data.total_contents*100:0)+'%';}
 function renderPartitions(){const s=$('partition');s.replaceChildren(...(treeProfile?.partitions||[]).map((p,i)=>{const o=new Option(p.taxonomy_version+' · '+modelLabel(p.model_version)+' · '+fmt(p.contents)+' bài',String(i));o.title=p.model_version;return o;}));if(!s.options.length)s.append(new Option('Chưa có kết quả phân loại',''));else s.value=String(partitionIndex);s.disabled=!treeProfile?.partitions.length;}
 function svgNode(tag,attrs={}){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const[k,v]of Object.entries(attrs))e.setAttribute(k,v);return e;}

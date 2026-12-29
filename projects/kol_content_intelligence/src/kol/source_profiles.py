@@ -10,6 +10,31 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 import httpx
 
+AVATAR_DOMAINS = {
+    "tiktok": ("tiktokcdn.com", "tiktokcdn-us.com", "tiktokcdn-eu.com", "muscdn.com"),
+    "youtube": ("yt3.ggpht.com", "yt3.googleusercontent.com"),
+    "instagram": ("cdninstagram.com", "fbcdn.net"),
+}
+
+
+def public_avatar_url(source, value):
+    if not isinstance(value, str) or not 0 < len(value) <= 4096:
+        return None
+    if any(character.isspace() or ord(character) < 32 for character in value) or "\\" in value:
+        return None
+    try:
+        url = urlsplit(value)
+        host = url.hostname or ""
+        if url.scheme != "https" or url.username or url.password or url.port or not url.path:
+            return None
+    except ValueError:
+        return None
+    if any(
+        host == domain or host.endswith("." + domain) for domain in AVATAR_DOMAINS.get(source, ())
+    ):
+        return value
+    return None
+
 
 def profile_url(value):
     p = urlsplit(value.strip())
@@ -116,6 +141,14 @@ def tiktok_facts(html):
     return {
         "creator_id": info["secUid"],
         "display_name": info.get("nickname") or info["uniqueId"],
+        "avatar_url": next(
+            (
+                avatar
+                for field in ("avatarMedium", "avatarLarger", "avatarThumb")
+                if (avatar := public_avatar_url("tiktok", info.get(field)))
+            ),
+            None,
+        ),
         "aliases": ["https://www.tiktok.com/@" + info["uniqueId"]],
         "bio": (info.get("signature") or "") + " " + (external_link or ""),
     }
@@ -177,6 +210,14 @@ def collect_profile(url):
         facts = {
             "creator_id": info["channel_id"],
             "display_name": info.get("channel") or info.get("uploader") or "",
+            "avatar_url": next(
+                (
+                    avatar
+                    for image in reversed(info.get("thumbnails") or [])
+                    if (avatar := public_avatar_url("youtube", image.get("url")))
+                ),
+                None,
+            ),
             "aliases": [u for u in [info.get("channel_url"), info.get("uploader_url")] if u],
             "bio": info.get("description") or "",
         }
@@ -189,6 +230,7 @@ def collect_profile(url):
             facts = {
                 "creator_id": str(profile.userid),
                 "display_name": profile.full_name or profile.username,
+                "avatar_url": str(profile.profile_pic_url),
                 "aliases": ["https://www.instagram.com/" + profile.username],
                 "bio": profile.biography + " " + (profile.external_url or ""),
             }
@@ -217,6 +259,9 @@ def collect_profile(url):
         "provider": "public-profile-v1",
         "bio": facts["bio"][:32000],
     }
+    avatar = public_avatar_url(source, facts.get("avatar_url"))
+    if avatar:
+        snapshot["avatar_url"] = avatar
     snapshot["sha256"] = hashlib.sha256(
         json.dumps(snapshot, sort_keys=True, ensure_ascii=False).encode()
     ).hexdigest()

@@ -42,6 +42,11 @@ Danh sách Creator theo dõi ẩn hồ sơ của tài khoản đã xóa nguồn 
 Hồ sơ lịch sử vẫn mở được bằng liên kết trực tiếp. Hồ sơ gộp vẫn xuất hiện
 nếu còn tài khoản đủ điều kiện hiển thị.
 
+Thẻ creator và đầu hồ sơ hiển thị tên công khai cùng ảnh đại diện lấy từ hồ sơ
+nguồn đã đối chiếu theo ID tài khoản. Khi nguồn thiếu tên, hiển thị tên tài khoản
+đã biết. Khi ảnh chưa có hoặc tải lỗi, hiển thị chữ viết tắt. Việc xem dashboard
+dùng ảnh CDN từ hồ sơ đã lưu, không kích hoạt lượt thu bài.
+
 Trang Creator có danh sách chọn bên trái và hồ sơ bên phải trên desktop.
 Hồ sơ chia ba tab Tổng quan / Bài đăng / Cây chủ đề, hỗ trợ phím mũi tên/Home/End.
 Chọn creator khác về tab Tổng quan; bấm chủ đề trong tóm tắt hoặc cây chuyển sang

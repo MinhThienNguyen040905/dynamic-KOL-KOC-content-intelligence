@@ -45,7 +45,7 @@ def test_watch_url_and_budget_validation():
             automation.WatchRequest.model_validate({"url": body.url, **updates})
 
 
-def snapshot(source, native_id, url, links=(), name="Example Creator"):
+def snapshot(source, native_id, url, links=(), name="Example Creator", avatar_url=None):
     result = {
         "source": source,
         "creator_id": native_id,
@@ -57,6 +57,8 @@ def snapshot(source, native_id, url, links=(), name="Example Creator"):
         "provider": "public-profile-v1",
         "bio": "Public profile fixture",
     }
+    if avatar_url:
+        result["avatar_url"] = avatar_url
     result["sha256"] = hashlib.sha256(
         json.dumps(result, sort_keys=True, ensure_ascii=False).encode()
     ).hexdigest()
@@ -87,6 +89,7 @@ def test_profile_parser_uses_tiktok_native_id_and_profile_bio_not_video_text():
                         "secUid": "native-secondary-id",
                         "uniqueId": "handle",
                         "nickname": "Display name",
+                        "avatarMedium": "https://p16-sign.tiktokcdn.com/avatar.jpeg",
                         "signature": "My bio",
                         "bioLink": {"link": "https://www.youtube.com/@example"},
                     }
@@ -97,6 +100,7 @@ def test_profile_parser_uses_tiktok_native_id_and_profile_bio_not_video_text():
     html = '<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__">' + json.dumps(payload) + "</script>"
     result = tiktok_facts(html)
     assert result["creator_id"] == "native-secondary-id"
+    assert result["avatar_url"] == "https://p16-sign.tiktokcdn.com/avatar.jpeg"
     assert "youtube.com" in result["bio"]
     with pytest.raises(ValueError):
         collect_profile("https://www.facebook.com/example")
@@ -105,7 +109,14 @@ def test_profile_parser_uses_tiktok_native_id_and_profile_bio_not_video_text():
 def test_profile_fallback_is_bounded_and_name_variants_are_only_corroboration(monkeypatch):
     from kol import source_profiles
 
-    user = {"secUid": "native", "uniqueId": "handle", "nickname": "Duy Luân", "bioLink": None}
+    user = {
+        "secUid": "native",
+        "uniqueId": "handle",
+        "nickname": "Duy Luân",
+        "bioLink": None,
+        "avatarMedium": "https://tiktokcdn.com.evil.test/avatar.jpeg",
+        "avatarThumb": "https://p16.tiktokcdn.com/avatar.jpeg",
+    }
     html = (
         '<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__">'
         + json.dumps({"__DEFAULT_SCOPE__": {"webapp.user-detail": {"userInfo": {"user": user}}}})
@@ -123,6 +134,7 @@ def test_profile_fallback_is_bounded_and_name_variants_are_only_corroboration(mo
     monkeypatch.setattr(source_profiles, "browser_html", browser)
     result = source_profiles.collect_profile("https://www.tiktok.com/@handle")
     assert result["creator_id"] == "native" and len(calls) == 1
+    assert result["avatar_url"] == user["avatarThumb"]
     assert identity_links.normalized_name("Duy Luân") == identity_links.normalized_name("Duy Luan")
 
 
@@ -332,8 +344,23 @@ def test_atomic_raw_outbox_resume_reordered_records_and_quarantine(clean_automat
         finish(envelope)
     from kol import creator_profiles
 
+    avatar_url = "https://p16.tiktokcdn.com/avatar.jpeg"
+    name = "Nghệ danh mẫu"
+    key = identity_links.save_profile(
+        snapshot(
+            "tiktok", "automation-fixture", task["watch"]["url"], name=name, avatar_url=avatar_url
+        )
+    )
     p = creator_profiles.profile(account_key("tiktok", "automation-fixture"))
     assert p["total_contents"] == 2 and p["partitions"][0]["nodes"]["beauty"] == 2
+    assert (p["creator"]["display_name"], p["creator"]["avatar_url"]) == (name, avatar_url)
+    client = TestClient(app)
+    base = "/v2/pipeline"
+    for directory in ("creators", "people"):
+        records = client.get(f"{base}/{directory}", params={"search": name}).json()
+        assert [(r["display_name"], r["avatar_url"]) for r in records] == [(name, avatar_url)]
+    person = client.get(f"{base}/people/p1-{key}/profile").json()["creator"]
+    assert (person["display_name"], person["avatar_url"]) == (name, avatar_url)
     detail = creator_profiles.content_detail(
         p["creator"]["creator_key"], e.request.content.content_key
     )
