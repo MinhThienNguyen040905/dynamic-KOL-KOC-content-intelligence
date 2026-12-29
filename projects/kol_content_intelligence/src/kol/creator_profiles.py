@@ -59,8 +59,33 @@ def display_name(source, creator_id, url=""):
     return creator_id
 
 
-def creators(search="", limit=100, offset=0):
+def unfollowed_accounts(conn):
+    rows = conn.execute(
+        """WITH watch_accounts AS (
+            SELECT w.removed_at,p.creator_key
+            FROM v2_watches w JOIN v2_account_profiles p ON p.url=w.url AND p.source=w.source
+            UNION ALL
+            SELECT w.removed_at,i.creator_key
+            FROM v2_watches w JOIN v2_collection_tasks t USING(watch_id)
+            JOIN v2_collection_items i USING(task_id)
+            WHERE i.disposition='accepted' AND i.creator_key IS NOT NULL
+            UNION ALL
+            SELECT w.removed_at,p.creator_key
+            FROM v2_watches w JOIN v2_collection_tasks t USING(watch_id)
+            JOIN v2_account_profiles p ON p.creator_key=t.report->'profile'->>'creator_key'
+            WHERE p.source=w.source
+        )
+        SELECT creator_key FROM watch_accounts GROUP BY creator_key
+        HAVING bool_and(removed_at IS NOT NULL)"""
+    )
+    return {row["creator_key"] for row in rows}
+
+
+def creators(search="", limit=100, offset=0, *, hide_unfollowed=False):
     with connect() as conn:
+        hidden = (
+            [account_identity(key) for key in unfollowed_accounts(conn)] if hide_unfollowed else []
+        )
         rows = conn.execute(
             CANONICAL
             + """
@@ -80,13 +105,25 @@ def creators(search="", limit=100, offset=0):
                 min(k.published_at) AS first_published_at,max(k.published_at) AS last_published_at,
                 max(k.observed_at) AS last_observed_at,m.run_count
             FROM canonical k JOIN memberships m USING(source,creator_id)
-            WHERE position(lower(%s) in lower(k.creator_id))>0
+            WHERE (position(lower(%s) in lower(k.creator_id))>0
                 OR position(lower(%s) in lower(k.source))>0
-                OR position(lower(%s) in lower(k.request->'content'->>'url'))>0
+                OR position(lower(%s) in lower(k.request->'content'->>'url'))>0)
+            AND NOT EXISTS (
+                SELECT 1 FROM unnest(%s::text[],%s::text[]) AS hidden(source,creator_id)
+                WHERE hidden.source=k.source AND hidden.creator_id=k.creator_id
+            )
             GROUP BY k.source,k.creator_id,m.run_count
             ORDER BY max(k.observed_at) DESC,k.source,k.creator_id LIMIT %s OFFSET %s
             """,
-            (search, search, search, limit, offset),
+            (
+                search,
+                search,
+                search,
+                [source for source, _ in hidden],
+                [creator_id for _, creator_id in hidden],
+                limit,
+                offset,
+            ),
         ).fetchall()
     return [
         {

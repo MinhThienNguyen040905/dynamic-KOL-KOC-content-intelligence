@@ -2,10 +2,21 @@
 
 **Cập nhật: 29/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md) và đối chiếu code, artifact hiện tại.
 
+### Ẩn creator đã xóa theo dõi — 29/12/2026
+
+- Danh sách Creator theo dõi lọc hồ sơ của tài khoản đã xóa nguồn. Hồ sơ và bài đã lưu vẫn đọc được qua liên kết trực tiếp. Nếu hồ sơ gộp còn tài khoản hiển thị, thẻ hồ sơ vẫn xuất hiện.
+- Đã build lại và tạo lại riêng API. Kiểm tra live xác nhận một hồ sơ đã xóa theo dõi biến mất khỏi danh sách, còn API hồ sơ lịch sử trả thành công. Bộ kiểm tra DOM và 38 test PostgreSQL trong schema riêng đạt.
+
+### Xóa theo dõi creator — 29/12/2026
+
+- Mục Vận hành có nút **Xóa theo dõi** cho từng tài khoản. API đánh dấu nguồn đã gỡ, dừng lịch và hủy lượt thu đang chờ hoặc đang chạy. Bài, hồ sơ và lịch sử được giữ. Đăng ký lại cùng URL khôi phục nguồn; tự phát hiện không khôi phục nguồn đã gỡ.
+- Đã chạy migration 015, cập nhật và khởi động lại API/collector local. Bộ kiểm tra DOM và 28 test PostgreSQL trong schema riêng đạt. Dashboard, danh sách nguồn và pipeline health trả HTTP 200; OpenAPI có tuyến DELETE. Kiểm tra trên stack thật chỉ đọc dữ liệu.
+- Đã build image ứng dụng bằng Dockerfile của repo và tạo lại riêng API từ image mới. Container API và collector healthy. Dashboard, danh sách nguồn, pipeline health trả HTTP 200. Đã xác nhận dashboard có thao tác xóa theo dõi và OpenAPI có tuyến DELETE sau khi tạo lại container.
+
 ### Gỡ Nhập Drive khỏi dashboard — 29/12/2026
 
 - Dashboard bỏ nút, hộp thoại và lối tắt nhập Drive. Trang /simulation tiếp tục phát lại bài từ Drive. Nhập trực tiếp vẫn có qua API, DAG và CLI.
-- Bộ kiểm tra DOM đạt. Đã cập nhật HTML trong container API đang chạy và kiểm tra dashboard, trang giả lập, pipeline health đều trả HTTP 200. Cần build lại image ứng dụng trước khi tạo lại container API để giữ thay đổi này.
+- Bộ kiểm tra DOM đạt. Đã cập nhật HTML trong container API đang chạy và kiểm tra dashboard, trang giả lập, pipeline health đều trả HTTP 200. Thay đổi đã được đóng gói trong image API mới và xác nhận lại sau khi tạo container.
 
 ### Hiện ảnh bài đang xử lý và chờ — 27/12/2026
 

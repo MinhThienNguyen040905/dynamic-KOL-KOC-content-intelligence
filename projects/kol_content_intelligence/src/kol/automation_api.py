@@ -70,6 +70,14 @@ def tasks(limit: int = Query(default=50, ge=1, le=200)):
     return automation.tasks(limit)
 
 
+@router.delete("/automation/watches/{watch_id}")
+def remove(watch_id: str):
+    result = automation.remove(watch_id)
+    if result is None:
+        raise HTTPException(404, "Watch not found")
+    return result
+
+
 @router.post("/automation/dispatch")
 def dispatch(body: DispatchRequest):
     return {"task_ids": automation.schedule(body.dispatch_id)}
@@ -104,8 +112,9 @@ def people(
     search: str = Query(default="", max_length=200),
     limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
+    hide_unfollowed: bool = False,
 ):
-    return identity_links.people(search, limit, offset)
+    return identity_links.people(search, limit, offset, hide_unfollowed=hide_unfollowed)
 
 
 @router.get("/people/{person_key}/profile")

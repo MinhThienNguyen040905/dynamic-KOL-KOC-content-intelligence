@@ -40,7 +40,13 @@ def register(request, root_watch_id=None):
         row = conn.execute(
             """INSERT INTO v2_watches
             (watch_id,url,source,interval_hours,content_limit,policy,discover_related,root_watch_id)
-            VALUES (%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT(url) DO NOTHING RETURNING *""",
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT(url) DO UPDATE SET
+                enabled=true, removed_at=NULL, next_run_at=now(),
+                interval_hours=EXCLUDED.interval_hours, content_limit=EXCLUDED.content_limit,
+                policy=EXCLUDED.policy, discover_related=EXCLUDED.discover_related,
+                root_watch_id=EXCLUDED.root_watch_id
+            WHERE v2_watches.removed_at IS NOT NULL AND EXCLUDED.root_watch_id IS NULL
+            RETURNING *""",
             (
                 uuid.uuid4().hex,
                 url,
@@ -65,7 +71,7 @@ def watches():
             FROM v2_watches w LEFT JOIN LATERAL (
                 SELECT * FROM v2_collection_tasks WHERE watch_id=w.watch_id
                 ORDER BY created_at DESC,task_id DESC LIMIT 1
-            ) t ON true ORDER BY w.created_at,w.watch_id"""
+            ) t ON true WHERE w.removed_at IS NULL ORDER BY w.created_at,w.watch_id"""
         ).fetchall()
 
 
@@ -73,7 +79,7 @@ def toggle(watch_id, enabled):
     with connect() as conn:
         row = conn.execute(
             """UPDATE v2_watches SET enabled=%s,next_run_at=CASE WHEN %s THEN now()
-            ELSE next_run_at END WHERE watch_id=%s RETURNING *""",
+            ELSE next_run_at END WHERE watch_id=%s AND removed_at IS NULL RETURNING *""",
             (enabled, enabled, watch_id),
         ).fetchone()
         if row and not enabled:
@@ -86,12 +92,28 @@ def toggle(watch_id, enabled):
         return row
 
 
+def remove(watch_id):
+    with connect() as conn:
+        row = conn.execute(
+            """UPDATE v2_watches SET enabled=false,removed_at=COALESCE(removed_at,now())
+            WHERE watch_id=%s RETURNING watch_id""",
+            (watch_id,),
+        ).fetchone()
+        if row:
+            conn.execute(
+                """UPDATE v2_collection_tasks SET state='cancelled',lease_until=NULL,updated_at=now()
+                WHERE watch_id=%s AND state IN ('queued','running')""",
+                (watch_id,),
+            )
+    return row
+
+
 def set_classifier(watch_id, policy):
     """Only future collection tasks use the new selection; existing jobs remain pinned."""
     with connect() as conn:
         return conn.execute(
             """UPDATE v2_watches SET policy=policy || %s::jsonb
-            WHERE watch_id=%s RETURNING *""",
+            WHERE watch_id=%s AND removed_at IS NULL RETURNING *""",
             (Jsonb(policy), watch_id),
         ).fetchone()
 

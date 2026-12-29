@@ -181,6 +181,38 @@ def test_schedule_idempotency_pause_resume_lease_and_fenced_results(clean_automa
 
 
 @db_test
+def test_remove_watch_stops_collection_and_preserves_history(clean_automation):
+    first = watch()
+    key = identity_links.save_profile(snapshot("tiktok", "native-example", first["url"]))
+    assert automation.schedule() == 1
+    task = automation.claim()
+    client = TestClient(app)
+    watches_path = "/v2/pipeline/automation/watches"
+    path = f"{watches_path}/{first['watch_id']}"
+
+    assert client.delete(path).status_code == 200
+    assert client.delete(path).status_code == 200
+    assert client.get(watches_path).json() == []
+    people_path = "/v2/pipeline/people"
+    assert client.get(people_path, params={"hide_unfollowed": True}).json() == []
+    assert client.get(f"{people_path}/p1-{key}/profile").status_code == 200
+    assert client.patch(path, json={"enabled": True}).status_code == 404
+    assert automation.schedule() == 0
+    assert automation.claim() is None
+    assert not automation.heartbeat(task)
+    assert automation.tasks()[0]["state"] == "cancelled"
+
+    restored = client.post(watches_path, json={"url": first["url"], "interval_hours": 12})
+    assert restored.status_code == 200
+    assert restored.json()["watch_id"] == first["watch_id"]
+    assert restored.json()["interval_hours"] == 12
+    assert len(client.get(people_path, params={"hide_unfollowed": True}).json()) == 1
+    assert automation.schedule() == 1
+    assert automation.claim()["task_id"] != task["task_id"]
+    assert not automation.finish(task, "completed")
+
+
+@db_test
 def test_airflow_dispatch_retry_keeps_batch_and_does_not_advance_schedule(clean_automation):
     first = watch()
     client = TestClient(app)
@@ -309,6 +341,15 @@ def test_atomic_raw_outbox_resume_reordered_records_and_quarantine(clean_automat
     automation.toggle(task["watch_id"], False)
     with pytest.raises(collector_agent.CollectionCancelled):
         collector_agent.publish_records(task, raw)
+    client = TestClient(app)
+    directory = "/v2/pipeline/creators"
+    assert len(client.get(directory, params={"hide_unfollowed": True}).json()) == 1
+    automation.remove(task["watch_id"])
+    assert client.get(directory, params={"hide_unfollowed": True}).json() == []
+    assert (
+        client.get(f"{directory}/{p['creator']['creator_key']}/profile").json()["total_contents"]
+        == 2
+    )
 
 
 @db_test
@@ -403,6 +444,9 @@ def test_related_watch_is_automatic_bounded_and_nonrecursive(clean_automation, t
     assert child["discover_related"] is False
     collector_agent.profiles_for_watch(task, tmp_path, runner)
     assert len(automation.watches()) == 2
+    automation.remove(child["watch_id"])
+    assert collector_agent.profiles_for_watch(task, tmp_path, runner)["related_watches"] == 0
+    assert len(automation.watches()) == 1
 
 
 @db_test

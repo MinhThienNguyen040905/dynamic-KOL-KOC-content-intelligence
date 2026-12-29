@@ -170,11 +170,12 @@ def person_accounts(person_key):
     return keys, profiles, [e for e in edges if e["left_key"] in keys]
 
 
-def people(search="", limit=100, offset=0):
+def people(search="", limit=100, offset=0, *, hide_unfollowed=False):
     # Existing account records are untouched; this is a reversible presentation layer.
     accounts = {r["creator_key"]: r for r in creator_profiles.creators(limit=100000)}
     profiles, adjacency, _ = graph()
     with connect() as conn:
+        hidden = creator_profiles.unfollowed_accounts(conn) if hide_unfollowed else set()
         memberships = {
             creator_profiles.account_key(r["source"], r["creator_id"]): set(r["run_ids"])
             for r in conn.execute(
@@ -202,6 +203,8 @@ def people(search="", limit=100, offset=0):
             continue
         members = [k for k in component(key, adjacency) if k in accounts]
         seen.update(members)
+        if hidden.issuperset(members):
+            continue
         anchor = members[0]
         label = next(
             (profiles[k]["display_name"] for k in members if k in profiles),

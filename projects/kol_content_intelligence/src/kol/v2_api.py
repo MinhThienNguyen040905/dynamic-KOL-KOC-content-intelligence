@@ -245,8 +245,9 @@ def creators(
     search: str = Query(default="", max_length=200),
     limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
+    hide_unfollowed: bool = False,
 ):
-    return creator_profiles.creators(search.strip(), limit, offset)
+    return creator_profiles.creators(search.strip(), limit, offset, hide_unfollowed=hide_unfollowed)
 
 
 @router.get("/creators/{creator_key}/profile")

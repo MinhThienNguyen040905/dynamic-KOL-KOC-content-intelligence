@@ -13,9 +13,13 @@ xử lý, phạm vi và phân loại lại nằm trong mục mở rộng. Bookma
 | `#overview` | Hoạt động hiện tại, bài hoàn tất/đang phân tích/đang chờ, kết quả gần đây, dữ liệu cần kiểm tra, lượt thu thập tiếp theo |
 | `#creators` | Danh sách creator và tiến độ; chọn thẻ để tới hồ sơ, biểu đồ, cây chủ đề và bài gốc |
 | `#comments` | Lọc bình luận theo creator, xem phản ứng, trích dẫn, tiến độ thu mẫu và ngân sách API. Link cũ `/comments` chuyển đến đây, giữ bộ lọc creator. |
-| `#operations` | Lịch nguồn, tạm dừng/tiếp tục, chi tiết thu thập, lịch sử job và phân loại lại theo phiên |
+| `#operations` | Lịch nguồn, tạm dừng/tiếp tục, xóa theo dõi, chi tiết thu thập, lịch sử job và phân loại lại theo phiên |
 
 Tổng quan gom bốn chỉ số vào một dải; mở **Lịch thu thập và tiến độ từng bước** để xem từng khâu.
+Danh sách Creator theo dõi ẩn hồ sơ của tài khoản đã xóa nguồn theo dõi.
+Hồ sơ lịch sử vẫn mở được bằng liên kết trực tiếp. Hồ sơ gộp vẫn xuất hiện
+nếu còn tài khoản đủ điều kiện hiển thị.
+
 Trang Creator có danh sách chọn bên trái và hồ sơ bên phải trên desktop.
 Hồ sơ chia ba tab Tổng quan / Bài đăng / Cây chủ đề, hỗ trợ phím mũi tên/Home/End.
 Chọn creator khác về tab Tổng quan; bấm chủ đề trong tóm tắt hoặc cây chuyển sang

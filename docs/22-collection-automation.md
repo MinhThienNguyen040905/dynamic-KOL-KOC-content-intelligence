@@ -38,8 +38,12 @@ Thiếu package sẽ hiện `crawler_package_missing`, không giả vờ thu th�
 Mở http://localhost:8000, chọn **Theo dõi creator**, nhập link tài khoản TikTok,
 YouTube hoặc Instagram. Mặc định 6 giờ/lượt, tối đa 10 bài/lượt, STT/OCR bật;
 form cho chọn chu kỳ 1–168 giờ và giới hạn 1–30 bài khi đăng ký. Cùng URL đăng ký
-lại trả subscription cũ, không tạo bản sao hoặc đổi cấu hình cũ. Có thể tạm dừng/
-tiếp tục trên dashboard; hiện chưa có thao tác sửa cấu hình subscription đã tạo.
+lại trả nguồn đang theo dõi với cấu hình cũ. Trong **Vận hành**, mỗi nguồn có
+**Tạm dừng** hoặc **Tiếp tục**, cùng nút **Xóa theo dõi**. Xác nhận xóa sẽ
+gỡ tài khoản đó khỏi lịch và danh sách nguồn, hủy lượt thu đang chờ hoặc đang
+chạy, giữ hồ sơ, bài đã thu và lịch sử. Các tài khoản liên quan có lịch riêng.
+Đăng ký lại cùng URL khôi phục nguồn với cấu hình mới. Tự phát hiện tài khoản
+liên quan không khôi phục nguồn đã xóa.
 
 Máy và Docker phải hoạt động để lịch chạy. Không tạo hàng loạt lượt bù khi máy
 tắt; chỉ lên lịch lượt đến hạn, tối đa một task queued/running mỗi subscription.
@@ -104,7 +108,7 @@ không tự gán chủ feed làm tác giả.
 ## API và kiểm chứng
 
 - `/v2/pipeline/automation/status`, `/automation/watches`, `/automation/tasks`:
-  heartbeat, đăng ký GET/POST và tạm dừng/tiếp tục PATCH `{"enabled": false}`.
+  heartbeat, danh sách GET, đăng ký POST, tạm dừng/tiếp tục PATCH và xóa theo dõi DELETE tại `/automation/watches/{watch_id}`.
 - `/v2/pipeline/people` và `/people/{person_key}/profile`, `/jobs`, `/contents/...`:
   hồ sơ nhóm; `/creators/...` vẫn là hồ sơ một tài khoản xuyên run.
 - `/v2/pipeline/identity/history`: audit kích hoạt/thu hồi tự động.

@@ -121,6 +121,15 @@ def profiles_for_watch(task, folder, runner=run_command):
                 continue
             with connect() as conn:
                 conn.execute("SELECT pg_advisory_xact_lock(363007)")
+                active = conn.execute(
+                    """SELECT w.watch_id FROM v2_watches w
+                    JOIN v2_collection_tasks t USING(watch_id)
+                    WHERE t.task_id=%s AND t.claim_token=%s AND t.state='running' AND w.enabled
+                    FOR UPDATE OF w""",
+                    (task["task_id"], task["claim_token"]),
+                ).fetchone()
+                if not active:
+                    break
                 count = conn.execute(
                     "SELECT count(*) AS n FROM v2_watches WHERE root_watch_id=%s",
                     (watch["watch_id"],),
