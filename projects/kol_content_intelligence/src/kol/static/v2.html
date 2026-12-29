@@ -312,7 +312,6 @@ a.activity-item-title:hover strong {color:#176b56;text-decoration:underline}
 <section class="creator-directory" data-page="creators" hidden id="creatorDirectory" aria-labelledby="creatorsTitle">
   <div class="directory-tools">
     <label class="table-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="creatorSearch" placeholder="Tìm creator theo tên hoặc tài khoản…" aria-label="Tìm creator"></label>
-    <label class="field-inline"><span class="visually-hidden">Nền tảng</span><select id="creatorPlatform"><option value="">Tất cả nền tảng</option><option value="tiktok">TikTok</option><option value="youtube">YouTube</option><option value="facebook">Facebook</option><option value="instagram">Instagram</option></select></label>
     <a class="btn directory-source" href="#sources" data-view="sources"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>Mở nguồn</a>
   </div>
   <section class="panel featured-creator" id="featuredCreator" aria-label="Hồ sơ nổi bật" hidden></section>
@@ -520,7 +519,6 @@ async function reload(){
 }
 async function loadCreators(selectFirst=false){
   const id=++creatorRequest,q=new URLSearchParams({search:$('creatorSearch').value.trim(),limit:creatorPageSize+1,offset:creatorPage*creatorPageSize,hide_unfollowed:'true'});
-  if($('creatorPlatform').value)q.set('source',$('creatorPlatform').value);
   const scope=$('scope').value;const rows=await api((scope==='person'?'/people?':'/creators?')+q);if(id!==creatorRequest||scope!==$('scope').value)return;
   creatorRows=rows.slice(0,creatorPageSize);if(selectFirst&&!activeCreator&&creatorRows.length&&currentPage==='operations')activeCreator=creatorRows[0].creator_key;
   $('creatorNext').disabled=rows.length<=creatorPageSize;$('creatorPrev').disabled=creatorPage===0;$('creatorPageNumber').textContent=creatorPage+1;
@@ -612,7 +610,7 @@ function featuredEvidence(topic){
 }
 function renderFeatured(creator){
   const panel=$('featuredCreator');
-  const visible=!!creator&&creatorPage===0&&!$('creatorSearch').value.trim()&&!$('creatorPlatform').value;
+  const visible=!!creator&&creatorPage===0&&!$('creatorSearch').value.trim();
   panel.hidden=!visible;
   if(!visible){featuredRequest++;featuredKey='';featuredVersion='';return;}
   const version=String(creator.last_observed_at||'')+':'+creator.total_contents+':'+creator.completed;
@@ -1342,7 +1340,6 @@ $('scope').onchange=updateScope;
 $('creatorAccount').onchange=()=>chooseCreator($('creatorAccount').value,{stayHere:currentPage==='operations'});
 let creatorSearchTimer;
 $('creatorSearch').oninput=()=>{clearTimeout(creatorSearchTimer);creatorSearchTimer=setTimeout(()=>{creatorPage=0;loadCreators().catch(e=>notice(e.message,true));},250);};
-$('creatorPlatform').onchange=()=>{creatorPage=0;loadCreators().catch(e=>notice(e.message,true));};
 $('creatorPrev').onclick=()=>{creatorPage--;loadCreators().catch(e=>notice(e.message,true));};
 $('creatorNext').onclick=()=>{creatorPage++;loadCreators().catch(e=>notice(e.message,true));};
 $('reload').onclick=()=>currentPage==='comments'?refreshComments():reload();$('openFilters').onclick=openFilters;$('clearNode').onclick=clearNode;$('removeNode').onclick=clearNode;

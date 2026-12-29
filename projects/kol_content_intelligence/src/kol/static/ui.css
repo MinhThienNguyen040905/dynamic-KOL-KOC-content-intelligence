@@ -338,8 +338,7 @@ body.standalone { margin: 0; padding: 0; max-width: none; background: var(--bg);
 .product-v2 .panel-head p {font-size:12px;margin:4px 0 0}
 .product-v2 .directory-tools {display:flex;align-items:center;gap:12px;margin-bottom:22px}
 .product-v2 .directory-tools .table-search {margin:0;max-width:510px;flex:1;background:white;border:1px solid var(--line);border-radius:8px}
-.product-v2 .directory-tools :is(input,select) {min-height:40px;font-size:13px}
-.product-v2 .directory-tools select {background:white;border:1px solid var(--line);padding:0 34px 0 12px;border-radius:8px}
+.product-v2 .directory-tools input {min-height:40px;font-size:13px}
 .product-v2 .directory-source {margin-left:auto;white-space:nowrap}
 .product-v2 .featured-creator {padding:20px 24px;margin-bottom:24px}
 .product-v2 .featured-header {display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px;color:var(--muted);font-size:12px}
@@ -552,7 +551,7 @@ body.standalone { margin: 0; padding: 0; max-width: none; background: var(--bg);
 .product-v2 .table-search,.product-v2 .table-search .icon {color:var(--muted)}
 .product-v2 .table-search input {font-size:14px;color:var(--ink)}
 .product-v2 .directory-tools {margin-bottom:20px}
-.product-v2 .directory-tools :is(input,select) {min-height:44px}
+.product-v2 .directory-tools input {min-height:44px}
 .product-v2 .directory-tools .table-search {padding-inline:11px}
 .product-v2 .directory-source {min-height:44px}
 .product-v2 .featured-creator {padding:22px 26px;background:#edf4ed;border-color:#c4d5c8;box-shadow:0 2px 4px #182b1d06}
@@ -646,7 +645,6 @@ body.standalone { margin: 0; padding: 0; max-width: none; background: var(--bg);
   .product-v2 .page-head{margin-bottom:16px;padding-bottom:12px}
   .product-v2 .directory-tools{flex-wrap:wrap;margin-bottom:16px;gap:8px}
   .product-v2 .directory-tools .table-search{flex:1 0 100%;max-width:none}
-  .product-v2 .directory-tools select{max-width:100%}
   .product-v2 .featured-creator{padding:13px 14px;margin-bottom:16px}
   .product-v2 .featured-main{grid-template-columns:minmax(0,1fr) auto;gap:10px}
   .product-v2 .featured-main .creator-initials{width:38px;height:38px}
