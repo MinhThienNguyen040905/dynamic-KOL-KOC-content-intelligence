@@ -380,14 +380,13 @@ body.standalone { margin: 0; padding: 0; max-width: none; background: var(--bg);
 .product-v2 .profile-byline {margin:4px 0 0;font-size:12px;color:var(--muted)}
 .product-v2 .profile-heading-actions {display:flex;align-items:center;justify-content:flex-end;gap:9px}
 .product-v2 .context-bar .advanced-controls {margin:12px 0 0;padding:0;border:0;background:none;font-size:12px}
-.product-v2 .creator-tabs {order:2;margin-top:0;margin-bottom:14px;padding:0}
-.product-v2 #creatorOverview {order:1}
-.product-v2 .creator-sections {order:3;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.product-v2 .creator-tabs {margin-top:0;margin-bottom:14px;padding:0}
+.product-v2 .creator-sections {display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 .product-v2 .creator-sections :is(#topics,#source) {margin:0}
 .product-v2 .profile-extra {margin:14px 0 18px;color:var(--muted)}
 .product-v2 .profile-extra > summary {font-size:12px;font-weight:650}
 .product-v2 .profile-extra[open] > summary {margin-bottom:14px}
-.product-v2 .monthly-topics {margin:0}
+.product-v2 .monthly-topics {margin:0 0 14px}
 .product-v2 .monthly-topics .panel-head {border-bottom:1px solid var(--line)}
 .product-v2 .month-filters {display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .product-v2 .monthly-body {gap:0;grid-template-columns:minmax(0,2.04fr) minmax(0,1fr);padding:0}

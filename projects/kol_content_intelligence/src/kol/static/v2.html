@@ -323,16 +323,17 @@ a.activity-item-title:hover strong {color:#176b56;text-decoration:underline}
     <div class="pagination"><button class="btn" type="button" id="browseRuns">Xem theo phiên dữ liệu</button><div class="page-buttons"><button class="icon-btn" id="creatorPrev" aria-label="Trang creator trước">‹</button><span class="page-number" id="creatorPageNumber">1</span><button class="icon-btn" id="creatorNext" aria-label="Trang creator sau">›</button></div></div>
   </section>
 </section>
-<div class="creator-detail-column"><section id="creatorProfile" data-page="creators" hidden aria-label="Hồ sơ và nội dung creator"><div class="creator-tabs" role="tablist" aria-label="Nội dung hồ sơ">
-<button id="creatorTab-overview" role="tab" aria-selected="true" aria-controls="creatorOverview" data-creator-tab="overview">Tổng quan</button>
-<button id="creatorTab-posts" role="tab" aria-selected="false" aria-controls="source" tabindex="-1" data-creator-tab="posts">Bài đăng</button>
-<button id="creatorTab-topics" role="tab" aria-selected="false" aria-controls="topics" tabindex="-1" data-creator-tab="topics">Cây chủ đề</button>
-</div><div id="creatorOverview" data-creator-panel="overview" role="tabpanel" aria-labelledby="creatorTab-overview">
+<div class="creator-detail-column"><section id="creatorProfile" data-page="creators" hidden aria-label="Hồ sơ và nội dung creator">
 <section class="panel monthly-topics" id="monthlyTopics" aria-labelledby="monthlyTitle" hidden>
 <div class="panel-head"><div><h2 id="monthlyTitle">Tỷ trọng chủ đề theo tháng</h2><p id="monthlyVersion"></p></div>
 <div class="month-filters"><label class="field-inline">Chủ đề<select id="monthlyTopic"></select></label><label class="field-inline">Tháng<select id="monthlyPeriod"></select></label></div></div>
 <div class="monthly-body"><div class="monthly-chart-region"><p class="month-highlight" id="monthHighlight" aria-live="polite"></p><div id="monthlyChart"></div><details class="month-table" id="monthTable"><summary>Số liệu theo tháng</summary><div id="monthlyRows"></div></details><p class="month-legend" id="monthlyLegend"></p></div>
 <div class="month-sources" id="monthlySources" aria-live="polite"></div></div></section>
+<div class="creator-tabs" role="tablist" aria-label="Nội dung hồ sơ">
+<button id="creatorTab-overview" role="tab" aria-selected="true" aria-controls="creatorOverview" data-creator-tab="overview">Tổng quan</button>
+<button id="creatorTab-posts" role="tab" aria-selected="false" aria-controls="source" tabindex="-1" data-creator-tab="posts">Bài đăng</button>
+<button id="creatorTab-topics" role="tab" aria-selected="false" aria-controls="topics" tabindex="-1" data-creator-tab="topics">Cây chủ đề</button>
+</div><div id="creatorOverview" data-creator-panel="overview" role="tabpanel" aria-labelledby="creatorTab-overview">
 <details class="profile-extra"><summary>Thêm thông tin hồ sơ</summary><details class="profile-identity"><summary>Tài khoản và phạm vi hồ sơ</summary><div class="creator-banner" id="creatorBanner" hidden></div></details>
 <section class="metrics" aria-label="Tổng quan tiến độ">
 <article class="metric"><div class="metric-top">Tổng bài gốc<span class="metric-icon"><svg class="icon"><use href="#i-file"/></svg></span></div><strong id="metricTotal">—</strong><div class="metric-foot">Mỗi bài được tính một lần</div><div class="metric-line" style="width:100%"></div></article>

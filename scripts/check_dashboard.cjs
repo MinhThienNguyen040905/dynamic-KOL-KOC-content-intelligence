@@ -268,6 +268,15 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   assert.match($('monthlySources').textContent,/Chưa có bài nguồn/);assert.equal($('monthlyRows').lastChild.disabled,false);
   assert($('monthlyChart').querySelector('svg'));
   assert.match($('monthlyRows').firstChild.textContent,/\+100 điểm %/);
+  const chart=$('monthlyChart').firstChild,selectedMonth=$('monthlyPeriod').value;
+  assert.equal($('monthlyTopics').nextElementSibling.getAttribute('role'),'tablist');
+  for(const tab of ['posts','topics','overview']){
+    $('creatorTab-'+tab).click();
+    assert.equal($('monthlyTopics').hidden,false);
+    assert.equal($('monthlyTopics').closest('[data-creator-panel]'),null);
+    assert.equal($('monthlyChart').firstChild,chart);
+    assert.equal($('monthlyPeriod').value,selectedMonth);
+  }
   profile.evidence.pop();profile.partitions=[];await w.view();
   $('creatorTab-posts').click();assert.equal($('creatorOverview').hidden,true);assert.equal($('source').hidden,false);
   $('creatorTab-posts').dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
