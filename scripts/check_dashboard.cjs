@@ -30,10 +30,9 @@ const dom=new JSDOM(html,{url:'http://localhost:8000',runScripts:'dangerously',p
   w.matchMedia=()=>({get matches(){return mobile;},addEventListener(){}});
   w.setInterval=()=>0;w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(){this.open=false;};
   w.fetch=async(url,options)=>{
-    assert(!options?.method||['/simulations','/import-drive','/reprocess','/automation/watches'].some(p=>url.includes(p)),'Only explicit mocked form mutations allowed');calls.push(url);
+    assert(!options?.method||['/simulations','/reprocess','/automation/watches'].some(p=>url.includes(p)),'Only explicit mocked form mutations allowed');calls.push(url);
     if(options?.method)mutations.push({url,body:JSON.parse(options.body),method:options.method});
     if(url.endsWith('/classifiers'))return Response.json({default:'ollama',classifiers:[{id:'ollama',configured:true},{id:'trained',configured:trainedConfigured}]});
-    if(url.endsWith('/import-drive'))return Response.json({import_id:'mock-import'});
     if(url.endsWith('/reprocess'))return Response.json({jobs:['mock-job']});
     if(url.endsWith('/automation/watches')&&options?.method==='POST')return Response.json({url:'https://www.tiktok.com/@fixture'});
     if(url.endsWith('/automation/watches/fixture/classifier'))return Response.json({watch_id:'fixture'});
@@ -129,7 +128,7 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   assert.equal($('activityRows').querySelectorAll('img').length,1);assert.match($('activityRows').querySelector('strong').textContent,/<img/);
   $('activityRows').querySelector('a.activity-item-title').click();assert.equal(sourceClicks.length,1);assert.equal($('detailDialog').open,false);
   const ids=[...w.document.querySelectorAll('[id]')].map(n=>n.id);assert.equal(ids.length,new Set(ids).size);
-  for(const prefix of ['import','reprocess','watch']){
+  for(const prefix of ['reprocess','watch']){
     assert.equal($(prefix+'Classifier').value,'ollama');
     assert.equal($(prefix+'Classifier').options[1].disabled,true);
     assert.equal($(prefix+'FallbackRow').hidden,true);
@@ -166,7 +165,7 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   await sim('simulationStop').onclick();assert.match(sim('simulationText').textContent,/Đã dừng/);
   assert.equal(sim('simulationStart').disabled,false);
   trainedConfigured=true;await w.loadClassifierOptions();
-  for(const prefix of ['import','reprocess','watch']){
+  for(const prefix of ['reprocess','watch']){
     assert.equal($(prefix+'Classifier').options[1].disabled,false);
     $(prefix+'Classifier').value='trained';$(prefix+'Classifier').onchange();
     $(prefix+'Fallback').checked=false;
@@ -181,8 +180,6 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   await sim('simulationForm').onsubmit({preventDefault(){}});
   assert.deepEqual(mutations.findLast(m=>m.url.endsWith('/simulations')).body.policy,{stt:false,ocr:true,classifier_backend:'trained',trained_fallback:false});
   await sim('simulationStop').onclick();
-  await $('importForm').onsubmit({preventDefault(){}});w.clearTimeout(w.eval('importTimer'));
-  assert.equal(mutations.findLast(m=>m.url.endsWith('/import-drive')).body.policy.classifier_backend,'trained');
   await $('reprocessForm').onsubmit({preventDefault(){}});
   assert.equal(mutations.findLast(m=>m.url.endsWith('/reprocess')).body.policy.trained_fallback,false);
   await $('watchForm').onsubmit({preventDefault(){}});
@@ -191,7 +188,7 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   $('source-fixtureFallback').checked=false;
   const sourceControls=$('source-fixtureClassifier').closest('details');await sourceControls.querySelector('button').onclick();
   assert.deepEqual(mutations.findLast(m=>m.url.endsWith('/classifier')).body,{classifier_backend:'trained',trained_fallback:false});
-  for(const prefix of ['import','reprocess','watch']){$(prefix+'Classifier').value='ollama';$(prefix+'Classifier').onchange();}
+  for(const prefix of ['reprocess','watch']){$(prefix+'Classifier').value='ollama';$(prefix+'Classifier').onchange();}
   clickView('creators');assert.equal($('overview').hidden,true);assert.equal($('creatorDirectory').hidden,false);assert.equal($('creatorProfile').hidden,false);assert.equal($('operations').hidden,true);
   assert.equal(w.document.querySelector('nav [aria-current=page]').dataset.view,'creators');assert.equal($('creatorCards').querySelector('[role=progressbar]').getAttribute('aria-valuenow'),'80');
   $('creatorCards').querySelector('.creator-card').click();await waitFor(()=>scrollEvents.includes('contextBar'));
@@ -229,7 +226,8 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   profile.evidence[0].url='https://www.tiktok.com/@fixture/video/123';profile.evidence[0].thumbnail_url=previewUrl;await w.view();
   clickView('operations');assert.equal($('creatorProfile').hidden,true);assert.equal($('operations').hidden,false);assert.equal($('contextBar').hidden,false);assert.equal(w.document.querySelector('.watch-audit').open,false);
   $('operationHistory').open=true;await w.loadJobs();assert(calls.some(url=>url.includes('/jobs')));
-  $('openImport').click();assert($('importDialog').open);$('importDialog').close();
+  for(const id of ['navImport','openImport','importDialog'])assert.equal($(id),null);
+  assert.doesNotMatch($('operations').textContent,/Nhập Drive/);
   clickView('overview');assert.equal($('contextBar').hidden,true);
   overviewFailure=true;await w.loadOverview();assert.equal($('activityHero').dataset.stale,'true');assert.match($('activityTitle').textContent,/Chưa đọc được/);await w.loadAutomation();assert.match($('activityTitle').textContent,/Chưa đọc được/);
   overviewFailure=false;

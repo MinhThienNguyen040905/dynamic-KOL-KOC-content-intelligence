@@ -22,7 +22,7 @@ Máy dự án lưu đường dẫn môi trường Python, checkpoint, cache VnCo
 
 ## Thao tác trên giao diện
 
-Trường **Mô hình phân tích** xuất hiện khi nhập Drive, giả lập streaming, đăng ký nguồn theo dõi và phân loại lại. Giá trị ban đầu lấy từ cấu hình dashboard. Khi chưa cấu hình endpoint trained, lựa chọn trained hiện **chưa cấu hình** và bị vô hiệu hóa.
+Trường **Mô hình phân tích** xuất hiện khi giả lập streaming, đăng ký nguồn theo dõi và phân loại lại. Giá trị ban đầu lấy từ cấu hình dashboard. Khi chưa cấu hình endpoint trained, lựa chọn trained hiện **chưa cấu hình** và bị vô hiệu hóa.
 
 Với nguồn theo dõi đã có: Vận hành → nguồn → **Đổi mô hình** → chọn model và chính sách dự phòng → **Lưu cho các lượt thu tiếp theo**. Việc này không thay đổi các job đã xếp hàng. Các job đó tiếp tục dùng policy đã lưu; collector chụp policy nguồn khi claim lượt thu mới. Các form nhập/giả lập/phân loại lại giữ lựa chọn cho chính lượt được tạo, không có công tắc toàn cục làm thay đổi các job khác.
 

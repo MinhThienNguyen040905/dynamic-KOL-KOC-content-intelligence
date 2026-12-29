@@ -33,7 +33,7 @@ thu được bài do lỗi đọc feed; không coi code/test là bằng chứng 
 | Công việc bền vững, lease/heartbeat, trạng thái/lỗi và outbox | `kol.v2_store`, `kol.v2_worker` |
 | Kafka raw/request/result/DLQ và hai query Spark riêng | `kol.v2_events`, `kol.v2_streaming` |
 | Canonical PostgreSQL, profile theo cây/thời gian, lọc cha và bài nguồn | `kol.v2_store`, `kol.v2_api` |
-| Dashboard V2, nhập Drive, tiến độ, lọc phiên bản và phân loại lại | `/`, `projects/kol_content_intelligence/src/kol/static/v2.html` |
+| Dashboard V2, tiến độ, lọc phiên bản và phân loại lại | `/`, `projects/kol_content_intelligence/src/kol/static/v2.html` |
 | Tự phân loại lại khi digest model/prompt/cây đổi | `kol.v2_worker.reconcile` |
 | Airflow nhập Drive → chờ hoàn tất profile | `dags/kol_v2_pipeline.py` |
 
@@ -103,9 +103,8 @@ lại sau reboot. Không chạy hai worker với cấu hình filesystem/model kh
 
 ## Nhập Drive và đưa bài vào hàng đợi
 
-Dashboard: bấm **Nhập nội dung** để mở hộp nhập, chọn lượt cào, phiên dữ liệu,
-giới hạn số bài, bật/tắt STT và OCR rồi bấm
-**Nhập và xử lý**. Import chỉ tải metadata; media worker materialize từng file khi xử lý.
+Nhập Drive qua API `POST /v2/pipeline/import-drive`, DAG `kol_v2_pipeline` hoặc CLI.
+Import chỉ tải metadata theo mặc định; media worker materialize từng file khi xử lý.
 Lượt nhập sau bỏ qua source/revision đã có trong cùng phiên, lấy các bài tiếp theo.
 Raw, collection warnings, Drive metadata và audio track chưa được schema main nhận
 được giữ trong provenance. `duration_seconds` đã được schema main hỗ trợ. Không sửa

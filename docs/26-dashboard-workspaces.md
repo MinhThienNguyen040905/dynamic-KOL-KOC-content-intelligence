@@ -13,7 +13,7 @@ xử lý, phạm vi và phân loại lại nằm trong mục mở rộng. Bookma
 | `#overview` | Hoạt động hiện tại, bài hoàn tất/đang phân tích/đang chờ, kết quả gần đây, dữ liệu cần kiểm tra, lượt thu thập tiếp theo |
 | `#creators` | Danh sách creator và tiến độ; chọn thẻ để tới hồ sơ, biểu đồ, cây chủ đề và bài gốc |
 | `#comments` | Lọc bình luận theo creator, xem phản ứng, trích dẫn, tiến độ thu mẫu và ngân sách API. Link cũ `/comments` chuyển đến đây, giữ bộ lọc creator. |
-| `#operations` | Lịch nguồn, tạm dừng/tiếp tục, chi tiết thu thập, nhập Drive, lịch sử job và phân loại lại theo phiên |
+| `#operations` | Lịch nguồn, tạm dừng/tiếp tục, chi tiết thu thập, lịch sử job và phân loại lại theo phiên |
 
 Tổng quan gom bốn chỉ số vào một dải; mở **Lịch thu thập và tiến độ từng bước** để xem từng khâu.
 Trang Creator có danh sách chọn bên trái và hồ sơ bên phải trên desktop.
@@ -129,5 +129,5 @@ python scripts/check_streaming.py tests/test_dashboard_status.py tests/test_crea
 DOM check mock toàn bộ HTTP, gồm điều hướng ba mục, global/creator độc lập,
 profile chậm, lỗi cũ, safe text, mất kết nối/phục hồi, lỗi nguồn, chi tiết đa nhãn,
 dialog và menu mobile. Kiểm tra DB chạy trong schema tạm, không dùng fixture live.
-Nhập Drive/đăng ký/tạm dừng nguồn/phân loại lại được regression bằng mock; kiểm tra
+Đăng ký/tạm dừng nguồn và phân loại lại được kiểm tra bằng mock; kiểm tra
 trên trình duyệt thật chỉ thực hiện thao tác đọc, không gọi crawl/model để thử UI.

@@ -1,6 +1,11 @@
 # Ngữ cảnh và tiến độ dự án cho phiên làm việc mới
 
-**Cập nhật: 27/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md) và đối chiếu code, artifact hiện tại.
+**Cập nhật: 29/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md) và đối chiếu code, artifact hiện tại.
+
+### Gỡ Nhập Drive khỏi dashboard — 29/12/2026
+
+- Dashboard bỏ nút, hộp thoại và lối tắt nhập Drive. Trang /simulation tiếp tục phát lại bài từ Drive. Nhập trực tiếp vẫn có qua API, DAG và CLI.
+- Bộ kiểm tra DOM đạt. Đã cập nhật HTML trong container API đang chạy và kiểm tra dashboard, trang giả lập, pipeline health đều trả HTTP 200. Cần build lại image ứng dụng trước khi tạo lại container API để giữ thay đổi này.
 
 ### Hiện ảnh bài đang xử lý và chờ — 27/12/2026
 

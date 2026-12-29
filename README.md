@@ -76,13 +76,13 @@ docker compose ps -a
 | Theo dõi streaming | http://localhost:8000/streaming |
 
 Dashboard gồm **Tổng quan**, **Creator theo dõi** và **Vận hành**: tiến độ toàn hệ
-thống hiển thị ngay đầu trang; chi tiết job, lịch nguồn và nhập Drive nằm trong
+thống hiển thị ngay đầu trang; chi tiết job và lịch nguồn nằm trong
 Vận hành. Xem [bố cục và ý nghĩa số liệu](docs/26-dashboard-workspaces.md).
 
 Airflow dùng tài khoản `admin`; mật khẩu khởi tạo lấy từ `AIRFLOW_ADMIN_PASSWORD` trong `.env`, mặc định local là `airflow_local_dev`. Volume auth giữ mật khẩu sau lần đầu.
 
-Có thể chọn **Ollama** hoặc **model đã train cho văn bản** khi nhập Drive,
-theo dõi nguồn và phân loại lại. Kiểm thử phát lại bài từ Drive ở trang riêng
+Có thể chọn **Ollama** hoặc **model đã train cho văn bản** khi theo dõi nguồn,
+giả lập streaming và phân loại lại. Kiểm thử phát lại bài từ Drive ở trang riêng
 `http://localhost:8000/simulation`. Máy dự án dùng PhoBERT 016 qua predictor
 local. Cấu hình `V2_DEFAULT_CLASSIFIER` xác định lựa chọn ban đầu trên dashboard.
 Xem [cách khởi động predictor và chính sách dự phòng](docs/30-trained-classifier.md).
