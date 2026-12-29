@@ -13,6 +13,11 @@ from kol.streaming_profiles import lock_content, refresh
 from kol.taxonomy import Taxonomy, taxonomy_scope
 from kol.v2_events import ContentEnvelope
 
+JOB_HISTORY_COLUMNS = """job_id,run_id,content_key,state,error,attempts,updated_at,
+    left(coalesce(nullif(request->'content'->>'title',''),
+        nullif(request->'content'->>'caption',''),
+        nullif(request->'content'->>'text','')),240) AS title"""
+
 
 def submit(envelope: ContentEnvelope, transport="database", *, connection=None, automatic=False):
     request = envelope.request

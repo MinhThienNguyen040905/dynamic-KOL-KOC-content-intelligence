@@ -390,7 +390,13 @@ a.activity-item-title:hover strong {color:#176b56;text-decoration:underline}
 </section>
 <aside id="reviewInspector" hidden aria-label="Chi tiết bài rà soát"></aside>
 </div><div id="attentionPostActionStatus" role="status" class="message"></div>
-<details class="operations-history" id="operationHistory"><summary>Lịch sử xử lý và phân loại lại</summary><section class="panel jobs-panel" id="processing"><div class="panel-head"><div><h2>Lịch sử xử lý</h2><p>Các lượt xử lý của hồ sơ đang chọn, bao gồm lịch sử lỗi đã được thay thế.</p></div><button class="btn" id="openReprocess"><svg class="icon"><use href="#i-refresh"/></svg>Phân loại lại</button></div><div class="table-scroll"><table><thead><tr><th>Nội dung</th><th>Trạng thái</th><th>Thông tin xử lý</th><th>Cập nhật</th></tr></thead><tbody id="jobs"><tr><td colspan="4" class="empty-cell">Đang tải tiến độ…</td></tr></tbody></table></div><div class="pagination"><span id="jobsInfo">Tối đa 100 lượt xử lý gần nhất</span><button class="btn" id="toggleJobs">Xem thêm</button></div></section>
+<details class="operations-history" id="operationHistory">
+<summary>Lịch sử xử lý</summary>
+<section class="jobs-panel" id="processing" aria-label="Các lượt xử lý">
+<div class="history-actions"><p id="jobsScopeHint">Chọn creator hoặc phiên để xem các lượt xử lý, kể cả lượt lỗi đã được thay thế.</p><button class="btn" id="openReprocess" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>Phân loại lại theo phiên</button></div>
+<div class="table-scroll"><table><thead><tr><th>Bài đăng</th><th>Trạng thái</th><th>Chi tiết lượt</th><th>Cập nhật</th></tr></thead><tbody id="jobs"><tr><td colspan="4" class="empty-cell">Đang tải lịch sử…</td></tr></tbody></table></div>
+<div class="pagination"><span id="jobsInfo" role="status">Tối đa 100 lượt xử lý gần nhất</span><div class="page-buttons" id="jobsPager" hidden><button class="btn" id="jobsPrev" type="button" aria-controls="jobs">Trang trước</button><button class="btn" id="jobsNext" type="button" aria-controls="jobs">Trang sau</button></div></div>
+</section>
 </details><div class="technical-links"><a class="btn" href="/streaming">Chi tiết streaming ↗</a><a class="text-link" href="/docs" target="_blank" rel="noopener">API ↗</a><a class="text-link" href="/legacy">Prototype V1 ↗</a></div></section>
 <footer class="footer"><span>KOL Content Intelligence · Nhãn tự động cần được người duyệt xác nhận.</span><span>Dự án SE363</span></footer>
 </main></div>
@@ -426,7 +432,7 @@ a.activity-item-title:hover strong {color:#176b56;text-decoration:underline}
 const $=id=>document.getElementById(id),base='/v2/pipeline';
 const palette=['#9b85dc','#81b8a3','#eac28d','#bba2d1','#9bbfda','#dbafbf','#a9c4a2','#babacf'];
 const statuses={classified:['Đã phân loại','green'],needs_review:['Cần rà soát','orange'],insufficient_information:['Thiếu thông tin','gray'],out_of_taxonomy:['Ngoài cây chủ đề','red'],queued:['Đang chờ','gray'],running:['Đang xử lý','orange'],awaiting_sink:['Đang lưu kết quả','orange'],completed:['Hoàn tất','green'],failed:['Có lỗi','red'],superseded:['Đã thay thế','gray']};
-let trees=[],selectedNode=null,lastProfile=null,treeProfile=null,allJobs=[],showAllJobs=false,page=1,requestId=0,filters={},activeRequest=false;
+let trees=[],selectedNode=null,lastProfile=null,treeProfile=null,allJobs=[],page=1,requestId=0,filters={},activeRequest=false;
 let expanded=new Set(),modelVersions=new Set();
 const commentsEnabled=document.body.dataset.commentsEnabled==='true';
 document.querySelector('nav [data-view=comments]').hidden=!commentsEnabled;
@@ -668,13 +674,15 @@ function chooseCreator(key,{stayHere=false}={}){
 }
 function profileQuery(){const q=new URLSearchParams(isCreatorScope()?{}:{run_id:$('run').value});for(const[k,v]of Object.entries(filters))if(v&&(!isCreatorScope()||k!=='creator_id'))q.set(k,v);return q;}
 let profileErrorMessage='',jobsRequest=0,jobsScope='';
+const jobsPageSize=5;
+let jobsPage=0;
 function visibleJobHistory(){return currentPage==='operations'&&$('operationHistory').open;}
 function jobsPath(){return scopedPath('jobs',new URLSearchParams(isCreatorScope()?{}:{run_id:$('run').value}));}
 async function loadJobs(){
   if(!visibleJobHistory()||!hasSelection())return;
   const id=++jobsRequest,path=jobsPath();
   if(path!==jobsScope){
-    jobsScope=path;allJobs=[];renderJobs();
+    jobsScope=path;jobsPage=0;allJobs=[];renderJobs();
     $('jobsInfo').textContent='Đang tải lịch sử xử lý…';
   }
   try{
@@ -1064,10 +1072,35 @@ function renderContents(){
   $('pageInfo').textContent=rows.length?((page-1)*pageSize+1)+'–'+Math.min(page*pageSize,rows.length)+' trong '+fmt(rows.length)+' bài':'Chưa có nội dung';$('pageNumber').textContent=page;$('prevPage').disabled=page<=1;$('nextPage').disabled=page>=pages;$('nodeTag').hidden=!selectedNode;$('nodeTagName').textContent=selectedNode?nodeName(selectedNode):'';
 }
 function renderJobs(){
-  $('jobs').replaceChildren();const jobs=showAllJobs?allJobs:allJobs.slice(0,5);
-  jobs.forEach(j=>{const row=el('tr'),cell=el('td'),b=el('button','Bài đăng · '+j.content_key.slice(0,10),'post-title');b.onclick=()=>showContent(j.content_key);cell.append(b,el('div',(j.run_id?j.run_id+' · ':'')+j.job_id.slice(0,12),'date job-id'));const state=el('td');state.append(pill(j.state));const info=j.error?'Lỗi '+(j.error.http_status||j.error.error_type||'xử lý')+' · kiểm tra trước khi phân loại lại':'Lượt xử lý '+j.attempts;row.append(cell,state,el('td',info),el('td',date(j.updated_at)));$('jobs').append(row);});
-  if(!jobs.length)empty('jobs','Chưa có lượt xử lý trong phạm vi này.',4);$('jobsInfo').textContent='Hiển thị '+jobs.length+' / '+allJobs.length+' lượt gần nhất (tối đa 100)';$('toggleJobs').textContent=showAllJobs?'Thu gọn':'Xem thêm';$('toggleJobs').hidden=allJobs.length<=5;
-  $('openReprocess').disabled=isCreatorScope()||!$('run').value;$('openReprocess').title=isCreatorScope()?'Chuyển sang xem theo phiên để phân loại lại một phiên cụ thể.':'';
+  const lastPage=Math.max(0,Math.ceil(allJobs.length/jobsPageSize)-1);
+  jobsPage=Math.max(0,Math.min(jobsPage,lastPage));
+  const offset=jobsPage*jobsPageSize;
+  const jobs=allJobs.slice(offset,offset+jobsPageSize);
+  $('jobs').replaceChildren();
+  for(const job of jobs){
+    const row=el('tr'),cell=el('td'),title=el('button',job.title||'Bài đăng chưa có tiêu đề','post-title');
+    title.type='button';
+    title.onclick=()=>showContent(job.content_key,job.job_id,job.run_id);
+    cell.append(title);
+    if(isCreatorScope()&&job.run_id){
+      const run=el('small','Phiên '+shortRun(job.run_id),'date');
+      run.title=job.run_id;cell.append(run);
+    }
+    const state=el('td');state.append(pill(job.state));
+    const info=job.error?'Lỗi '+(job.error.http_status||job.error.error_type||'xử lý'):'Lượt '+fmt(job.attempts);
+    row.append(cell,state,el('td',info),el('td',dateTime(job.updated_at)));$('jobs').append(row);
+  }
+  if(!jobs.length)empty('jobs',hasSelection()?'Chưa có lượt xử lý trong phạm vi này.':'Chọn creator hoặc phiên để xem lịch sử.',4);
+  $('jobsInfo').textContent=allJobs.length
+    ?'Lượt '+fmt(offset+1)+'–'+fmt(offset+jobs.length)+' / '+fmt(allJobs.length):'';
+  $('jobsPager').hidden=lastPage===0;
+  $('jobsPrev').disabled=jobsPage===0;
+  $('jobsNext').disabled=jobsPage===lastPage;
+  const canReprocess=!isCreatorScope()&&!!$('run').value;
+  $('openReprocess').hidden=!canReprocess;$('openReprocess').disabled=!canReprocess;
+  $('jobsScopeHint').textContent=canReprocess
+    ?'Theo dõi từng lượt của phiên đang chọn. Phân loại lại sẽ tạo lượt mới và giữ lịch sử.'
+    :'Xem các lượt của creator đang chọn. Để phân loại lại một phiên, chuyển phạm vi sang Theo phiên dữ liệu.';
 }
 function updateFilters(){const n=Object.entries(filters).filter(([key,value])=>value&&(!isCreatorScope()||key!=='creator_id')).length;$('filterCount').textContent=n?'('+n+')':'';const period=filters.since||filters.until?(filters.since?date(filters.since):'Đầu kỳ')+' → '+(filters.until?'trước '+date(filters.until):'hiện tại'):'Mọi thời điểm';$('filterSummary').textContent=(isCreatorScope()?'Tất cả phiên của tài khoản':filters.creator_id||'Tất cả creator')+' · '+period;}
 let manualLabelTarget=null,manualTaxonomy=null,manualChoices=new Map(),manualChildren=new Map(),manualLabelRequest=0;
@@ -1304,7 +1337,7 @@ async function updateScope(){
   $('creatorBanner').hidden=true;updateFilters();try{if(isCreatorScope())await loadCreators(true);if(hasSelection())view();else renderNoRun();}catch(e){notice(e.message,true);}
 }
 $('scope').onchange=updateScope;
-$('creatorAccount').onchange=()=>chooseCreator($('creatorAccount').value);
+$('creatorAccount').onchange=()=>chooseCreator($('creatorAccount').value,{stayHere:currentPage==='operations'});
 let creatorSearchTimer;
 $('creatorSearch').oninput=()=>{clearTimeout(creatorSearchTimer);creatorSearchTimer=setTimeout(()=>{creatorPage=0;loadCreators().catch(e=>notice(e.message,true));},250);};
 $('creatorPlatform').onchange=()=>{creatorPage=0;loadCreators().catch(e=>notice(e.message,true));};
@@ -1312,7 +1345,9 @@ $('creatorPrev').onclick=()=>{creatorPage--;loadCreators().catch(e=>notice(e.mes
 $('creatorNext').onclick=()=>{creatorPage++;loadCreators().catch(e=>notice(e.message,true));};
 $('reload').onclick=()=>currentPage==='comments'?refreshComments():reload();$('openFilters').onclick=openFilters;$('clearNode').onclick=clearNode;$('removeNode').onclick=clearNode;
 $('run').onchange=()=>{requestId++;selectedNode=null;page=1;modelVersions=new Set();filters.model_version='';if(hasSelection())view();else renderNoRun();};
-$('treeSearch').oninput=renderTree;$('contentSearch').oninput=()=>{page=1;renderContents();};$('prevPage').onclick=()=>{page--;renderContents();};$('nextPage').onclick=()=>{page++;renderContents();};$('toggleJobs').onclick=()=>{showAllJobs=!showAllJobs;renderJobs();};
+$('treeSearch').oninput=renderTree;$('contentSearch').oninput=()=>{page=1;renderContents();};$('prevPage').onclick=()=>{page--;renderContents();};$('nextPage').onclick=()=>{page++;renderContents();};
+$('jobsPrev').onclick=()=>{jobsPage--;renderJobs();if($('jobsPrev').disabled)$('jobsNext').focus({preventScroll:true});};
+$('jobsNext').onclick=()=>{jobsPage++;renderJobs();if($('jobsNext').disabled)$('jobsPrev').focus({preventScroll:true});};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{
   if(b.dataset.close==='detailDialog'&&reviewTarget)closeReview();else $(b.dataset.close).close();
 });
@@ -1633,9 +1668,20 @@ function setPage(name,{updateHash=true,focus=true}={}){
   if(currentPage!==name&&$('watchDialog').dataset.inline==='true')$('watchDialog').close();
   currentPage=name;
   document.querySelectorAll('[data-page]').forEach(node=>{node.hidden=node.dataset.page!==name;});
-  if(name==='creators')$('creatorProfile').prepend($('contextBar'));
+  const context=$('contextBar'),scopeControls=context.querySelector('.advanced-controls');
+  if(name==='creators'&&context.parentElement!==$('creatorProfile')){
+    if(context.dataset.historyExpanded!==undefined){
+      scopeControls.open=context.dataset.historyExpanded==='true';
+      delete context.dataset.historyExpanded;
+    }
+    $('creatorProfile').prepend(context);
+  }
   if(name==='operations'){
-    $('operationHistory').insertBefore($('contextBar'),$('processing'));
+    if(context.parentElement!==$('operationHistory')){
+      context.dataset.historyExpanded=String(scopeControls.open);
+      scopeControls.open=true;
+      $('operationHistory').insertBefore(context,$('processing'));
+    }
     if(updateHash)chooseActivity('review',{updateHash:false});
     if(activitySelection==='review')loadAttentionPosts();
     loadJobs();loadOverview();

@@ -8,7 +8,7 @@ from urllib.parse import unquote, urlsplit
 
 from kol.db import connect
 from kol.source_profiles import public_avatar_url
-from kol.v2_store import summarize
+from kol.v2_store import JOB_HISTORY_COLUMNS, summarize
 
 
 def account_key(source, creator_id):
@@ -262,7 +262,7 @@ def jobs(key, limit=100):
     source, creator_id = account_identity(key)
     with connect() as conn:
         return conn.execute(
-            """SELECT job_id,run_id,content_key,state,error,attempts,updated_at
+            f"""SELECT {JOB_HISTORY_COLUMNS}
             FROM v2_jobs WHERE request->'content'->>'source'=%s
                 AND request->'content'->>'creator_id'=%s
             ORDER BY sequence DESC LIMIT %s""",

@@ -614,6 +614,29 @@ body.standalone { margin: 0; padding: 0; max-width: none; background: var(--bg);
 .product-v2 .form-field :is(input,select) {font-size:14px}
 .product-v2 .footer {color:var(--muted);margin-top:26px;font-size:11px}
 .product-v2 .brand,.product-v2 summary {color:var(--purple)}
+.product-v2 .operations-history {--history-padding:20px}
+.product-v2 .operations-history > summary {margin:0;padding:15px var(--history-padding);color:var(--ink)}
+.product-v2 .operations-history > .context-bar {
+  margin:0;padding:14px var(--history-padding);border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+}
+.product-v2 .operations-history .context-bar :is(.profile-breadcrumb,.filter-divider,.filter-spacer,#filterSummary,#updated,#openFilters) {display:none}
+.product-v2 .operations-history .context-heading h2 {margin:0;font-size:20px}
+.product-v2 .operations-history .context-heading .creator-initials {width:44px;height:44px}
+.product-v2 .operations-history .profile-heading-actions {flex-shrink:0}
+.product-v2 .operations-history .advanced-controls {margin:12px 0 0}
+.product-v2 .operations-history .advanced-controls[open] .filterbar {margin-top:8px}
+.product-v2 .operations-history .filterbar {background:none;padding:0;gap:12px}
+.product-v2 .operations-history .field-inline {color:var(--ink);font-weight:600}
+.product-v2 .operations-history .field-inline select {width:min(42vw,380px);min-height:38px;font-weight:500}
+.product-v2 .history-actions {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px var(--history-padding)}
+.product-v2 .history-actions p {color:var(--muted);font-size:13px}
+.product-v2 .history-actions button {flex-shrink:0}
+.product-v2 #processing .post-title {max-width:460px;margin:0;line-height:1.5}
+.product-v2 #processing td {padding:10px var(--history-padding)}
+.product-v2 #processing th {padding:10px var(--history-padding);font-size:12px;text-transform:none;letter-spacing:0}
+.product-v2 #processing td small {display:block}
+.product-v2 #processing .pagination {padding:10px var(--history-padding)}
+.product-v2 #processing .pagination:has(#jobsInfo:empty):has(#jobsPager[hidden]) {display:none}
 @media(max-width:760px){
   .product-v2 .product-header{min-height:53px;padding-inline:16px}
   .product-v2 .product-subtitle{display:none}
@@ -693,4 +716,13 @@ body.standalone { margin: 0; padding: 0; max-width: none; background: var(--bg);
   .product-v2 .month-filters select {max-width:min(190px,46vw)}
   .product-v2 .month-highlight {font-size:13px}
   .product-v2 .review-workspace.has-inspector .watch-actions .btn {min-height:44px}
+  .product-v2 .operations-history {--history-padding:14px}
+  .product-v2 .operations-history .field-inline {flex:1 0 100%;justify-content:space-between}
+  .product-v2 .operations-history .field-inline select {width:60%;min-height:44px}
+  .product-v2 .history-actions {align-items:start;flex-direction:column}
+  .product-v2 #processing :is(table,tbody) {display:block;width:100%;min-width:0}
+  .product-v2 #processing thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .product-v2 #processing tr {display:flex;flex-wrap:wrap;gap:5px 12px;border-top:1px solid var(--line);padding:10px var(--history-padding)}
+  .product-v2 #processing td {padding:0;border:0;font-size:12px}
+  .product-v2 #processing td:first-child {flex-basis:100%}
 }

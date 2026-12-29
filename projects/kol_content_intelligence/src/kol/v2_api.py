@@ -264,7 +264,8 @@ def capabilities():
 def jobs(run_id: str, limit: int = Query(default=100, ge=1, le=1000)):
     with connect() as conn:
         return conn.execute(
-            "SELECT job_id,content_key,state,error,attempts,updated_at FROM v2_jobs WHERE run_id=%s ORDER BY sequence DESC LIMIT %s",
+            f"""SELECT {v2_store.JOB_HISTORY_COLUMNS} FROM v2_jobs
+                WHERE run_id=%s ORDER BY sequence DESC LIMIT %s""",
             (run_id, limit),
         ).fetchall()
 

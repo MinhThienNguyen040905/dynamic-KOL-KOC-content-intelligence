@@ -16,7 +16,7 @@ let simulation=null,trainedConfigured=false,driveUnavailable=false,watchRemoved=
 const mutations=[];
 let manualScenario=false,manualSaved=false,batchScenario=false;
 const batchRequests=[];
-let releaseProfile, overviewFailure=false, sourceFailure=false, mobile=false, schedulerOnline=true, profileStatus=200;
+let releaseProfile, holdProfile=false, overviewFailure=false, sourceFailure=false, mobile=false, schedulerOnline=true, profileStatus=200;
 let snapshot={checked_at:'2026-12-15T09:00:00Z',current:{total:30,completed:22,failed:0,needs_review:0},processing:{running:2,queued:4},watches:{enabled:1,next_run_at:'2026-12-15T15:00:00Z'},recent:[{title:'<img src=x onerror=alert(1)>',source:'tiktok',state:'running',updated_at:'2026-12-15T09:00:00Z'}]};
 snapshot.recent[0].url='https://www.tiktok.com/@fixture/video/123';snapshot.recent[0].thumbnail_url=previewUrl;
 snapshot.recent[0].content_key='active-post';snapshot.active_items=[{...snapshot.recent[0],created_at:'2026-12-15T08:59:00Z'}];
@@ -71,9 +71,12 @@ const dom=new JSDOM(html,{url:'http://localhost:8000',runScripts:'dangerously',p
       return Response.json({content:{desired_job_id:manualSaved?'manual':'current',request:{content:{title:'Bài cần xử lý',source:'tiktok',creator_id:'native-id',source_revision:'r1',published_at:current.updated_at}}},history:manualSaved?[current,manual]:[current]});
     }
     if(url.includes('/contents/fixture-post'))return Response.json({content:{desired_job_id:'current',request:{content:{title:'Bài thử nhiều chủ đề',source:'tiktok',creator_id:'native-id',source_revision:'r1',published_at:'2026-12-15T09:00:00Z'}}},history:[{job_id:'older',state:'completed',attempts:1,updated_at:'2026-12-14T09:00:00Z',result:{result:{analysis:{...topicAnalysis,topic_paths:[['beauty']]}}}},{job_id:'current',state:'completed',attempts:1,updated_at:'2026-12-15T09:00:00Z',result:{result:{analysis:topicAnalysis}}}]});
-    if(url.includes('/profile')){if(!releaseProfile&&!w.document.getElementById('creatorProfile').hidden)await new Promise(resolve=>{releaseProfile=resolve;});if(profileStatus!==200)return Response.json({detail:'Person not found'},{status:profileStatus});return Response.json(profile);}
+    if(url.includes('/profile')){if(!releaseProfile&&holdProfile)await new Promise(resolve=>{releaseProfile=resolve;});if(profileStatus!==200)return Response.json({detail:'Person not found'},{status:profileStatus});return Response.json(profile);}
     if(url.startsWith('/v2/pipeline/automation/tasks?'))return Response.json([{watch_id:'source-fixture',state:'completed',updated_at:'2026-12-15T09:00:00Z',report:{accepted:1}}]);
-    if(url.includes('/jobs'))return Response.json([{job_id:'old-error',content_key:'post-1',state:'failed',attempts:1,error:{http_status:502},updated_at:'2026-12-14T09:00:00Z'}]);
+    if(url.includes('/jobs'))return Response.json(Array.from({length:11},(_,index)=>({
+      job_id:index?'fixture-job-'+index:'older',title:'Bài thử lịch sử '+(index+1),run_id:'fixture-only',
+      content_key:'fixture-post',state:'failed',attempts:1,error:{http_status:502},updated_at:'2026-12-14T09:00:00Z',
+    })));
     if(url.endsWith('/drive-runs'))return driveUnavailable?Response.json({detail:'Drive connection unavailable'},{status:503}):Response.json([{name:'Drive fixture'},{name:'Empty fixture'}]);
     if(url.includes('/drive-run-creators?')&&url.includes('Empty+fixture'))return Response.json([]);
     if(url.includes('/drive-run-creators?'))return Response.json([
@@ -115,7 +118,8 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   assert.equal($('operations').hidden,true);
   clickView('operations');assert.equal($('reviewWorkspace').hidden,false);
   $('activity-working').click();
-  $('creatorAccount').value='p1-fixture';$('creatorAccount').onchange();
+  holdProfile=true;$('creatorAccount').value='p1-fixture';$('creatorAccount').onchange();
+  assert.equal($('operations').hidden,false);
   await waitFor(()=>releaseProfile);
   clickView('operations');$('activity-working').click();
   const insightResult=w.eval(`(()=>{
@@ -349,6 +353,24 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   assert.equal($('attentionReprocessAll').disabled,true);
   batchScenario=false;
   $('operationHistory').open=true;await w.loadJobs();assert(calls.some(url=>url.includes('/jobs')));
+  assert.equal($('contextBar').querySelector('.advanced-controls').open,true);
+  assert.equal($('openReprocess').hidden,true);
+  assert.match($('jobs').textContent,/Bài thử lịch sử/);
+  assert.equal($('jobs').rows.length,5);
+  assert.equal($('jobsPrev').disabled,true);
+  $('jobsNext').click();
+  assert.equal($('jobs').rows.length,5);
+  assert.match($('jobsInfo').textContent,/6–10/);
+  await w.loadJobs();
+  assert.match($('jobsInfo').textContent,/6–10/);
+  $('jobsNext').click();
+  assert.equal($('jobs').rows.length,1);
+  assert.equal($('jobsNext').disabled,true);
+  $('jobsPrev').click();$('jobsPrev').click();
+  $('jobs').querySelector('button').click();
+  await waitFor(()=>$('detailBody').querySelector('details.history-item')?.open);
+  assert(calls.some(url=>url.endsWith('/contents/fixture-post?run_id=fixture-only')));
+  $('detailDialog').close();
   for(const id of ['navImport','openImport','importDialog'])assert.equal($(id),null);
   assert.doesNotMatch($('operations').textContent,/Nhập Drive/);
   $('activity-results').click();

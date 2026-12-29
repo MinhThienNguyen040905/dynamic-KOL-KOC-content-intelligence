@@ -269,7 +269,11 @@ def test_http_creator_profile_filters_jobs_detail_and_stable_deep_link(account):
         ).status_code
         == 422
     )
-    assert {j["run_id"] for j in client.get(base + "/jobs").json()} == set(account[1])
+    creator_jobs = client.get(base + "/jobs").json()
+    assert {j["run_id"] for j in creator_jobs} == set(account[1])
+    assert {j["title"] for j in creator_jobs} == {"A skincare guide."}
+    run_jobs = client.get("/v2/pipeline/jobs", params={"run_id": account[1][0]}).json()
+    assert [j["title"] for j in run_jobs] == ["A skincare guide."]
     assert client.get(base + "/contents/" + e.request.content.content_key).status_code == 200
     assert client.get(base + "/contents/not-owned").status_code == 404
     assert (

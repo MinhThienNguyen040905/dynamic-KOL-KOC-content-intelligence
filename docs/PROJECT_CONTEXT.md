@@ -4,6 +4,9 @@
 
 ### Giao diện V2 Mạch Nội Dung — 29/12/2026
 
+- Lịch sử xử lý dùng nút Trang trước và Trang sau, mỗi trang tối đa 5 lượt. Đã triển khai riêng API và kiểm tra chuyển trang trên trình duyệt ở 1440 px và 390 px.
+- Căn lại ảnh, tên creator, nút lọc và bảng trong khung Lịch sử xử lý theo cùng khoảng cách tới mép khung. Đã triển khai riêng API và đo vị trí trên trình duyệt ở 1440 px và 390 px.
+- Thu gọn Lịch sử xử lý thành thanh chọn phạm vi và bảng, dùng tiêu đề hoặc nội dung bài của đúng lượt. Nút phân loại lại theo phiên chỉ hiện khi chọn phiên. Đã triển khai riêng API, kiểm tra DOM, 20 test PostgreSQL trong schema riêng và trình duyệt ở 1440 px, 390 px. Kiểm tra live chỉ đọc.
 - Biểu đồ tỷ trọng chỉ vẽ chuỗi của chủ đề đang chọn. Bỏ chuỗi so sánh tự chọn, giữ vạch dọc đánh dấu tháng đang mở và bài nguồn của tháng đó.
 - Đưa biểu đồ tỷ trọng và bài nguồn theo tháng vào vùng chung phía trên thanh tab hồ sơ. Khi chuyển giữa Tổng quan, Bài đăng và Cây chủ đề, nội dung đổi bên dưới thanh tab và lựa chọn tháng trên biểu đồ được giữ.
 - Bỏ ô chọn phiên bản khỏi đầu hồ sơ. Biểu đồ và cây ưu tiên nhóm kết quả của mô hình đã train trong phạm vi bộ lọc. Khi không có nhóm đã train, dùng nhóm có nhiều bài nhất trong phạm vi. Danh sách bài tiếp tục hiển thị kết quả theo bộ lọc hiện hành.
