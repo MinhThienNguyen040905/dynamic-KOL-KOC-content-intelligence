@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator, model_validator
 
 from kol.models import Event, utcnow
 from kol.taxonomy import load_taxonomy
@@ -279,12 +279,16 @@ class TopicAnalysis(Contract):
         return Event.aware_time(value)
 
     @model_validator(mode="after")
-    def valid_analysis(self):
+    def valid_analysis(self, info: ValidationInfo):
         if (self.status == "classified") != bool(self.topic_paths):
             raise ValueError("Only classified results carry nonempty topic paths")
         if len(set(self.used_modalities)) != len(self.used_modalities):
             raise ValueError("Used modalities must be unique")
-        if self.status == "classified" and not self.used_modalities:
+        if (
+            self.status == "classified"
+            and not self.used_modalities
+            and not (info.context or {}).get("manual_review")
+        ):
             raise ValueError("Classification must identify its used modalities")
         taxonomy = load_taxonomy(self.taxonomy_version)
         if (self.taxonomy_id, self.taxonomy_version) != (taxonomy.taxonomy_id, taxonomy.version):

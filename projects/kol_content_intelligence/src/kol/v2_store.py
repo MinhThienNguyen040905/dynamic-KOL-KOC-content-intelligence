@@ -14,13 +14,23 @@ from kol.taxonomy import Taxonomy, taxonomy_scope
 from kol.v2_events import ContentEnvelope
 
 
-def submit(envelope: ContentEnvelope, transport="database", *, connection=None):
+def submit(envelope: ContentEnvelope, transport="database", *, connection=None, automatic=False):
     request = envelope.request
     content = request.content
     key, job_id = content.content_key, envelope.job_id
     transaction = connect() if connection is None else nullcontext(connection)
     with transaction as conn:
         lock_content(conn, key)
+        if automatic:
+            current = conn.execute(
+                """SELECT j.result ? 'manual_review' AS is_manual
+                FROM v2_contents c LEFT JOIN v2_jobs j ON j.job_id=c.desired_job_id
+                WHERE c.content_key=%s
+                ORDER BY c.observed_at DESC,j.sequence DESC NULLS LAST,c.run_id DESC LIMIT 1""",
+                (key,),
+            ).fetchone()
+            if current and current["is_manual"]:
+                return {"job_id": job_id, "state": "manual_preserved"}
         conn.execute(
             "INSERT INTO v2_raw_receipts(job_id) VALUES (%s) ON CONFLICT DO NOTHING", (job_id,)
         )
@@ -126,7 +136,9 @@ def claim(job_id=None, lease_seconds=3600):
         return {**row, "attempts": row["attempts"] + 1}
 
 
-def validate_result(body):
+def validate_result(body, *, manual_review=False):
+    if ("manual_review" in body) != manual_review:
+        raise ValueError("Manual review provenance must come from the manual labeling action")
     tree = Taxonomy(body["taxonomy"])
 
     def resolve(version=None):
@@ -135,15 +147,17 @@ def validate_result(body):
         return tree
 
     with taxonomy_scope(resolve):
-        checked = AnalysisValidationRequest(
-            request=body["request"], analysis=body["result"]["analysis"]
+        checked = AnalysisValidationRequest.model_validate(
+            {"request": body["request"], "analysis": body["result"]["analysis"]},
+            context={"manual_review": manual_review},
         )
     return tree, checked
 
 
-def complete(job_id, body, transport="database"):
-    tree, checked = validate_result(body)
-    with connect() as conn:
+def complete(job_id, body, transport="database", *, connection=None, manual_review=False):
+    tree, checked = validate_result(body, manual_review=manual_review)
+    transaction = connect() if connection is None else nullcontext(connection)
+    with transaction as conn:
         lock_content(conn, checked.request.content.content_key)
         job = conn.execute("SELECT * FROM v2_jobs WHERE job_id=%s FOR UPDATE", (job_id,)).fetchone()
         if job is None:
@@ -375,6 +389,7 @@ def reprocess(run_id, policy, limit=100, automatic=False):
             row
             for row in rows
             if row["state"] == "completed"
+            and not (row.get("result") or {}).get("manual_review")
             and row.get("served_release") != policy.model_release
             and row["processing_policy"].get("classifier_backend", "ollama") == "ollama"
         ]
@@ -392,5 +407,9 @@ def reprocess(run_id, policy, limit=100, automatic=False):
                     "reprocess_key": policy.reprocess_key,
                 }
             )
-        jobs.append(submit(ContentEnvelope(run_id=run_id, request=request, policy=current)))
+        result = submit(
+            ContentEnvelope(run_id=run_id, request=request, policy=current), automatic=automatic
+        )
+        if result["state"] != "manual_preserved":
+            jobs.append(result)
     return jobs

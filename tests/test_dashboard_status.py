@@ -103,6 +103,61 @@ def test_reprocess_attention_post_keeps_policy_and_only_queues_current_issue(dat
     assert not client.get(path).json()["items"]
 
 
+@pytest.mark.parametrize("status", ["failed", "needs_review"])
+def test_manual_label_updates_profile_and_preserves_original_job(data, monkeypatch, status):
+    from test_creator_profiles import event, finish
+
+    from kol import v2_api
+    from kol.creator_profiles import account_key, profile
+    from kol.taxonomy import load_taxonomy
+
+    envelope = event(data)
+    if status == "failed":
+        v2_store.submit(envelope)
+        assert v2_store.claim(envelope.job_id)
+        v2_store.fail(envelope.job_id, {"error_type": "FixtureError"})
+    else:
+        finish(envelope)
+        with connect() as conn:
+            conn.execute(
+                """UPDATE v2_jobs SET result=jsonb_set(
+                result,'{result,analysis,status}','"needs_review"') WHERE job_id=%s""",
+                (envelope.job_id,),
+            )
+    original = v2_store.job_status(envelope.job_id)
+    monkeypatch.setattr(v2_api, "current_manual_taxonomy", load_taxonomy)
+    client = TestClient(app)
+    checksum = client.get("/v2/pipeline/dashboard/manual-taxonomy").json()["checksum"]
+    path = f"/v2/pipeline/dashboard/attention-posts/{envelope.job_id}/manual-label"
+    label = {"annotator": "Người duyệt", "taxonomy_checksum": checksum, "node_ids": ["food"]}
+    assert client.post(path, json=label | {"taxonomy_checksum": "0" * 64}).status_code == 409
+    assert client.post(path, json=label | {"node_ids": ["invalid"]}).status_code == 422
+    response = client.post(path, json=label)
+    assert response.status_code == 201, response.text
+    new = v2_store.job_status(response.json()["job_id"])
+    assert new["state"] == "completed"
+    assert new["result"]["manual_review"]["annotator"] == label["annotator"]
+    assert new["result"]["manual_review"]["source_job_id"] == envelope.job_id
+    assert new["result"]["result"]["analysis"]["used_modalities"] == []
+    with pytest.raises(ValueError, match="must identify its used modalities"):
+        v2_store.validate_result(
+            {key: value for key, value in new["result"].items() if key != "manual_review"}
+        )
+    assert v2_store.job_status(envelope.job_id) == original
+    assert client.post(path, json=label).status_code == 409
+    assert not client.get("/v2/pipeline/dashboard/attention-posts").json()["items"]
+    assert not v2_store.reprocess(envelope.run_id, ProcessingPolicy(), automatic=True)
+    current = profile(account_key("synthetic", data[0]))
+    assert current["total_contents"] == 1
+    assert current["partitions"][0]["nodes"] == {"food": 1}
+    assert current["partitions"][0]["model_version"] == "human/manual-v1"
+    with connect() as conn:
+        assert conn.execute(
+            "SELECT job_id,nodes FROM v2_profile_contributions WHERE content_key=%s",
+            (new["content_key"],),
+        ).fetchone() == {"job_id": new["job_id"], "nodes": ["food"]}
+
+
 def test_active_progress_deduplicates_jobs_for_same_post_and_prioritizes_running(data):
     from test_creator_profiles import event
 

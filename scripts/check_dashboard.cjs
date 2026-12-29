@@ -13,6 +13,7 @@ const errors = [], calls = [], scrollEvents=[], sourceClicks=[];
 const previewUrl='/v2/pipeline/jobs/'+'a'.repeat(64)+'/thumbnail?sha256='+'b'.repeat(64);
 let simulation=null,trainedConfigured=false,driveUnavailable=false,watchRemoved=false,attentionRetried=false;
 const mutations=[];
+let manualScenario=false,manualSaved=false;
 let releaseProfile, overviewFailure=false, sourceFailure=false, mobile=false, schedulerOnline=true, profileStatus=200;
 let snapshot={checked_at:'2026-12-15T09:00:00Z',current:{total:30,completed:22,failed:0,needs_review:0},processing:{running:2,queued:4},watches:{enabled:1,next_run_at:'2026-12-15T15:00:00Z'},recent:[{title:'<img src=x onerror=alert(1)>',source:'tiktok',state:'running',updated_at:'2026-12-15T09:00:00Z'}]};
 snapshot.recent[0].url='https://www.tiktok.com/@fixture/video/123';snapshot.recent[0].thumbnail_url=previewUrl;
@@ -30,7 +31,7 @@ const dom=new JSDOM(html,{url:'http://localhost:8000',runScripts:'dangerously',p
   w.matchMedia=()=>({get matches(){return mobile;},addEventListener(){}});
   w.setInterval=()=>0;w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(){this.open=false;};
   w.fetch=async(url,options)=>{
-    assert(!options?.method||['/simulations','/reprocess','/automation/watches'].some(p=>url.includes(p)),'Only explicit mocked form mutations allowed');calls.push(url);
+    assert(!options?.method||['/simulations','/reprocess','/automation/watches','/manual-label'].some(p=>url.includes(p)),'Only explicit mocked form mutations allowed');calls.push(url);
     if(options?.method)mutations.push({url,body:options.body?JSON.parse(options.body):undefined,method:options.method});
     if(url.endsWith('/automation/watches/fixture')&&options?.method==='DELETE'){
       assert.equal(options.body,undefined);watchRemoved=true;return Response.json({watch_id:'fixture'});
@@ -40,17 +41,27 @@ const dom=new JSDOM(html,{url:'http://localhost:8000',runScripts:'dangerously',p
       assert.equal(options.method,'POST');assert.equal(options.body,undefined);
       attentionRetried=true;return Response.json({job_id:'retried',state:'queued'},{status:202});
     }
+    if(url.endsWith('/dashboard/manual-taxonomy'))return Response.json({document:taxonomy,checksum:'a'.repeat(64)});
+    if(url.endsWith('/attention-posts/current/manual-label')){
+      assert.deepEqual(JSON.parse(options.body),{annotator:'Người thử',taxonomy_checksum:'a'.repeat(64),node_ids:['food','technology.devices.smartphones.android_phones']});
+      manualSaved=true;return Response.json({job_id:'manual',state:'completed'},{status:201});
+    }
     if(url.endsWith('/reprocess'))return Response.json({jobs:['mock-job']});
     if(url.endsWith('/automation/watches')&&options?.method==='POST')return Response.json({url:'https://www.tiktok.com/@fixture'});
     if(url.endsWith('/automation/watches/fixture/classifier'))return Response.json({watch_id:'fixture'});
     if(url.endsWith('/dashboard/status')){if(overviewFailure)throw Error('Simulated unavailable snapshot');return Response.json(snapshot);}
-    if(url.includes('/dashboard/attention-posts?'))return Response.json({items:attentionRetried?[]:[{content_key:'fixture-post',run_id:'attention-run',desired_job_id:'current',title:'Bài cần xử lý',source:'tiktok',status:'failed',http_status:'502'}],has_more:false});
+    if(url.includes('/dashboard/attention-posts?'))return Response.json({items:(manualScenario?manualSaved:attentionRetried)?[]:[{content_key:'fixture-post',run_id:'attention-run',desired_job_id:'current',title:'Bài cần xử lý',source:'tiktok',status:'failed',http_status:'502'}],has_more:false});
     if(url.endsWith('/automation/status'))return Response.json({collector:{online:true,available:true,detail:'ready'},scheduler:{owner:'airflow',online:schedulerOnline}});
     if(url.endsWith('/automation/watches'))return Response.json(watchRemoved?[]:[{watch_id:'fixture',url:'https://www.tiktok.com/@fixture',enabled:true,interval_hours:6,content_limit:10,last_state:sourceFailure?'failed':'completed',next_run_at:'2026-12-15T15:00:00Z',last_report:{accepted:sourceFailure?0:10,quarantined:0,source_access:{discovered:10,metadata_ready:10,issue_code:sourceFailure?'source_rate_limited':null}}}]);
     if(url.endsWith('/health'))return Response.json({status:'ok'});
     if(url.endsWith('/taxonomies'))return Response.json([{version:'draft-0.2',document:taxonomy}]);
     if(url.endsWith('/runs'))return Response.json([{run_id:'fixture-only',contents:10}]);
     if(url.includes('/people?')||url.includes('/creators?'))return Response.json(watchRemoved&&url.includes('hide_unfollowed=true')?[]:[{creator_key:'p1-fixture',source:'tiktok',creator_id:'Creator thử nghiệm',total_contents:10,completed:8,failed:1,running:1,run_count:3,last_observed_at:'2026-12-15T09:00:00Z'}]);
+    if(manualScenario&&url.includes('/contents/fixture-post')){
+      const current={job_id:'current',state:'failed',attempts:1,updated_at:'2026-12-15T09:00:00Z'};
+      const manual={...current,job_id:'manual',state:'completed',result:{manual_review:{annotator:'Người thử',reviewed_at:current.updated_at},result:{analysis:{...topicAnalysis,model_version:'human/manual-v1',topic_paths:[['food']]}}}};
+      return Response.json({content:{desired_job_id:manualSaved?'manual':'current',request:{content:{title:'Bài cần xử lý',source:'tiktok',creator_id:'native-id',source_revision:'r1',published_at:current.updated_at}}},history:manualSaved?[current,manual]:[current]});
+    }
     if(url.includes('/contents/fixture-post'))return Response.json({content:{desired_job_id:'current',request:{content:{title:'Bài thử nhiều chủ đề',source:'tiktok',creator_id:'native-id',source_revision:'r1',published_at:'2026-12-15T09:00:00Z'}}},history:[{job_id:'older',state:'completed',attempts:1,updated_at:'2026-12-14T09:00:00Z',result:{result:{analysis:{...topicAnalysis,topic_paths:[['beauty']]}}}},{job_id:'current',state:'completed',attempts:1,updated_at:'2026-12-15T09:00:00Z',result:{result:{analysis:topicAnalysis}}}]});
     if(url.includes('/profile')){if(!releaseProfile)await new Promise(resolve=>{releaseProfile=resolve;});if(profileStatus!==200)return Response.json({detail:'Person not found'},{status:profileStatus});return Response.json(profile);}
     if(url.includes('/jobs'))return Response.json([{job_id:'old-error',content_key:'post-1',state:'failed',attempts:1,error:{http_status:502},updated_at:'2026-12-14T09:00:00Z'}]);
@@ -245,6 +256,32 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   w.confirm=()=>true;await attentionRetry.onclick();assert.equal(attentionRetried,true);
   assert.match($('attentionPostActionStatus').textContent,/Đã xếp hàng/);
   assert.match($('attentionPostRows').textContent,/Không có bài/);
+  manualScenario=true;await w.loadAttentionPosts();
+  $('attentionPostRows').querySelector('button').click();
+  await waitFor(()=>$('detailBody').querySelector('button'));
+  [...$('detailBody').querySelectorAll('button')].find(button=>button.textContent==='Gán chủ đề thủ công').click();
+  await waitFor(()=>$('manualNode1')?.options.length>1);
+  assert.equal($('manualLabelDialog').open,true);
+  const selectManual=(level,id)=>{
+    const select=$('manualNode'+level);select.value=id;assert.equal(select.value,id);
+    select.dispatchEvent(new w.Event('change',{bubbles:true}));
+  };
+  assert.equal($('manualNode2'),null);
+  assert.deepEqual([...$('manualNode1').options].slice(1).map(o=>o.value),
+    taxonomy.nodes.filter(n=>n.parent_id===taxonomy.root_id).map(n=>n.id));
+  selectManual(1,'technology');selectManual(2,'technology.devices');selectManual(3,'technology.devices.smartphones');
+  assert($('manualNode4'));
+  selectManual(1,'food');assert.equal($('manualNode3'),null);assert.equal($('manualNode2').options[0].textContent,'Dừng ở cấp 1');
+  $('manualAnnotator').value='Người thử';$('manualAdd').click();
+  assert.match($('manualSelections').textContent,/Ẩm thực/);
+  assert.equal($('manualNode1').value,'');assert.equal($('manualNode2'),null);
+  selectManual(1,'technology');selectManual(2,'technology.devices');selectManual(3,'technology.devices.smartphones');
+  selectManual(4,'technology.devices.smartphones.android_phones');
+  await $('manualLabelForm').onsubmit({preventDefault(){}});
+  assert.equal($('manualLabelDialog').open,false);
+  assert.match($('detailBody').textContent,/Người gán: Người thử/);
+  assert.match($('detailBody').textContent,/Gán thủ công/);
+  $('detailDialog').close();manualScenario=false;
   $('operationHistory').open=true;await w.loadJobs();assert(calls.some(url=>url.includes('/jobs')));
   for(const id of ['navImport','openImport','importDialog'])assert.equal($(id),null);
   assert.doesNotMatch($('operations').textContent,/Nhập Drive/);

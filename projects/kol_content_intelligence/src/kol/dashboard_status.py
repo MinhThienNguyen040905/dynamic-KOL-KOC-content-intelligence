@@ -1,10 +1,13 @@
-"""Small read-only dashboard snapshot, separating original posts from job history."""
+"""Dashboard status and actions on current posts that need attention."""
 
 from kol import v2_store
 from kol.creator_profiles import CANONICAL
 from kol.db import connect
+from kol.models import utcnow
+from kol.multimodal import prepare
 from kol.post_preview import thumbnail_url
 from kol.streaming_profiles import lock_content
+from kol.topic_evidence import path_for
 from kol.v2_events import ContentEnvelope, ProcessingPolicy
 
 FAILED = "state='failed'"
@@ -38,23 +41,30 @@ def attention_posts(limit, offset):
     return {"items": rows[:limit], "has_more": len(rows) > limit}
 
 
+def locked_attention_post(conn, job_id):
+    job = conn.execute(
+        "SELECT content_key,policy FROM v2_jobs WHERE job_id=%s", (job_id,)
+    ).fetchone()
+    if job is None:
+        return None, None
+    lock_content(conn, job["content_key"])
+    row = conn.execute(
+        CANONICAL
+        + f"""SELECT run_id,desired_job_id,request,result,
+          (({FAILED}) OR ({NEEDS_REVIEW})) AS needs_attention
+        FROM canonical WHERE content_key=%s""",
+        (job["content_key"],),
+    ).fetchone()
+    if not row or row["desired_job_id"] != job_id or not row["needs_attention"]:
+        return job, None
+    return job, row
+
+
 def reprocess_attention_post(job_id):
     with connect() as conn:
-        job = conn.execute(
-            "SELECT content_key,policy FROM v2_jobs WHERE job_id=%s", (job_id,)
-        ).fetchone()
-        if job is None:
-            return None
-        lock_content(conn, job["content_key"])
-        row = conn.execute(
-            CANONICAL
-            + f"""SELECT run_id,desired_job_id,request,result,
-              (({FAILED}) OR ({NEEDS_REVIEW})) AS needs_attention
-            FROM canonical WHERE content_key=%s""",
-            (job["content_key"],),
-        ).fetchone()
-        if not row or row["desired_job_id"] != job_id or not row["needs_attention"]:
-            return {"state": "not_current"}
+        job, row = locked_attention_post(conn, job_id)
+        if row is None:
+            return {"state": "not_current"} if job else None
         policy = ProcessingPolicy.model_validate(job["policy"]).model_copy(
             update={"reprocess_key": "attention-" + job_id}
         )
@@ -64,6 +74,60 @@ def reprocess_attention_post(job_id):
             policy=policy,
         )
         return v2_store.submit(envelope, connection=conn)
+
+
+def label_attention_post(job_id, tree, node_ids, annotator):
+    if any(node_id == tree.root or node_id not in tree.nodes for node_id in node_ids):
+        raise ValueError("Chọn chủ đề có trong cây hiện hành.")
+    paths = sorted(path_for(tree, node_id) for node_id in node_ids)
+    try:
+        tree.validate_paths(paths)
+    except ValueError as exc:
+        raise ValueError(
+            "Mỗi nhánh chỉ chọn một lần. Nếu đã chọn chủ đề con, bỏ chủ đề cha cùng nhánh."
+        ) from exc
+
+    with connect() as conn:
+        job, row = locked_attention_post(conn, job_id)
+        if row is None:
+            return {"state": "not_current"} if job else None
+        envelope = ContentEnvelope(
+            run_id=row["run_id"],
+            request=(row["result"] or {}).get("request") or row["request"],
+            policy=ProcessingPolicy.model_validate(job["policy"]).model_copy(
+                update={"taxonomy_version": tree.version, "reprocess_key": "manual-" + job_id}
+            ),
+        )
+        request = envelope.request
+        processed_at = utcnow().isoformat()
+        body = {
+            "request": request.model_dump(mode="json"),
+            "taxonomy": tree.document,
+            "manual_review": {
+                "annotator": annotator,
+                "reviewed_at": processed_at,
+                "source_job_id": job_id,
+                "source_revision": request.content.source_revision,
+            },
+            "result": {
+                "analysis": {
+                    "content_key": request.content.content_key,
+                    "input_version": prepare(request).input_version,
+                    "taxonomy_id": tree.taxonomy_id,
+                    "taxonomy_version": tree.version,
+                    "model_version": "human/manual-v1",
+                    "status": "classified",
+                    "topic_paths": paths,
+                    "used_modalities": [],
+                    "processed_at": processed_at,
+                },
+            },
+        }
+        result = v2_store.submit(envelope, connection=conn)
+        if result["state"] == "stale_input":
+            return result
+        v2_store.complete(result["job_id"], body, connection=conn, manual_review=True)
+        return {"job_id": result["job_id"], "state": "completed"}
 
 
 def snapshot():

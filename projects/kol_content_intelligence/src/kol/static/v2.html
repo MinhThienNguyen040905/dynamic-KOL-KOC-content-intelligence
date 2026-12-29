@@ -376,6 +376,21 @@ a.activity-item-title:hover strong {color:#176b56;text-decoration:underline}
 <dialog id="filtersDialog" aria-labelledby="filtersTitle"><form id="filtersForm"><div class="dialog-head"><h2 id="filtersTitle">Bộ lọc hồ sơ</h2><button type="button" class="icon-btn" data-close="filtersDialog" aria-label="Đóng bộ lọc"><svg class="icon"><use href="#i-close"/></svg></button></div><div class="dialog-body"><p class="dialog-intro">Thu hẹp nội dung theo creator, thời gian và phiên bản phân tích.</p><div class="form-grid"><label class="form-field full">Creator<input id="creator" placeholder="Nhập chính xác ID creator"></label><label class="form-field">Từ ngày<input id="since" type="date"></label><label class="form-field">Đến trước ngày<input id="until" type="date"></label><label class="form-field full">Phiên bản cây chủ đề<select id="taxonomy"><option value="">Tất cả phiên bản</option></select></label><label class="form-field full">Mô hình<select id="model"><option value="">Tất cả phiên bản</option></select></label></div><p class="form-help">Mốc ngày theo giờ Việt Nam. Mỗi phiên bản được thống kê riêng.</p><div class="dialog-actions"><button class="btn" type="button" id="resetFilters">Xóa bộ lọc</button><button class="btn primary" type="submit">Áp dụng bộ lọc</button></div></div></form></dialog>
 <dialog id="reprocessDialog" aria-labelledby="reprocessTitle"><div class="dialog-head"><h2 id="reprocessTitle">Phân loại lại nội dung</h2><button class="icon-btn" data-close="reprocessDialog" aria-label="Đóng phân loại lại"><svg class="icon"><use href="#i-close"/></svg></button></div><form class="dialog-body" id="reprocessForm"><p class="dialog-intro">Tạo lượt phân tích mới cho các bài trong phiên. Lịch sử được giữ; profile dùng kết quả hiện hành.</p><div class="form-grid"><label class="form-field full">Phiên dữ liệu<input id="reprocessRun" readonly></label><label class="form-field full">Số bài tối đa<input id="reprocessLimit" type="number" min="1" max="10000" value="100" required></label><label class="check-row full"><input id="reprocessStt" type="checkbox" checked><span>Sử dụng transcript / STT</span></label><label class="check-row full"><input id="reprocessOcr" type="checkbox" checked><span>Sử dụng OCR</span></label></div><p class="form-help">Áp dụng cho cả phiên trong giới hạn số bài, không chỉ các dòng đang hiển thị. Dùng phiên bản cây đã lọc, hoặc cây hiện hành.</p><div class="inline-status" id="reprocessStatus" role="status"></div><div class="dialog-actions"><button class="btn" type="button" data-close="reprocessDialog">Đóng</button><button class="btn primary" id="reprocess" type="submit">Bắt đầu phân loại lại</button></div></form></dialog>
 <dialog class="detail-dialog" id="detailDialog" aria-labelledby="detailHeading"><div class="dialog-head"><h2 id="detailHeading">Chi tiết nội dung</h2><button class="icon-btn" data-close="detailDialog" aria-label="Đóng chi tiết"><svg class="icon"><use href="#i-close"/></svg></button></div><div class="detail-content" id="detailBody"></div></dialog>
+<dialog id="manualLabelDialog" aria-labelledby="manualLabelTitle">
+<div class="dialog-head"><h2 id="manualLabelTitle">Gán chủ đề thủ công</h2></div>
+<form class="dialog-body" id="manualLabelForm">
+<p id="manualLabelPost" class="dialog-intro"></p>
+<div class="form-grid">
+<label class="form-field full">Tên người gán<input id="manualAnnotator" required maxlength="100" autocomplete="name"></label>
+<div class="form-grid full" id="manualLevels"></div>
+<div class="full"><button type="button" class="btn" id="manualAdd" disabled>Thêm nhánh đã chọn</button></div>
+<ul id="manualSelections" class="full paths" aria-label="Các chủ đề đã chọn"></ul>
+</div>
+<p id="manualTaxonomyVersion" class="form-help"></p>
+<div id="manualLabelStatus" class="inline-status" role="status"></div>
+<div class="dialog-actions"><button type="button" class="btn" id="manualCancel" data-close="manualLabelDialog">Hủy</button><button type="submit" class="btn primary" id="manualSave">Lưu nhãn</button></div>
+</form>
+</dialog>
 <dialog id="watchDialog" aria-labelledby="watchTitle"><div class="dialog-head"><h2 id="watchTitle">Theo dõi creator tự động</h2><button class="icon-btn" data-close="watchDialog" aria-label="Đóng theo dõi creator">×</button></div><form id="watchForm" class="dialog-body">
 <p class="dialog-intro">Nhập link tài khoản một lần. Hệ thống thu bài mới theo lịch, xử lý và cập nhật hồ sơ khi máy đang chạy.</p>
 <div class="form-grid"><label class="form-field full">Link kênh / tài khoản<input id="watchUrl" type="url" placeholder="https://www.tiktok.com/@ten_tai_khoan" required maxlength="500"></label><label class="form-field">Lặp lại mỗi (giờ)<input id="watchInterval" type="number" min="1" max="168" value="6" required></label><label class="form-field">Số bài mới tối đa / lượt<input id="watchLimit" type="number" min="1" max="30" value="10" required></label><label class="check-row full"><input id="watchRelated" type="checkbox" checked><span>Tìm tài khoản liên quan<small>Tự theo dõi tối đa 3 tài khoản bổ sung khi có liên kết hồ sơ hai chiều và tên khớp.</small></span></label><label class="check-row full"><input id="watchStt" type="checkbox" checked><span>Transcript qua STT<small>Dùng kết nối STT đã cấu hình; có thể tiêu quota API.</small></span></label><label class="check-row full"><input id="watchOcr" type="checkbox" checked><span>Đọc chữ trong ảnh / thumbnail</span></label></div><p class="form-help">Mỗi file tối đa 50 MB, video tối đa 10 phút. Nguồn yêu cầu đăng nhập hoặc thiếu ID tác giả sẽ có trạng thái lỗi/chờ xử lý, không tạo metadata giả.</p><div id="watchStatus" class="inline-status" role="status"></div><div class="dialog-actions"><button class="btn" type="button" data-close="watchDialog">Đóng</button><button class="btn primary" type="submit" id="saveWatch">Bắt đầu theo dõi</button></div>
@@ -453,7 +468,7 @@ function watchClassifierFields(watch){
   details.append(fields,save,message);return details;
 }
 
-function shortModel(v){return v?.startsWith('trained/')?'Model đã train · '+v.slice(8,16):(v?.split('@')[0]?.replace('ollama/','')||'Chưa xác định');}
+function shortModel(v){return v==='human/manual-v1'?'Gán thủ công':v?.startsWith('trained/')?'Model đã train · '+v.slice(8,16):(v?.split('@')[0]?.replace('ollama/','')||'Chưa xác định');}
 function modelLabel(v){const digest=v?.split('@')[1]?.split('/')[0]?.slice(0,8),prompt=v?.split('/').find(s=>s.startsWith('ollama-topics'));return [shortModel(v),digest,prompt].filter(Boolean).join(' · ');}
 function currentPartition(){return treeProfile?.partitions[partitionIndex];}
 function treeFor(p){return trees.find(t=>t.version===p?.taxonomy_version)?.document;}
@@ -841,6 +856,88 @@ function renderJobs(){
   $('openReprocess').disabled=isCreatorScope()||!$('run').value;$('openReprocess').title=isCreatorScope()?'Chuyển sang xem theo phiên để phân loại lại một phiên cụ thể.':'';
 }
 function updateFilters(){const n=Object.entries(filters).filter(([key,value])=>value&&(!isCreatorScope()||key!=='creator_id')).length;$('filterCount').textContent=n?'('+n+')':'';const period=filters.since||filters.until?(filters.since?date(filters.since):'Đầu kỳ')+' → '+(filters.until?'trước '+date(filters.until):'hiện tại'):'Mọi thời điểm';$('filterSummary').textContent=(isCreatorScope()?'Tất cả phiên của tài khoản':filters.creator_id||'Tất cả creator')+' · '+period;}
+let manualLabelTarget=null,manualTaxonomy=null,manualChoices=new Map(),manualChildren=new Map(),manualLabelRequest=0;
+const manualSelections=new Set();
+function manualTerminal(){
+  return [...$('manualLevels').querySelectorAll('select')].map(select=>select.value).filter(Boolean).at(-1);
+}
+function appendManualLevel(parentId,level){
+  const children=manualChildren.get(parentId);
+  if(!children?.length)return;
+  const field=el('label','Chủ đề cấp '+level,'form-field full'),select=el('select');
+  select.id='manualNode'+level;
+  select.append(new Option(level===1?'Chọn chủ đề cấp 1':'Dừng ở cấp '+(level-1),''));
+  for(const child of children)select.append(new Option(child.name,child.id));
+  field.append(select);$('manualLevels').append(field);
+  select.onchange=()=>{
+    while(field.nextElementSibling)field.nextElementSibling.remove();
+    if(select.value)appendManualLevel(select.value,level+1);
+    $('manualAdd').disabled=!manualTerminal();
+  };
+}
+function renderManualSelections(){
+  const list=$('manualSelections');list.replaceChildren();
+  for(const id of manualSelections){
+    const item=el('li'),remove=el('button','Bỏ','btn');
+    remove.type='button';remove.setAttribute('aria-label','Bỏ '+manualChoices.get(id));
+    remove.onclick=()=>{manualSelections.delete(id);renderManualSelections();};
+    item.append(el('span',manualChoices.get(id)),remove);list.append(item);
+  }
+}
+async function openManualLabel(job,key,run,title){
+  const request=++manualLabelRequest;
+  manualLabelTarget={job,key,run};manualTaxonomy=null;manualChoices=new Map();manualChildren=new Map();manualSelections.clear();
+  $('manualLevels').replaceChildren();renderManualSelections();
+  $('manualLabelPost').textContent=title;$('manualTaxonomyVersion').textContent='';
+  $('manualLabelStatus').textContent='Đang tải cây chủ đề…';
+  $('manualAdd').disabled=$('manualSave').disabled=true;$('manualLabelDialog').showModal();
+  try{
+    const data=await api('/dashboard/manual-taxonomy');
+    if(request!==manualLabelRequest||!$('manualLabelDialog').open)return;
+    const nodes=new Map(data.document.nodes.map(node=>[node.id,node]));
+    for(const node of nodes.values()){
+      if(node.id===data.document.root_id)continue;
+      if(!manualChildren.has(node.parent_id))manualChildren.set(node.parent_id,[]);
+      manualChildren.get(node.parent_id).push(node);
+      const names=[];
+      for(let current=node;current&&current.id!==data.document.root_id;current=nodes.get(current.parent_id))names.unshift(current.name);
+      manualChoices.set(node.id,names.join(' → '));
+    }
+    manualTaxonomy=data;appendManualLevel(data.document.root_id,1);
+    $('manualTaxonomyVersion').textContent='Phiên bản cây '+data.document.version;
+    $('manualLabelStatus').textContent='';$('manualSave').disabled=false;
+  }catch(error){
+    if(request===manualLabelRequest)$('manualLabelStatus').textContent=error.message;
+  }
+}
+$('manualAdd').onclick=()=>{
+  const id=manualTerminal();
+  if(!id)return;
+  manualSelections.add(id);$('manualNode1').value='';$('manualNode1').onchange();renderManualSelections();
+};
+$('manualLabelForm').onsubmit=async event=>{
+  event.preventDefault();
+  if(!manualTaxonomy||$('manualSave').disabled)return;
+  const nodes=new Set(manualSelections),terminal=manualTerminal();
+  if(terminal)nodes.add(terminal);
+  const annotator=$('manualAnnotator').value.trim(),status=$('manualLabelStatus');
+  if(!annotator||!nodes.size){status.textContent='Nhập tên người gán và chọn ít nhất một chủ đề.';return;}
+  const {job,key,run}=manualLabelTarget;
+  $('manualSave').disabled=$('manualCancel').disabled=true;status.textContent='Đang lưu nhãn…';
+  try{
+    const result=await api('/dashboard/attention-posts/'+encodeURIComponent(job)+'/manual-label',{
+      annotator,taxonomy_checksum:manualTaxonomy.checksum,node_ids:[...nodes]
+    });
+    const document=manualTaxonomy.document;
+    if(!trees.some(t=>t.version===document.version))trees.push({version:document.version,document});
+    $('manualLabelDialog').close();$('attentionPostActionStatus').classList.remove('error');
+    $('attentionPostActionStatus').textContent='Đã lưu nhãn thủ công.';
+    await showContent(key,result.job_id,run);loadAttentionPosts();loadOverview();
+  }catch(error){
+    status.textContent=error.message;
+  }finally{$('manualSave').disabled=$('manualCancel').disabled=false;}
+};
+$('manualLabelDialog').addEventListener('cancel',event=>{if($('manualCancel').disabled)event.preventDefault();});
 async function showContent(key,selectedJobId,selectedRun){
   $('detailBody').replaceChildren(el('p','Đang tải chi tiết…','muted'));if(!$('detailDialog').open)$('detailDialog').showModal();const run=selectedRun??$('run').value;
   try{const path=!selectedRun&&isCreatorScope()?accountPath()+'/contents/'+encodeURIComponent(key):'/contents/'+encodeURIComponent(key)+'?run_id='+encodeURIComponent(run);const data=await api(path);if(!$('detailDialog').open)return;const c=data.content.request.content,body=$('detailBody');body.replaceChildren(el('h3',c.title||c.caption||c.text||'Bài đăng không có tiêu đề','detail-title'));const link=sourceLink(c.url,'Mở bài đăng gốc ↗');if(link){link.className='btn';body.append(link);}
@@ -858,6 +955,13 @@ async function showContent(key,selectedJobId,selectedRun){
       else{const summary=el('summary');row.open=j.job_id===selectedJobId;summary.append(el('span',(row.open?'Kết quả đang xem':'Lượt cũ')+' · '+dateTime(j.updated_at)),pill(j.state));row.append(summary);if(row.open)selectedRow=row;}
       row.append(el('small',dateTime(j.updated_at)+' · Lượt xử lý '+j.attempts+' | '+(j.run_id||run)));
       const a=j.result?.result?.analysis,p=j.result?.result?.processing_details;
+      const manual=j.result?.manual_review;
+      if(manual)row.append(el('small','Người gán: '+manual.annotator+' · '+dateTime(manual.reviewed_at)));
+      if(selectedRun&&current&&(j.state==='failed'||a?.status==='needs_review')){
+        const label=el('button','Gán chủ đề thủ công','btn');
+        label.type='button';label.onclick=()=>openManualLabel(j.job_id,key,run,body.firstChild.textContent);
+        row.append(label);
+      }
       if(a){
         row.append(el('small',a.taxonomy_version+' · '+shortModel(a.model_version)));
         const selection=p?.classifier_selection;

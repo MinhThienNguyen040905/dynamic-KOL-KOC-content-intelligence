@@ -11,7 +11,8 @@ from pydantic import Field
 
 from kol import creator_profiles, streaming_profiles, streaming_status, v2_store
 from kol.db import connect
-from kol.multimodal import Contract, Source
+from kol.multimodal import Contract, Source, digest
+from kol.taxonomy import Taxonomy
 from kol.v2_events import ContentEnvelope, ProcessingPolicy
 
 router = APIRouter(prefix="/v2/pipeline", tags=["V2 application"])
@@ -122,6 +123,49 @@ def reprocess_dashboard_attention_post(job_id: str):
         raise HTTPException(404, "Không tìm thấy lượt xử lý")
     if result["state"] in ("not_current", "stale_input"):
         raise HTTPException(409, "Bài đã đổi trạng thái. Danh sách sẽ được cập nhật.")
+    return result
+
+
+class ManualTopicLabel(Contract):
+    annotator: str = Field(min_length=1, max_length=100)
+    taxonomy_checksum: str = Field(pattern=r"^[a-f0-9]{64}$")
+    node_ids: list[str] = Field(min_length=1)
+
+
+def current_manual_taxonomy():
+    url = os.getenv("V2_AI_SERVICE_URL", "http://127.0.0.1:8002").rstrip("/")
+    try:
+        response = httpx.get(f"{url}/v2/taxonomy", timeout=5)
+        response.raise_for_status()
+        return Taxonomy(response.json())
+    except (httpx.HTTPError, KeyError, TypeError, ValueError) as exc:
+        raise HTTPException(503, "Chưa đọc được cây chủ đề hiện hành.") from exc
+
+
+@router.get("/dashboard/manual-taxonomy")
+def dashboard_manual_taxonomy():
+    tree = current_manual_taxonomy()
+    return {"document": tree.document, "checksum": digest(tree.document)}
+
+
+@router.post("/dashboard/attention-posts/{job_id}/manual-label", status_code=201)
+def label_dashboard_attention_post(job_id: str, body: ManualTopicLabel):
+    from kol.dashboard_status import label_attention_post
+
+    annotator = body.annotator.strip()
+    if not annotator:
+        raise HTTPException(422, "Nhập tên người gán.")
+    tree = current_manual_taxonomy()
+    if digest(tree.document) != body.taxonomy_checksum:
+        raise HTTPException(409, "Cây chủ đề đã thay đổi. Mở lại biểu mẫu để chọn chủ đề.")
+    try:
+        result = label_attention_post(job_id, tree, body.node_ids, annotator)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    if result is None:
+        raise HTTPException(404, "Không tìm thấy lượt xử lý.")
+    if result["state"] in ("not_current", "stale_input"):
+        raise HTTPException(409, "Bài đã đổi trạng thái. Tải lại danh sách trước khi gán.")
     return result
 
 

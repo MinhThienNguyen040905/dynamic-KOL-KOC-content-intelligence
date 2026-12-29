@@ -2,6 +2,16 @@
 
 **Cập nhật: 29/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md) và đối chiếu code, artifact hiện tại.
 
+### Chọn chủ đề lần lượt theo cấp — 29/12/2026
+
+- Biểu mẫu gán thủ công chọn chủ đề cấp 1 trước, rồi chỉ hiện các con của chủ đề vừa chọn. Có thể dừng ở cấp phù hợp và thêm nhiều nhánh. Đổi cấp cha xóa lựa chọn ở các cấp con bên dưới.
+- Đã build lại image và tạo lại API. Kiểm tra DOM đạt cho chọn đến cấp 4, đổi nhánh và lưu nhiều nhãn. Dashboard live trả HTTP 200 và tải được cây draft-0.2.
+
+### Gán chủ đề thủ công cho bài cần kiểm tra — 29/12/2026
+
+- Trong chi tiết bài lỗi hoặc cần rà soát, người dùng nhập tên tự khai báo và chọn chủ đề trong cây đang hoạt động. Lưu tên người gán, thời điểm, revision và lượt AI trước đó. Kết quả thủ công trở thành kết quả hiện hành với phiên bản riêng Gán thủ công. Giữ lịch sử tự động và bảo toàn nhãn thủ công khi worker phân loại lại do model hoặc cây đổi.
+- Đã build lại image và tạo lại API cùng worker V2. Kiểm tra DOM và 20 test PostgreSQL trong schema riêng đạt. Kiểm tra live xác nhận dashboard, tuyến lưu nhãn và cây đang hoạt động draft-0.2. Kiểm tra live chỉ đọc dữ liệu.
+
 ### Thao tác từng bài cần kiểm tra — 29/12/2026
 
 - Thêm Xem chi tiết và Phân loại lại trên từng dòng. Sau khi xác nhận, chỉ xếp hàng bài đã chọn với policy của lượt cũ. API kiểm tra kết quả hiện hành trong transaction để chặn yêu cầu lặp hoặc lượt đã bị thay thế.

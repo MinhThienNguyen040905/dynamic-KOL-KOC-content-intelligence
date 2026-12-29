@@ -22,6 +22,16 @@ cần rà soát ở Tổng quan, mỗi bài hiện hành một dòng. Mỗi dòn
 của lượt trước. Cần xác nhận trước khi gửi yêu cầu. Bảng lịch sử theo hồ sơ nằm
 ở mục riêng bên dưới.
 
+Trong chi tiết của bài đang lỗi hoặc cần rà soát, **Gán chủ đề thủ công** cho
+phép nhập tên người gán và chọn chủ đề cấp 1, rồi chọn lần lượt các cấp con
+trong cây hiện hành. Có thể dừng ở bất kỳ cấp nào. Dùng **Thêm nhánh đã chọn**
+để gán thêm nhánh khác cho cùng bài. Tên người gán do người dùng tự khai báo. Khi lưu, nhãn người gán trở
+thành kết quả hiện hành theo phiên bản Gán thủ công; hồ sơ giữ riêng thống kê
+của phiên bản này. Lịch sử giữ lượt tự động và ghi người gán, thời điểm, revision
+nguồn và phiên bản cây. Lượt tự phân loại lại khi model hoặc cây đổi bảo toàn
+kết quả thủ công hiện hành. Với bài lỗi, người gán có thể mở bài nguồn để xem
+trực tiếp trước khi quyết định chủ đề.
+
 Tổng quan gom bốn chỉ số vào một dải; mở **Lịch thu thập và tiến độ từng bước** để xem từng khâu.
 Danh sách Creator theo dõi ẩn hồ sơ của tài khoản đã xóa nguồn theo dõi.
 Hồ sơ lịch sử vẫn mở được bằng liên kết trực tiếp. Hồ sơ gộp vẫn xuất hiện
