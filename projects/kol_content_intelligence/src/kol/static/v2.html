@@ -259,7 +259,7 @@ a.activity-item-title:hover strong {color:#176b56;text-decoration:underline}
 </style>
 <link rel="stylesheet" href="/assets/ui.css">
 </head>
-<body data-comments-enabled="__COMMENTS_ENABLED__">
+<body class="product-v2" data-comments-enabled="__COMMENTS_ENABLED__">
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><defs>
 <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
 <symbol id="i-tree" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/></symbol>
@@ -277,44 +277,22 @@ a.activity-item-title:hover strong {color:#176b56;text-decoration:underline}
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
 <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8Zm-10 9 10 5 10-5M2 16l10 5 10-5"/></symbol>
 </defs></svg>
-<aside class="sidebar" id="sidebar" aria-label="Điều hướng chính">
-<a class="brand" href="#overview"><span class="brand-mark"><svg class="icon"><use href="#i-layers"/></svg></span><div><div class="brand-name">KOL Intelligence<span style="color:var(--purple)">.</span></div></div></a>
-<div class="nav-caption eyebrow">Không gian làm việc</div>
-<nav aria-label="Các mục dashboard">
-<a class="nav-link active" href="#overview" data-view="overview"><svg class="icon"><use href="#i-grid"/></svg>Tổng quan</a>
-<a class="nav-link" href="#creators" data-view="creators"><svg class="icon"><use href="#i-tree"/></svg>Creator theo dõi</a>
-<a class="nav-link" hidden href="#comments" data-view="comments"><svg class="icon"><use href="#i-activity"/></svg>Bình luận</a>
-<a class="nav-link" href="#operations" data-view="operations"><svg class="icon"><use href="#i-activity"/></svg>Vận hành<span class="nav-count" id="queueCount">—</span></a>
+<header class="product-header" id="sidebar">
+<a class="product-brand" href="/"><svg class="icon" aria-hidden="true"><use href="#i-activity"/></svg><span>Mạch Nội Dung<span class="product-subtitle"> · Dynamic KOL/KOC V2</span></span></a>
+<nav class="product-nav" aria-label="Điều hướng chính">
+<a href="#creators" data-view="creators"><svg class="icon" aria-hidden="true"><use href="#i-tree"/></svg>Khám phá</a>
+<a href="#operations" data-view="operations"><svg class="icon" aria-hidden="true"><use href="#i-activity"/></svg><span class="desktop-label">Bài cần xử lý</span><span class="mobile-label">Xử lý</span></a>
+<a href="#sources" data-view="sources"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg><span class="desktop-label">Nguồn theo dõi</span><span class="mobile-label">Nguồn</span></a>
+<a href="/simulation"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>Phòng thử</a>
+<a hidden href="#comments" data-view="comments">Bình luận</a>
 </nav>
-<div class="sidebar-bottom"><div class="workspace"><div class="avatar">SE</div><div><strong>Dự án SE363</strong><span>Dynamic KOL/KOC</span></div></div></div>
-</aside>
-<div class="shell"><header class="topbar"><div class="breadcrumb"><button class="icon-btn mobile-menu" id="menu" aria-label="Mở điều hướng" aria-expanded="false"><svg class="icon"><use href="#i-menu"/></svg></button><span>Không gian làm việc</span><span>/</span><strong id="pageCrumb">Tổng quan</strong></div><div class="top-actions"><div class="connection" id="connection"><span class="dot"></span><span id="connectionText">Đang kết nối</span></div></div></header>
+<div class="connection" id="connection" hidden><span class="dot"></span><span id="connectionText">Đang kết nối</span></div>
+</header>
+<div class="shell">
 <main class="main" id="dashboard">
-<div class="page-head"><div><h1 id="pageTitle" tabindex="-1">Tổng quan hoạt động</h1><p id="pageDescription">Biết hệ thống đang làm gì, tiến độ đến đâu và có gì cần chú ý.</p></div><div class="head-actions"><button class="btn" id="reload" title="Làm mới dữ liệu"><svg class="icon"><use href="#i-refresh"/></svg><span>Làm mới</span></button><button class="btn primary" id="openWatchTop" aria-label="Theo dõi creator"><svg class="icon"><use href="#i-plus"/></svg><span>Theo dõi creator</span></button></div></div>
+<div class="page-head"><div><span id="pageKicker" class="page-kicker">Danh bạ creator</span><h1 id="pageTitle" tabindex="-1">Khám phá creator</h1><p id="pageDescription" hidden></p></div><div class="head-actions"><button class="btn" id="reload" title="Làm mới dữ liệu"><svg class="icon"><use href="#i-refresh"/></svg><span>Làm mới</span></button><button class="btn primary" id="openWatchTop" hidden aria-label="Theo dõi nguồn"><svg class="icon"><use href="#i-plus"/></svg><span>Theo dõi nguồn</span></button></div></div>
 
 <div id="message" class="message" role="status" aria-live="polite"></div>
-<section id="overview" data-page="overview" aria-label="Tổng quan toàn hệ thống">
-<div class="activity-hero" id="activityHero" aria-live="polite"><div class="activity-indicator" aria-hidden="true"><svg class="icon"><use href="#i-activity"/></svg></div><div class="activity-copy"><span class="eyebrow">HOẠT ĐỘNG HIỆN TẠI</span><h2 id="activityTitle">Đang kiểm tra tiến độ…</h2><p id="activityDescription">Đang đọc trạng thái xử lý và lịch nguồn.</p></div><div class="activity-aside"><span class="pill" id="activityBadge">Đang kết nối</span><span id="overviewUpdated">Tự cập nhật mỗi 15 giây</span></div></div>
-<div class="overview-metrics" aria-label="Số liệu toàn hệ thống">
-<article><span>Bài gốc đã thu thập</span><strong id="globalTotal">—</strong></article>
-<article><span>Đã hoàn tất xử lý</span><strong id="globalDone">—</strong></article>
-<article><span>Đang phân tích</span><strong id="globalRunning">—</strong></article>
-<article><span>Đang chờ</span><strong id="globalQueued">—</strong></article>
-</div>
-<div class="overview-grid"><section class="panel live-panel" id="livePanel" aria-labelledby="liveHeading">
-<div class="panel-head"><div><h2 id="liveHeading">Hoạt động xử lý</h2><p id="liveScope">Cập nhật mỗi 5 giây</p></div><a class="text-link" href="/streaming">Theo dõi luồng →</a></div>
-<div class="activity-tabs" role="tablist" aria-label="Trạng thái xử lý bài">
-<button class="activity-tab" id="activity-working" type="button" role="tab" aria-selected="true" aria-controls="activityRows" data-activity-tab="working">Đang xử lý <span class="activity-count" id="activityWorking">0</span></button>
-<button class="activity-tab" id="activity-queued" type="button" role="tab" aria-selected="false" aria-controls="activityRows" tabindex="-1" data-activity-tab="queued">Hàng đợi <span class="activity-count" id="activityQueued">0</span></button>
-<button class="activity-tab" id="activity-results" type="button" role="tab" aria-selected="false" aria-controls="activityRows" tabindex="-1" data-activity-tab="results">Kết quả mới</button></div>
-<div id="liveNotice" role="status" aria-live="polite"></div>
-<div id="activityRows" role="tabpanel" aria-labelledby="activity-working" tabindex="0"><p class="activity-empty">Đang tải hoạt động…</p></div>
-<div class="pagination" id="activityPager" hidden><span id="activityPageInfo"></span><div class="page-buttons"><button class="btn" id="activityPrev" type="button" aria-label="Trang hoạt động trước">Trước</button><button class="btn" id="activityNext" type="button" aria-label="Trang hoạt động sau">Sau</button></div></div>
-</section>
-<section class="panel attention-panel"><div class="panel-head"><div><h2>Cần lưu ý</h2><p id="attentionLead">Đang kiểm tra dữ liệu…</p></div><svg class="icon"><use href="#i-alert"/></svg></div><div id="attentionItems" class="attention-items"></div><a class="text-link attention-link" href="#attention-posts" id="openAttentionPosts">Xem chi tiết vận hành →</a></section></div>
-<details class="flow-detail"><summary>Lịch thu thập và tiến độ từng bước</summary><section class="flow-summary" aria-label="Luồng xử lý"><div><span class="step-number">1</span><div><strong>Thu thập bài mới</strong><p id="flowCollection">Đang kiểm tra lịch nguồn</p></div></div><div><span class="step-number">2</span><div><strong>Phân loại chủ đề</strong><p id="flowAnalysis">Đang đọc hàng đợi</p></div></div><div><span class="step-number">3</span><div><strong>Cập nhật hồ sơ</strong><p id="flowProfile">Kết quả cập nhật theo từng bài</p></div></div></section>
-</details>
-</section>
 <section id="comments" hidden data-page="comments" aria-label="Thảo luận từ bình luận">
 <div class="toolbar"><label>Creator <select id="comment-creator"><option value="">Tất cả creator</option></select></label><span id="comment-updated" class="muted"></span></div>
 <p id="comment-message" role="status" aria-live="polite"></p>
@@ -328,20 +306,35 @@ a.activity-item-title:hover strong {color:#176b56;text-decoration:underline}
 <details class="panel fold"><summary>Tổng hợp đối tượng và khía cạnh</summary><p class="muted">Toàn bộ mẫu của creator đang chọn. Một bình luận có thể đề cập nhiều khía cạnh. Kết quả được thống kê riêng theo phiên bản phân tích.</p><div class="scroll"><table><thead><tr><th>Nói về</th><th>Khía cạnh</th><th>Sắc thái</th><th>Bình luận</th><th>Bài</th><th>Phiên bản</th></tr></thead><tbody id="comment-groups"></tbody></table></div></details>
 <details class="panel fold"><summary>Phạm vi lấy mẫu và ngân sách API</summary><p id="comment-status">Đang tải…</p><p class="muted">Mỗi lượt lấy tối đa 100 bình luận cấp đầu theo thứ tự TikTok trả về. Mẫu chỉ phản ánh những bình luận đã thu. Kết quả AI đang chờ duyệt.</p></details>
 </section>
-<section id="contextBar" class="context-bar" data-pages="creators operations" hidden aria-label="Hồ sơ đang xem"><div class="context-heading"><div class="creator-context-identity"><div id="contextAvatar" hidden></div><div><span class="eyebrow">Hồ sơ nội dung</span><h2 id="contextTitle">Chọn creator để xem nội dung</h2></div></div><div class="profile-heading-actions"><button class="btn" id="profileFilter">Bộ lọc thời gian</button></div></div><details class="advanced-controls"><summary>Phạm vi và bộ lọc nâng cao</summary><div class="filterbar"><label class="field-inline">Xem theo<select id="scope" aria-label="Phạm vi hồ sơ"><option value="person">Hồ sơ creator</option><option value="creator">Một tài khoản riêng</option><option value="run">Theo phiên nhập (nâng cao)</option></select></label><span class="filter-divider"></span><label class="field-inline" id="accountField">Creator<select id="creatorAccount" aria-label="Creator xuyên phiên"><option value="">Chọn creator</option></select></label><label class="field-inline" id="runField" hidden><svg class="icon"><use href="#i-layers"/></svg>Phiên<select id="run" aria-label="Phiên dữ liệu"><option value="">Đang tải…</option></select></label><span class="filter-divider"></span><span id="filterSummary" class="small muted">Tất cả creator · Mọi thời điểm</span><span class="filter-spacer"></span><span class="refresh-label" id="updated">Tự cập nhật mỗi 15 giây</span><button class="btn" id="openFilters"><svg class="icon"><use href="#i-filter"/></svg>Bộ lọc <span id="filterCount"></span></button></div><details class="version-details" id="profileVersion"><summary>Phiên bản dùng cho biểu đồ và cây chủ đề</summary><div class="partition-bar"><svg class="icon"><use href="#i-layers"/></svg><span>Phiên bản thống kê</span><select id="partition" aria-label="Phiên bản của biểu đồ và cây"><option value="">Chưa có kết quả</option></select></div>
-</details></details></section>
+<section id="contextBar" class="context-bar" data-pages="creators operations" hidden aria-label="Hồ sơ đang xem"><div id="profileBreadcrumb" class="profile-breadcrumb"><button class="creator-back" id="backToCreators" type="button">Khám phá</button><span aria-hidden="true">/</span><span id="profileCrumb">Hồ sơ</span></div><div class="context-heading"><div class="creator-context-identity"><div id="contextAvatar" hidden></div><div><h2 id="contextTitle" tabindex="-1">Chọn creator để xem nội dung</h2><p class="profile-byline" id="profileByline"></p></div></div><div class="profile-heading-actions"><button class="btn" id="profileFilter"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>Bộ lọc thời gian</button><div id="partitionSlot"></div></div></div><details class="advanced-controls"><summary>Phạm vi và bộ lọc nâng cao</summary><div class="filterbar"><label class="field-inline">Xem theo<select id="scope" aria-label="Phạm vi hồ sơ"><option value="person">Hồ sơ creator</option><option value="creator">Một tài khoản riêng</option><option value="run">Theo phiên nhập (nâng cao)</option></select></label><span class="filter-divider"></span><label class="field-inline" id="accountField">Creator<select id="creatorAccount" aria-label="Creator xuyên phiên"><option value="">Chọn creator</option></select></label><label class="field-inline" id="runField" hidden><svg class="icon"><use href="#i-layers"/></svg>Phiên<select id="run" aria-label="Phiên dữ liệu"><option value="">Đang tải…</option></select></label><span class="filter-divider"></span><span id="filterSummary" class="small muted">Tất cả creator · Mọi thời điểm</span><span class="filter-spacer"></span><span class="refresh-label" id="updated">Tự cập nhật mỗi 15 giây</span><button class="btn" id="openFilters"><svg class="icon"><use href="#i-filter"/></svg>Bộ lọc <span id="filterCount"></span></button></div><select id="partition" class="profile-partition" aria-label="Phiên bản của biểu đồ và cây"><option value="">Chưa có kết quả</option></select>
+</details></section>
 
-<div class="creator-workspace" id="creatorWorkspace" data-page="creators" hidden><section class="panel creator-directory" data-page="creators" hidden id="creatorDirectory" aria-labelledby="creatorsTitle">
-  <div class="panel-head"><div><h2 id="creatorsTitle">Danh sách creator</h2></div><label class="table-search"><svg class="icon"><use href="#i-search"/></svg><input id="creatorSearch" placeholder="Tìm creator…" aria-label="Tìm creator"></label></div>
-  <div class="creator-grid" id="creatorCards"><p class="muted small">Đang tải creator…</p></div>
-  <div class="pagination"><span id="creatorPageInfo"></span><div class="page-buttons"><button class="icon-btn" id="creatorPrev" aria-label="Trang creator trước">‹</button><span class="page-number" id="creatorPageNumber">1</span><button class="icon-btn" id="creatorNext" aria-label="Trang creator sau">›</button></div></div>
+<div class="creator-workspace" id="creatorWorkspace" data-page="creators" hidden>
+<section class="creator-directory" data-page="creators" hidden id="creatorDirectory" aria-labelledby="creatorsTitle">
+  <div class="directory-tools">
+    <label class="table-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="creatorSearch" placeholder="Tìm creator theo tên hoặc tài khoản…" aria-label="Tìm creator"></label>
+    <label class="field-inline"><span class="visually-hidden">Nền tảng</span><select id="creatorPlatform"><option value="">Tất cả nền tảng</option><option value="tiktok">TikTok</option><option value="youtube">YouTube</option><option value="facebook">Facebook</option><option value="instagram">Instagram</option></select></label>
+    <a class="btn directory-source" href="#sources" data-view="sources"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>Mở nguồn</a>
+  </div>
+  <section class="panel featured-creator" id="featuredCreator" aria-label="Hồ sơ nổi bật" hidden></section>
+  <section class="panel directory-list">
+    <div class="panel-head"><h2 id="creatorsTitle">Danh bạ creator</h2><span id="creatorPageInfo" class="muted small"></span></div>
+    <div class="directory-columns" aria-hidden="true"><span>Creator và tài khoản</span><span>Nền tảng</span><span>Số bài</span><span>Cập nhật gần đây</span><span>Thao tác</span></div>
+    <div class="creator-grid" id="creatorCards"><p class="muted small">Đang tải creator…</p></div>
+    <div class="pagination"><button class="btn" type="button" id="browseRuns">Xem theo phiên dữ liệu</button><div class="page-buttons"><button class="icon-btn" id="creatorPrev" aria-label="Trang creator trước">‹</button><span class="page-number" id="creatorPageNumber">1</span><button class="icon-btn" id="creatorNext" aria-label="Trang creator sau">›</button></div></div>
+  </section>
 </section>
 <div class="creator-detail-column"><section id="creatorProfile" data-page="creators" hidden aria-label="Hồ sơ và nội dung creator"><div class="creator-tabs" role="tablist" aria-label="Nội dung hồ sơ">
 <button id="creatorTab-overview" role="tab" aria-selected="true" aria-controls="creatorOverview" data-creator-tab="overview">Tổng quan</button>
 <button id="creatorTab-posts" role="tab" aria-selected="false" aria-controls="source" tabindex="-1" data-creator-tab="posts">Bài đăng</button>
 <button id="creatorTab-topics" role="tab" aria-selected="false" aria-controls="topics" tabindex="-1" data-creator-tab="topics">Cây chủ đề</button>
 </div><div id="creatorOverview" data-creator-panel="overview" role="tabpanel" aria-labelledby="creatorTab-overview">
-<details class="profile-identity"><summary>Tài khoản và phạm vi hồ sơ</summary><div class="creator-banner" id="creatorBanner" hidden></div></details>
+<section class="panel monthly-topics" id="monthlyTopics" aria-labelledby="monthlyTitle" hidden>
+<div class="panel-head"><div><h2 id="monthlyTitle">Tỷ trọng chủ đề theo tháng</h2><p id="monthlyVersion"></p></div>
+<div class="month-filters"><label class="field-inline">Chủ đề<select id="monthlyTopic"></select></label><label class="field-inline">Tháng<select id="monthlyPeriod"></select></label></div></div>
+<div class="monthly-body"><div class="monthly-chart-region"><p class="month-highlight" id="monthHighlight" aria-live="polite"></p><div id="monthlyChart"></div><details class="month-table" id="monthTable"><summary>Số liệu theo tháng</summary><div id="monthlyRows"></div></details><p class="month-legend" id="monthlyLegend"></p></div>
+<div class="month-sources" id="monthlySources" aria-live="polite"></div></div></section>
+<details class="profile-extra"><summary>Thêm thông tin hồ sơ</summary><details class="profile-identity"><summary>Tài khoản và phạm vi hồ sơ</summary><div class="creator-banner" id="creatorBanner" hidden></div></details>
 <section class="metrics" aria-label="Tổng quan tiến độ">
 <article class="metric"><div class="metric-top">Tổng bài gốc<span class="metric-icon"><svg class="icon"><use href="#i-file"/></svg></span></div><strong id="metricTotal">—</strong><div class="metric-foot">Mỗi bài được tính một lần</div><div class="metric-line" style="width:100%"></div></article>
 <article class="metric"><div class="metric-top">Đã hoàn tất<span class="metric-icon"><svg class="icon"><use href="#i-check"/></svg></span></div><strong id="metricDone">—</strong><div class="metric-foot" id="doneNote">Kết quả đã xử lý xong</div><div class="metric-line" id="doneLine"></div></article>
@@ -354,32 +347,61 @@ a.activity-item-title:hover strong {color:#176b56;text-decoration:underline}
 <div class="insights-grid"><section><h3>Chủ đề nổi bật</h3><div id="insightsTopics"></div></section>
 <section><h3>Thay đổi chủ đề gần đây</h3><p id="insightsPeriod" class="muted"></p><div id="insightsChanges"></div></section></div>
 <p id="insightsNote" class="form-help"></p></div></section>
-<section class="panel monthly-topics" id="monthlyTopics" aria-labelledby="monthlyTitle" hidden>
-<div class="panel-head"><div><h2 id="monthlyTitle">Tỷ trọng chủ đề theo tháng</h2><p id="monthlyVersion"></p></div>
-<label class="field-inline">Chủ đề<select id="monthlyTopic"></select></label></div>
-<div class="monthly-body"><p class="month-legend" id="monthlyLegend"></p><div id="monthlyRows"></div>
-<div class="month-sources" id="monthlySources" aria-live="polite" hidden></div></div></section>
 <details class="profile-charts"><summary>Nhịp đăng và trạng thái phân loại</summary><div class="charts"><section class="panel"><div class="panel-head"><div><h2>Nhịp nội dung</h2><p>Số bài đã xử lý theo ngày đăng · UTC+7</p></div><span class="pill gray">Theo ngày</span></div><div class="chart-meta"><strong id="chartTotal">—</strong><span><i class="legend-dot"></i><span id="chartLabel">bài gốc</span></span></div><div class="chart" id="timeline"><div class="chart-empty">Đang tải diễn biến nội dung…</div></div></section><section class="panel"><div class="panel-head"><div><h2>Trạng thái phân loại</h2><p>Kết quả trong phiên bản đang chọn</p></div><svg class="icon muted"><use href="#i-grid"/></svg></div><div class="distribution"><div class="donut" id="donut"></div><div class="distribution-legend" id="distributionLegend"></div></div><div class="panel-note">Hoàn tất xử lý có thể bao gồm bài chưa có nhãn chủ đề.</div></section></div>
-</details></div><div class="content-layout creator-sections"><section class="panel" id="topics" data-creator-panel="topics" role="tabpanel" aria-labelledby="creatorTab-topics" hidden><div class="panel-head"><div><h2>Khám phá chủ đề</h2><p>Chọn nhánh để xem nội dung liên quan</p></div><button class="icon-btn" id="clearNode" title="Bỏ lọc chủ đề" aria-label="Bỏ lọc chủ đề"><svg class="icon"><use href="#i-refresh"/></svg></button></div><div class="tree-search"><svg class="icon"><use href="#i-search"/></svg><input id="treeSearch" placeholder="Tìm trong cây chủ đề…" aria-label="Tìm chủ đề"></div><div class="tree" id="tree"><div class="chart-empty" style="padding:30px">Đang tải cây chủ đề…</div></div><div class="tree-footer"><strong id="nodeCount">—</strong> chủ đề · Mỗi bài / mỗi nhánh tính một lần</div></section>
-<section class="panel" id="source" data-creator-panel="posts" role="tabpanel" aria-labelledby="creatorTab-posts" hidden><div class="panel-head"><div><h2>Nội dung nguồn <span class="count-label" id="evidenceCount">0 bài</span></h2><p>Bấm nhãn chủ đề để xem nhánh phân loại của bài.</p></div><span id="nodeTag" class="filter-tag" hidden><span id="nodeTagName"></span><button id="removeNode" aria-label="Bỏ lọc nhánh">×</button></span></div><div class="table-toolbar"><label class="table-search"><svg class="icon"><use href="#i-search"/></svg><input id="contentSearch" placeholder="Tìm bài đăng, creator…" aria-label="Tìm nội dung nguồn"></label><span class="small muted" id="searchCount"></span></div><div class="table-scroll"><table><thead><tr><th>Nội dung</th><th>Creator / Ngày đăng</th><th>Chủ đề / Kết quả</th><th></th></tr></thead><tbody id="contents"><tr><td colspan="4" class="empty-cell">Đang tải nội dung…</td></tr></tbody></table></div><div class="pagination"><span id="pageInfo">Chưa có nội dung</span><div class="page-buttons"><button class="icon-btn" id="prevPage" aria-label="Trang trước">‹</button><span class="page-number" id="pageNumber">1</span><button class="icon-btn" id="nextPage" aria-label="Trang sau">›</button></div></div></section></div>
-</section></div></div><section id="operations" data-page="operations" hidden aria-label="Chi tiết vận hành"><section class="panel" id="watchPanel" style="margin-bottom:22px">
-  <div class="panel-head"><div><h2>Nguồn đang theo dõi</h2><p id="collectorStatus">Đang kiểm tra collector…</p></div><button class="btn primary" id="openWatch">+ Theo dõi creator</button></div>
-  <div class="table-scroll" style="margin-top:18px"><table><thead><tr><th>Tài khoản nguồn</th><th>Lịch thu thập</th><th>Lượt gần nhất</th><th>Thao tác</th></tr></thead><tbody id="watchRows"><tr><td colspan="4" class="empty-cell">Đang tải nguồn theo dõi…</td></tr></tbody></table></div>
+</details></details></div><div class="content-layout creator-sections"><section class="panel" id="topics" data-creator-panel="topics" role="tabpanel" aria-labelledby="creatorTab-topics" hidden><div class="panel-head"><div><h2>Cây chủ đề</h2><p>Chọn nhánh để xem nội dung liên quan</p></div><button class="icon-btn" id="clearNode" title="Bỏ lọc chủ đề" aria-label="Bỏ lọc chủ đề"><svg class="icon"><use href="#i-refresh"/></svg></button></div><div class="tree-search"><svg class="icon"><use href="#i-search"/></svg><input id="treeSearch" placeholder="Tìm trong cây chủ đề…" aria-label="Tìm chủ đề"></div><div class="tree" id="tree"><div class="chart-empty" style="padding:30px">Đang tải cây chủ đề…</div></div><div class="tree-footer"><strong id="nodeCount">—</strong> chủ đề · Mỗi bài / mỗi nhánh tính một lần</div></section>
+<section class="panel" id="source" data-creator-panel="posts" role="tabpanel" aria-labelledby="creatorTab-posts" hidden><div class="panel-head"><div><h2>Danh sách bài và phiên dữ liệu <span class="count-label" id="evidenceCount">0 bài</span></h2><p>Bấm nhãn chủ đề để xem nhánh phân loại của bài.</p></div><span id="nodeTag" class="filter-tag" hidden><span id="nodeTagName"></span><button id="removeNode" aria-label="Bỏ lọc nhánh">×</button></span></div><div class="table-toolbar"><label class="table-search"><svg class="icon"><use href="#i-search"/></svg><input id="contentSearch" placeholder="Tìm bài đăng, creator…" aria-label="Tìm nội dung nguồn"></label><span class="small muted" id="searchCount"></span></div><div class="table-scroll"><table><thead><tr><th>Nội dung</th><th>Creator / Ngày đăng</th><th>Chủ đề / Kết quả</th><th></th></tr></thead><tbody id="contents"><tr><td colspan="4" class="empty-cell">Đang tải nội dung…</td></tr></tbody></table></div><div class="pagination"><span id="pageInfo">Chưa có nội dung</span><div class="page-buttons"><button class="icon-btn" id="prevPage" aria-label="Trang trước">‹</button><span class="page-number" id="pageNumber">1</span><button class="icon-btn" id="nextPage" aria-label="Trang sau">›</button></div></div></section></div>
+</section></div></div><section id="sources" data-page="sources" hidden aria-label="Nguồn theo dõi"><div class="source-layout"><section class="panel" id="watchPanel">
+  <div class="panel-head"><div><h2>Sổ nguồn</h2><p id="collectorStatus">Đang kiểm tra collector…</p></div><button class="btn primary" id="openWatch" hidden>+ Theo dõi nguồn</button></div>
+  <div class="table-scroll" style="margin-top:18px"><table><thead><tr><th>Nền tảng</th><th>Tài khoản nguồn</th><th>Lịch thu</th><th>Lượt gần nhất</th><th>Trạng thái</th></tr></thead><tbody id="watchRows"><tr><td colspan="5" class="empty-cell">Đang tải nguồn theo dõi…</td></tr></tbody></table></div>
+</section><aside class="panel watch-inspector" id="watchInspector" hidden aria-label="Chi tiết nguồn"></aside><div id="watchCreateSlot" hidden></div></div>
 </section>
-<section class="panel" id="attention-posts" style="margin-bottom:22px" aria-labelledby="attentionPostsTitle">
-<div class="panel-head"><div><h2 id="attentionPostsTitle" tabindex="-1">Bài cần kiểm tra</h2><p>Bài đang có lỗi hoặc cần rà soát trên toàn hệ thống.</p></div><button class="btn" id="attentionReprocessAll" type="button" disabled>Phân loại lại tất cả</button></div>
-<div class="table-scroll"><table><thead><tr><th>Bài đăng</th><th>Trạng thái</th><th>Cập nhật</th><th>Thao tác</th></tr></thead><tbody id="attentionPostRows"></tbody></table></div>
-<div id="attentionPostActionStatus" role="status" class="message"></div>
+<section id="operations" data-page="operations" hidden aria-label="Bài cần xử lý">
+<div class="activity-tabs" role="tablist" aria-label="Trạng thái xử lý bài">
+<button class="activity-tab" id="activity-review" type="button" role="tab" aria-selected="true" aria-controls="reviewWorkspace" data-activity-tab="review">Rà soát <span class="activity-count" id="attentionCount">—</span></button>
+<button class="activity-tab" id="activity-working" type="button" role="tab" aria-selected="true" aria-controls="overview" data-activity-tab="working">Đang xử lý <span class="activity-count" id="activityWorking">0</span></button>
+<button class="activity-tab" id="activity-queued" type="button" role="tab" aria-selected="false" aria-controls="overview" tabindex="-1" data-activity-tab="queued">Hàng đợi <span class="activity-count" id="activityQueued">0</span></button>
+<button class="activity-tab" id="activity-results" type="button" role="tab" aria-selected="false" aria-controls="overview" tabindex="-1" data-activity-tab="results">Kết quả</button></div>
+<section id="overview" hidden aria-label="Tổng quan toàn hệ thống">
+<div class="activity-hero" id="activityHero" aria-live="polite"><div class="activity-indicator" aria-hidden="true"><svg class="icon"><use href="#i-activity"/></svg></div><div class="activity-copy"><span class="eyebrow">HOẠT ĐỘNG HIỆN TẠI</span><h2 id="activityTitle">Đang kiểm tra tiến độ…</h2><p id="activityDescription">Đang đọc trạng thái xử lý và lịch nguồn.</p></div><div class="activity-aside"><span class="pill" id="activityBadge">Đang kết nối</span><span id="overviewUpdated">Tự cập nhật mỗi 15 giây</span></div></div>
+<div class="overview-metrics" aria-label="Số liệu toàn hệ thống">
+<article><span>Bài gốc đã thu thập</span><strong id="globalTotal">—</strong></article>
+<article><span>Đã hoàn tất xử lý</span><strong id="globalDone">—</strong></article>
+<article><span>Đang phân tích</span><strong id="globalRunning">—</strong></article>
+<article><span>Đang chờ</span><strong id="globalQueued">—</strong></article>
+</div>
+<div class="overview-grid"><section class="panel live-panel" id="livePanel" aria-labelledby="liveHeading">
+<div class="panel-head"><div><h2 id="liveHeading">Hoạt động xử lý</h2><p id="liveScope">Cập nhật mỗi 5 giây</p></div><a class="text-link" href="/streaming">Theo dõi luồng →</a></div>
+<div id="liveNotice" role="status" aria-live="polite"></div>
+<div id="activityRows" role="tabpanel" aria-labelledby="activity-working" tabindex="0"><p class="activity-empty">Đang tải hoạt động…</p></div>
+<div class="pagination" id="activityPager" hidden><span id="activityPageInfo"></span><div class="page-buttons"><button class="btn" id="activityPrev" type="button" aria-label="Trang hoạt động trước">Trước</button><button class="btn" id="activityNext" type="button" aria-label="Trang hoạt động sau">Sau</button></div></div>
+</section>
+<section class="panel processing-summary" id="processingSummary" aria-labelledby="processingSummaryTitle">
+<div class="panel-head"><h2 id="processingSummaryTitle">Kết quả mới</h2></div><div id="processingRecent"></div>
+</section>
+<section class="panel attention-panel"><div class="panel-head"><div><h2>Cần lưu ý</h2><p id="attentionLead">Đang kiểm tra dữ liệu…</p></div><svg class="icon"><use href="#i-alert"/></svg></div><div id="attentionItems" class="attention-items"></div><a class="text-link attention-link" href="#attention-posts" id="openAttentionPosts">Xem chi tiết vận hành →</a></section></div>
+<details class="flow-detail"><summary>Lịch thu thập và tiến độ từng bước</summary><section class="flow-summary" aria-label="Luồng xử lý"><div><span class="step-number">1</span><div><strong>Thu thập bài mới</strong><p id="flowCollection">Đang kiểm tra lịch nguồn</p></div></div><div><span class="step-number">2</span><div><strong>Phân loại chủ đề</strong><p id="flowAnalysis">Đang đọc hàng đợi</p></div></div><div><span class="step-number">3</span><div><strong>Cập nhật hồ sơ</strong><p id="flowProfile">Kết quả cập nhật theo từng bài</p></div></div></section>
+</details>
+</section>
+<div id="reviewWorkspace" class="review-workspace" role="tabpanel" aria-labelledby="activity-review">
+<section class="panel" id="attention-posts" aria-labelledby="attentionPostsTitle">
+<div class="panel-head"><div><h2 class="visually-hidden" id="attentionPostsTitle" tabindex="-1">Bài cần rà soát</h2><div id="attentionSummary" class="review-counts" aria-live="polite"></div></div><button class="btn" id="attentionReprocessAll" type="button" disabled>Phân loại lại tất cả</button></div>
+<div class="table-scroll"><table><thead><tr><th>Cập nhật</th><th>Nguồn và phiên</th><th>Nội dung bài viết</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="attentionPostRows"></tbody></table></div>
 <div class="pagination"><span id="attentionPostInfo" role="status"></span><button type="button" class="btn" id="attentionPostPrev" disabled>Trang trước</button><button type="button" class="btn" id="attentionPostNext" disabled>Trang sau</button></div>
 </section>
+<aside id="reviewInspector" hidden aria-label="Chi tiết bài rà soát"></aside>
+</div><div id="attentionPostActionStatus" role="status" class="message"></div>
 <details class="operations-history" id="operationHistory"><summary>Lịch sử xử lý và phân loại lại</summary><section class="panel jobs-panel" id="processing"><div class="panel-head"><div><h2>Lịch sử xử lý</h2><p>Các lượt xử lý của hồ sơ đang chọn, bao gồm lịch sử lỗi đã được thay thế.</p></div><button class="btn" id="openReprocess"><svg class="icon"><use href="#i-refresh"/></svg>Phân loại lại</button></div><div class="table-scroll"><table><thead><tr><th>Nội dung</th><th>Trạng thái</th><th>Thông tin xử lý</th><th>Cập nhật</th></tr></thead><tbody id="jobs"><tr><td colspan="4" class="empty-cell">Đang tải tiến độ…</td></tr></tbody></table></div><div class="pagination"><span id="jobsInfo">Tối đa 100 lượt xử lý gần nhất</span><button class="btn" id="toggleJobs">Xem thêm</button></div></section>
 </details><div class="technical-links"><a class="btn" href="/streaming">Chi tiết streaming ↗</a><a class="text-link" href="/docs" target="_blank" rel="noopener">API ↗</a><a class="text-link" href="/legacy">Prototype V1 ↗</a></div></section>
 <footer class="footer"><span>KOL Content Intelligence · Nhãn tự động cần được người duyệt xác nhận.</span><span>Dự án SE363</span></footer>
 </main></div>
 <dialog id="filtersDialog" aria-labelledby="filtersTitle"><form id="filtersForm"><div class="dialog-head"><h2 id="filtersTitle">Bộ lọc hồ sơ</h2><button type="button" class="icon-btn" data-close="filtersDialog" aria-label="Đóng bộ lọc"><svg class="icon"><use href="#i-close"/></svg></button></div><div class="dialog-body"><p class="dialog-intro">Thu hẹp nội dung theo creator, thời gian và phiên bản phân tích.</p><div class="form-grid"><label class="form-field full">Creator<input id="creator" placeholder="Nhập chính xác ID creator"></label><label class="form-field">Từ ngày<input id="since" type="date"></label><label class="form-field">Đến trước ngày<input id="until" type="date"></label><label class="form-field full">Phiên bản cây chủ đề<select id="taxonomy"><option value="">Tất cả phiên bản</option></select></label><label class="form-field full">Mô hình<select id="model"><option value="">Tất cả phiên bản</option></select></label></div><p class="form-help">Mốc ngày theo giờ Việt Nam. Mỗi phiên bản được thống kê riêng.</p><div class="dialog-actions"><button class="btn" type="button" id="resetFilters">Xóa bộ lọc</button><button class="btn primary" type="submit">Áp dụng bộ lọc</button></div></div></form></dialog>
 <dialog id="reprocessDialog" aria-labelledby="reprocessTitle"><div class="dialog-head"><h2 id="reprocessTitle">Phân loại lại nội dung</h2><button class="icon-btn" data-close="reprocessDialog" aria-label="Đóng phân loại lại"><svg class="icon"><use href="#i-close"/></svg></button></div><form class="dialog-body" id="reprocessForm"><p class="dialog-intro">Tạo lượt phân tích mới cho các bài trong phiên. Lịch sử được giữ; profile dùng kết quả hiện hành.</p><div class="form-grid"><label class="form-field full">Phiên dữ liệu<input id="reprocessRun" readonly></label><label class="form-field full">Số bài tối đa<input id="reprocessLimit" type="number" min="1" max="10000" value="100" required></label><label class="check-row full"><input id="reprocessStt" type="checkbox" checked><span>Sử dụng transcript / STT</span></label><label class="check-row full"><input id="reprocessOcr" type="checkbox" checked><span>Sử dụng OCR</span></label></div><p class="form-help">Áp dụng cho cả phiên trong giới hạn số bài, không chỉ các dòng đang hiển thị. Dùng phiên bản cây đã lọc, hoặc cây hiện hành.</p><div class="inline-status" id="reprocessStatus" role="status"></div><div class="dialog-actions"><button class="btn" type="button" data-close="reprocessDialog">Đóng</button><button class="btn primary" id="reprocess" type="submit">Bắt đầu phân loại lại</button></div></form></dialog>
-<dialog class="detail-dialog" id="detailDialog" aria-labelledby="detailHeading"><div class="dialog-head"><h2 id="detailHeading">Chi tiết nội dung</h2><button class="icon-btn" data-close="detailDialog" aria-label="Đóng chi tiết"><svg class="icon"><use href="#i-close"/></svg></button></div><div class="detail-content" id="detailBody"></div></dialog>
-<dialog id="manualLabelDialog" aria-labelledby="manualLabelTitle">
+<dialog id="batchDialog" aria-labelledby="batchTitle">
+<form method="dialog"><div class="dialog-head"><h2 id="batchTitle">Xác nhận phân loại lại toàn bộ</h2></div>
+<div class="dialog-body"><p id="batchDescription"></p><div class="dialog-actions"><button class="btn" value="cancel" autofocus>Quay lại</button><button class="btn primary" id="batchConfirm" value="confirm">Xếp hàng</button></div></div></form>
+</dialog>
+<div id="detailHome"><dialog class="detail-dialog" id="detailDialog" aria-labelledby="detailHeading"><div class="dialog-head"><h2 id="detailHeading" tabindex="-1">Chi tiết nội dung</h2><button class="icon-btn" data-close="detailDialog" aria-label="Đóng chi tiết"><svg class="icon"><use href="#i-close"/></svg><span class="review-back-label">← Quay lại rà soát</span></button></div><div class="detail-content" id="detailBody"></div></dialog></div>
+<div id="manualHome"><dialog id="manualLabelDialog" aria-labelledby="manualLabelTitle">
 <div class="dialog-head"><h2 id="manualLabelTitle">Gán chủ đề thủ công</h2></div>
 <form class="dialog-body" id="manualLabelForm">
 <p id="manualLabelPost" class="dialog-intro"></p>
@@ -394,6 +416,7 @@ a.activity-item-title:hover strong {color:#176b56;text-decoration:underline}
 <div class="dialog-actions"><button type="button" class="btn" id="manualCancel" data-close="manualLabelDialog">Hủy</button><button type="submit" class="btn primary" id="manualSave">Lưu nhãn</button></div>
 </form>
 </dialog>
+</div>
 <dialog id="watchDialog" aria-labelledby="watchTitle"><div class="dialog-head"><h2 id="watchTitle">Theo dõi creator tự động</h2><button class="icon-btn" data-close="watchDialog" aria-label="Đóng theo dõi creator">×</button></div><form id="watchForm" class="dialog-body">
 <p class="dialog-intro">Nhập link tài khoản một lần. Hệ thống thu bài mới theo lịch, xử lý và cập nhật hồ sơ khi máy đang chạy.</p>
 <div class="form-grid"><label class="form-field full">Link kênh / tài khoản<input id="watchUrl" type="url" placeholder="https://www.tiktok.com/@ten_tai_khoan" required maxlength="500"></label><label class="form-field">Lặp lại mỗi (giờ)<input id="watchInterval" type="number" min="1" max="168" value="6" required></label><label class="form-field">Số bài mới tối đa / lượt<input id="watchLimit" type="number" min="1" max="30" value="10" required></label><label class="check-row full"><input id="watchRelated" type="checkbox" checked><span>Tìm tài khoản liên quan<small>Tự theo dõi tối đa 3 tài khoản bổ sung khi có liên kết hồ sơ hai chiều và tên khớp.</small></span></label><label class="check-row full"><input id="watchStt" type="checkbox" checked><span>Transcript qua STT<small>Dùng kết nối STT đã cấu hình; có thể tiêu quota API.</small></span></label><label class="check-row full"><input id="watchOcr" type="checkbox" checked><span>Đọc chữ trong ảnh / thumbnail</span></label></div><p class="form-help">Mỗi file tối đa 50 MB, video tối đa 10 phút. Nguồn yêu cầu đăng nhập hoặc thiếu ID tác giả sẽ có trạng thái lỗi/chờ xử lý, không tạo metadata giả.</p><div id="watchStatus" class="inline-status" role="status"></div><div class="dialog-actions"><button class="btn" type="button" data-close="watchDialog">Đóng</button><button class="btn primary" type="submit" id="saveWatch">Bắt đầu theo dõi</button></div>
@@ -407,8 +430,9 @@ let trees=[],selectedNode=null,lastProfile=null,treeProfile=null,partitionIndex=
 let expanded=new Set(),modelVersions=new Set();
 const commentsEnabled=document.body.dataset.commentsEnabled==='true';
 document.querySelector('nav [data-view=comments]').hidden=!commentsEnabled;
-let currentPage='overview',overviewData=null,automationData=null,overviewRequest=false;
+let currentPage='creators',overviewData=null,automationData=null,overviewRequest=false;
 let activeCreator=new URLSearchParams(location.search).get('creator')||'',creatorRows=[],creatorPage=0,creatorRequest=0;
+let profileOpen=!!activeCreator||['#topics','#source'].includes(location.hash);
 if(activeCreator.startsWith('v1-'))$('scope').value='creator';
 let previousScope=$('scope').value,scopeSelection={[previousScope]:activeCreator};
 const creatorPageSize=6;
@@ -459,9 +483,9 @@ async function loadClassifierOptions(){
   document.querySelectorAll('[data-classifier-box]').forEach(box=>box.updateClassifier());
 }
 function watchClassifierFields(watch){
-  const prefix='source-'+watch.watch_id,details=el('details');
+  const prefix='source-'+watch.watch_id,details=el('details',undefined,'watch-model');
   details.append(el('summary',(watch.policy?.classifier_backend==='trained'?'Model đã train':'Model hiện tại')+' · Đổi mô hình'));
-  const fields=classifierFields(prefix,{classifier_backend:'ollama',...watch.policy}),save=el('button','Lưu cho các lượt thu tiếp theo','btn'),message=el('p',undefined,'form-help');
+  const fields=classifierFields(prefix,{classifier_backend:'ollama',...watch.policy}),save=el('button','Lưu mô hình','btn primary'),message=el('p',undefined,'form-help');
   save.type='button';message.setAttribute('role','status');save.onclick=async()=>{
     save.disabled=true;
     try{await api('/automation/watches/'+encodeURIComponent(watch.watch_id)+'/classifier',classifierPolicy(prefix),'PATCH');message.textContent='Đã lưu. Công việc đã xếp hàng giữ lựa chọn cũ.';}
@@ -485,8 +509,9 @@ async function reload(){
 }
 async function loadCreators(selectFirst=false){
   const id=++creatorRequest,q=new URLSearchParams({search:$('creatorSearch').value.trim(),limit:creatorPageSize+1,offset:creatorPage*creatorPageSize,hide_unfollowed:'true'});
+  if($('creatorPlatform').value)q.set('source',$('creatorPlatform').value);
   const scope=$('scope').value;const rows=await api((scope==='person'?'/people?':'/creators?')+q);if(id!==creatorRequest||scope!==$('scope').value)return;
-  creatorRows=rows.slice(0,creatorPageSize);if(selectFirst&&!activeCreator&&creatorRows.length)activeCreator=creatorRows[0].creator_key;
+  creatorRows=rows.slice(0,creatorPageSize);if(selectFirst&&!activeCreator&&creatorRows.length&&currentPage==='operations')activeCreator=creatorRows[0].creator_key;
   $('creatorNext').disabled=rows.length<=creatorPageSize;$('creatorPrev').disabled=creatorPage===0;$('creatorPageNumber').textContent=creatorPage+1;
   $('creatorPageInfo').textContent=creatorRows.length?'Creator '+(creatorPage*creatorPageSize+1)+'–'+(creatorPage*creatorPageSize+creatorRows.length):'Chưa có creator phù hợp';
   renderCreatorCards();syncAccountSelect();
@@ -497,7 +522,7 @@ function syncAccountSelect(){
   options('creatorAccount',values,'Chọn creator');$('creatorAccount').value=activeCreator;
 }
 function setCreatorTab(name){
-  document.querySelectorAll('[data-creator-panel]').forEach(panel=>panel.hidden=panel.dataset.creatorPanel!==name);
+  document.querySelectorAll('[data-creator-panel]').forEach(panel=>panel.hidden=name!=='overview'&&panel.dataset.creatorPanel!==name);
   document.querySelectorAll('[data-creator-tab]').forEach(tab=>{
     const selected=tab.dataset.creatorTab===name;
     tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1;
@@ -520,40 +545,121 @@ $('profileFilter').onclick=()=>$('openFilters').click();
 function creatorAvatar(creator){
   const name=creator.display_name||creator.creator_id||'';
   const initials=name.trim().replace(/^@/,'').split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join('').toLocaleUpperCase('vi');
-  const avatar=el('span',initials||'?', 'creator-initials');avatar.setAttribute('aria-hidden','true');
+  const avatar=el('span',undefined,'creator-initials'),fallback=el('span',initials||'?','avatar-fallback');
+  avatar.setAttribute('aria-hidden','true');avatar.append(fallback);
   if(creator.avatar_url){
     try{
       const url=new URL(creator.avatar_url);
       if(url.protocol==='https:'&&!url.username&&!url.password){
         const image=el('img');image.alt='';image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer';
-        image.onerror=()=>image.remove();image.src=url.href;avatar.append(image);
+        image.onload=()=>{fallback.hidden=true;image.classList.add('loaded');};
+        image.onerror=()=>{fallback.hidden=false;image.remove();};image.src=url.href;avatar.append(image);
       }
     }catch{}
   }
   return avatar;
 }
+const platformNames={tiktok:'TikTok',youtube:'YouTube',facebook:'Facebook',instagram:'Instagram',synthetic:'Dữ liệu thử'};
+function sourceName(source){return (source||'').split(' + ').map(name=>platformNames[name]||name).join(' · ');}
+function shortRun(run){return run?.length>24?run.slice(0,13)+'…'+run.slice(-5):run||'—';}
+function creatorIdentity(creator){
+  const identity=el('div',undefined,'directory-identity'),text=el('div');
+  text.append(el('strong',creator.display_name||creator.creator_id,'creator-id'));
+  if(creator.creator_id&&creator.creator_id!==creator.display_name)text.append(el('small',creator.creator_id,'date'));
+  identity.append(creatorAvatar(creator),text);return identity;
+}
+let featuredRequest=0,featuredKey='',featuredVersion='';
+function featuredTrend(months){
+  const canvas=svgNode('svg',{viewBox:'0 0 360 64',preserveAspectRatio:'none',class:'featured-spark','aria-hidden':'true'});
+  const ticks=el('ol',undefined,'featured-line');
+  const point=(bucket,index)=>[months.length===1?180:8+344*index/(months.length-1),54-bucket.ratio*.45];
+  [9,32,54].forEach(y=>canvas.append(svgNode('line',{x1:8,x2:352,y1:y,y2:y,class:'featured-gridline'})));
+  canvas.append(svgNode('polyline',{points:months.map((bucket,index)=>point(bucket,index).join(',')).join(' '),class:'featured-trend'}));
+  months.forEach((month,index)=>{
+    const [cx,cy]=point(month,index);
+    canvas.append(svgNode('circle',{cx,cy,r:index===months.length-1?4.2:3,class:index===months.length-1?'featured-last-point':'featured-point'}));
+    const tick=el('li'),date=el('span',monthlyLabel(month.month)),value=el('strong',monthlyPercent.format(month.ratio)+'%');
+    tick.append(date,value);ticks.append(tick);
+  });
+  const trend=el('div',undefined,'featured-trend-chart');trend.append(canvas,ticks);return trend;
+}
+function featuredEvidence(topic){
+  const posts=topic.posts.filter(post=>Number.isFinite(Date.parse(post.published_at)))
+    .sort((left,right)=>Date.parse(right.published_at)-Date.parse(left.published_at)).slice(0,3);
+  if(!posts.length)return null;
+  const section=el('section',undefined,'featured-evidence'),heading=el('h3','Bài nguồn gần đây · '+topic.name);
+  const list=el('ul');
+  for(const post of posts){
+    const row=el('li'),link=sourceLink(post.url,''),card=link||el('div'),content=el('div');
+    card.className='featured-evidence-card';
+    content.append(el('small',date(post.published_at)),el('strong',post.title||'Bài đăng'));
+    card.append(postPreview(post),content);
+    if(link)card.append(el('span','↗','featured-external'));
+    row.append(card);list.append(row);
+  }
+  section.append(heading,list);return section;
+}
+function renderFeatured(creator){
+  const panel=$('featuredCreator');
+  const visible=!!creator&&creatorPage===0&&!$('creatorSearch').value.trim()&&!$('creatorPlatform').value;
+  panel.hidden=!visible;
+  if(!visible){featuredRequest++;featuredKey='';featuredVersion='';return;}
+  const version=String(creator.last_observed_at||'')+':'+creator.total_contents+':'+creator.completed;
+  if(featuredKey===creator.creator_key&&featuredVersion===version)return;
+  featuredKey=creator.creator_key;featuredVersion=version;
+  const request=++featuredRequest;
+  const header=el('div',undefined,'featured-header');
+  header.append(el('strong','Hồ sơ nổi bật'),el('small',creator.last_observed_at?'Cập nhật '+date(creator.last_observed_at):''));
+  const main=el('div',undefined,'featured-main'),copy=el('div',undefined,'featured-signal');
+  const identity=creatorIdentity(creator);identity.lastChild.append(el('span',sourceName(creator.source)+' · '+fmt(creator.total_contents)+' bài','creator-platform'));
+  const open=el('button','Mở hồ sơ →','btn primary');open.type='button';open.onclick=()=>chooseCreator(creator.creator_key);
+  const legend=el('div',undefined,'featured-caption'),label=el('span','Xu hướng chủ đề'),metric=el('strong','Đang đọc hồ sơ…');
+  legend.append(label,metric);copy.append(legend);main.append(identity,copy,open);
+  panel.replaceChildren(header,main);
+  const endpoint=($('scope').value==='person'?'/people/':'/creators/')+encodeURIComponent(creator.creator_key)+'/profile';
+  api(endpoint).then(profile=>{
+    if(request!==featuredRequest)return;
+    const partitions=profile.partitions||[],partition=partitions[0],taxonomy=treeFor(partition);
+    const data=creatorInsightData(profile,partition,taxonomy),topic=data.topics[0];
+    const months=topic?monthlyTopicData(data.evidence,topic.id).filter(month=>month.ratio!==null).slice(0,4).reverse():[];
+    if(!months.length){metric.textContent=fmt(creator.total_contents)+' bài gốc';label.textContent='Chưa có chuỗi tỷ trọng';return;}
+    metric.textContent=topic.name;
+    copy.append(featuredTrend(months));
+    if(creatorRows.length===1&&$('creatorNext').disabled){
+      const evidence=featuredEvidence(topic);
+      if(evidence)panel.append(evidence);
+    }
+  }).catch(()=>{if(request===featuredRequest){metric.textContent=fmt(creator.total_contents)+' bài gốc';label.textContent='Chưa tải được xu hướng';}});
+}
 function renderCreatorCards(){
-  $('creatorCards').replaceChildren();
-  for(const c of creatorRows){const b=el('button',undefined,'creator-card'+(c.creator_key===activeCreator?' selected':''));b.setAttribute('aria-pressed',String(c.creator_key===activeCreator));b.title=c.display_name||c.creator_id;
-    const top=el('div',undefined,'creator-card-top'),avatar=creatorAvatar(c),identity=el('div');
-    identity.append(el('strong',c.display_name||c.creator_id,'creator-id'),el('span',c.source,'creator-platform'));
-    top.append(avatar,identity);b.append(top);const stats=el('div',undefined,'creator-stats');
-    stats.append(el('span',fmt(c.total_contents)+' bài gốc'),el('span',fmt(c.completed)+' đã xong'));
-    const pending=(c.queued||0)+(c.running||0)+(c.awaiting_sink||0);
-    if(pending)stats.append(el('span',fmt(pending)+' chưa hoàn tất'));if(c.failed)stats.append(el('span',fmt(c.failed)+' có lỗi'));b.append(stats);
-    const progress=el('div',undefined,'creator-progress'),fill=el('span');const percent=c.total_contents?Math.min(100,Math.round((c.completed||0)/c.total_contents*100)):0;fill.style.width=percent+'%';progress.setAttribute('role','progressbar');progress.setAttribute('aria-label','Tiến độ xử lý của '+c.creator_id);progress.setAttribute('aria-valuenow',percent);progress.setAttribute('aria-valuemin','0');progress.setAttribute('aria-valuemax','100');progress.append(fill);
-    const bottom=el('div',undefined,'card-bottom');bottom.append(el('span','Cập nhật '+dateTime(c.last_observed_at),'date'),el('span',c.creator_key===activeCreator?'Đang xem':'Mở hồ sơ','card-open'));b.append(progress,bottom);b.onclick=()=>chooseCreator(c.creator_key);$('creatorCards').append(b);}
-  if(!creatorRows.length)$('creatorCards').append(el('p','Chưa có creator phù hợp. Thêm nguồn theo dõi để bắt đầu thu thập.','muted small'));
+  const directory=$('creatorCards');directory.replaceChildren();
+  for(const c of creatorRows){
+    const button=el('button',undefined,'creator-card');button.type='button';
+    button.title=c.display_name||c.creator_id;
+    const progress=el('span',fmt(c.total_contents)+' bài','directory-volume');
+    const percent=c.total_contents?Math.min(100,Math.round((c.completed||0)/c.total_contents*100)):0;
+    const accessibleProgress=el('span',undefined,'visually-hidden');accessibleProgress.setAttribute('role','progressbar');
+    accessibleProgress.setAttribute('aria-label','Tiến độ xử lý của '+c.creator_id);accessibleProgress.setAttribute('aria-valuenow',percent);
+    accessibleProgress.setAttribute('aria-valuemin','0');accessibleProgress.setAttribute('aria-valuemax','100');progress.append(accessibleProgress);
+    button.append(creatorIdentity(c),el('span',sourceName(c.source),'creator-platform'),progress,el('span',date(c.last_observed_at),'directory-date'),el('span','Mở hồ sơ →','card-open'));
+    button.onclick=()=>chooseCreator(c.creator_key);directory.append(button);
+  }
+  if(!creatorRows.length)directory.append(el('p','Chưa có creator phù hợp.','directory-empty muted'));
+  renderFeatured(creatorRows[0]);
+  const single=creatorRows.length===1&&creatorPage===0&&!$('featuredCreator').hidden&&$('creatorNext').disabled;
+  directory.closest('.directory-list').classList.toggle('single-featured',single);
+  $('creatorPageNumber').parentElement.hidden=$('creatorPrev').disabled&&$('creatorNext').disabled;
 }
 function chooseCreator(key,{stayHere=false}={}){
+  profileOpen=!!key;
   setCreatorTab('overview');
   $('creatorInsights').hidden=true;
   $('monthlyTopics').hidden=true;
   $('monthlyTopic').value='';
-  openTopicMonth=null;
+  monthlySignature='';openTopicMonth=null;
   requestId++;activeCreator=key;selectedNode=null;page=1;filters.creator_id='';modelVersions=new Set();filters.model_version='';
-  const url=new URL(location.href);if(key)url.searchParams.set('creator',key);else url.searchParams.delete('creator');history.replaceState(null,'',url);if(!stayHere)setPage('creators');
-  scopeSelection[$('scope').value]=activeCreator;syncAccountSelect();renderCreatorCards();if(hasSelection())view().then(loaded=>{if(loaded&&activeCreator===key&&currentPage==='creators')$('contextBar').scrollIntoView({block:'start',behavior:'smooth'});});else renderNoRun();
+  const url=new URL(location.href);if(key)url.searchParams.set('creator',key);else url.searchParams.delete('creator');if(!stayHere){url.hash='creators';history.pushState(null,'',url);setPage('creators',{updateHash:false,focus:false});}else history.replaceState(null,'',url);
+  syncCreatorPage();scopeSelection[$('scope').value]=activeCreator;syncAccountSelect();renderCreatorCards();if(hasSelection())view().then(loaded=>{if(loaded&&activeCreator===key&&currentPage==='creators')$('contextTitle').focus({preventScroll:true});});else renderNoRun();
 }
 function profileQuery(){const q=new URLSearchParams(isCreatorScope()?{}:{run_id:$('run').value});for(const[k,v]of Object.entries(filters))if(v&&(!isCreatorScope()||k!=='creator_id'))q.set(k,v);return q;}
 let profileErrorMessage='',jobsRequest=0,jobsScope='';
@@ -579,6 +685,16 @@ const attentionPostPageSize=10;
 let attentionPostOffset=0,attentionPostRequest=0;
 const attentionPostPending=new Set();
 let attentionBulkBusy=false,attentionHasPosts=false;
+function confirmAttentionBatch(total){
+  const dialog=$('batchDialog');
+  dialog.returnValue='';
+  $('batchDescription').textContent='Xếp hàng lại '+fmt(total)+' bài trên toàn hệ thống với cấu hình của lượt trước. Bài đã đổi trạng thái sẽ được bỏ qua.';
+  $('batchConfirm').textContent='Xếp hàng '+fmt(total)+' bài';
+  return new Promise(resolve=>{
+    dialog.addEventListener('close',()=>resolve(dialog.returnValue==='confirm'),{once:true});
+    dialog.showModal();
+  });
+}
 async function reprocessAllAttentionPosts(){
   if(attentionBulkBusy||!attentionHasPosts)return;
   const button=$('attentionReprocessAll'),status=$('attentionPostActionStatus');
@@ -589,7 +705,7 @@ async function reprocessAllAttentionPosts(){
     const {job_ids}=await api('/dashboard/attention-posts/reprocess-candidates');
     total=job_ids.length;
     if(!total){status.textContent='Hiện không còn bài cần phân loại lại.';await loadAttentionPosts();return;}
-    if(!window.confirm('Phân loại lại '+fmt(total)+' bài lỗi hoặc cần rà soát trên mọi trang? Mỗi bài dùng cấu hình của lượt trước.')){
+    if(!await confirmAttentionBatch(total)){
       status.textContent='';return;
     }
     confirmed=true;
@@ -646,16 +762,26 @@ async function loadAttentionPosts(offset=attentionPostOffset){
       const controls=el('div',undefined,'watch-actions'),detail=el('button','Xem chi tiết','btn');
       const retry=el('button','Phân loại lại','btn');
       detail.type=retry.type='button';
-      detail.onclick=()=>showContent(item.content_key,item.desired_job_id,item.run_id);
+      row.dataset.jobId=item.desired_job_id;
+      row.classList.toggle('selected-review',reviewTarget?.item.desired_job_id===item.desired_job_id);
+      detail.onclick=()=>openReview(item,detail);
       retry.disabled=attentionPostPending.has(item.desired_job_id);
       retry.onclick=()=>reprocessAttentionPost(item,retry);
       controls.append(detail,retry);action.append(controls);
-      post.append(el('strong',item.title),el('div',item.source,'date'));state.append(pill(item.status));
+      const title=el('button',item.title,'review-title');title.type='button';title.onclick=detail.onclick;
+      post.className='review-post';post.append(title);
+      const source=el('td',undefined,'review-source');
+      const sourceLabel=sourceName(item.source);
+      const publicId=/^[\w-]{24,}$/.test(item.creator_id||'')?'':item.creator_id;
+      source.append(el('strong',publicId||sourceLabel));
+      if(publicId&&sourceLabel)source.append(el('small',sourceLabel));
+      const session=el('small',shortRun(item.run_id));session.title=item.run_id||'';source.append(session);
+      state.append(pill(item.status));
       const error=item.http_status||item.error_type;
       if(error)state.append(el('div','Lỗi '+error,'date'));
-      row.append(post,state,el('td',dateTime(item.updated_at)),action);$('attentionPostRows').append(row);
+      row.append(el('td',dateTime(item.updated_at),'review-date'),source,post,state,action);$('attentionPostRows').append(row);
     }
-    if(!items.length)empty('attentionPostRows','Không có bài đang có lỗi hoặc cần rà soát.',4);
+    if(!items.length)empty('attentionPostRows','Không có bài đang có lỗi hoặc cần rà soát.',5);
     $('attentionPostInfo').textContent=items.length?'Bài '+(offset+1)+'–'+(offset+items.length):'';
     $('attentionPostPrev').disabled=offset===0;$('attentionPostNext').disabled=!has_more;
   }catch(e){
@@ -674,6 +800,10 @@ async function view({quiet=false}={}){
     modelVersions=new Set([...modelVersions,...treeProfile.partitions.map(p=>p.model_version)]);options('model',[...modelVersions].map(v=>({value:v,label:modelLabel(v)})),'Tất cả phiên bản');
     renderMetrics(data);renderPartitions();renderCharts();renderTree();renderContents();updateFilters();$('updated').textContent='Cập nhật '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'});
     $('contextTitle').textContent=isCreatorScope()?(data.creator?.display_name||data.creator?.creator_id||'Creator đã chọn'):'Phiên nhập · '+$('run').value;
+    $('profileCrumb').textContent=$('contextTitle').textContent;
+    $('profileByline').textContent=isCreatorScope()&&data.creator
+      ?[data.creator.creator_id!==data.creator.display_name?data.creator.creator_id:'',sourceName(data.creator.source)].filter(Boolean).join(' · ')
+      :'';
     const avatarSlot=$('contextAvatar');avatarSlot.hidden=!isCreatorScope()||!data.creator;
     avatarSlot.replaceChildren(...(avatarSlot.hidden?[]:[creatorAvatar(data.creator)]));
     if(isCreatorScope()){const c=data.creator;$('creatorBanner').hidden=false;$('creatorBanner').replaceChildren(el('strong',c.display_name||c.creator_id),el('p',c.source+' · '+fmt(data.total_contents)+' bài gốc · '+fmt(data.coverage.with_analysis)+' bài có kết quả trong khoảng xem.'));
@@ -694,7 +824,7 @@ async function view({quiet=false}={}){
     }
   }finally{if(id===requestId){activeRequest=false;$('source').setAttribute('aria-busy','false');}}
 }
-function renderNoRun(){$('contextAvatar').hidden=true;$('contextAvatar').replaceChildren();$('contextTitle').textContent='Chưa chọn hồ sơ';requestId++;activeRequest=false;lastProfile={total_contents:0,processing_states:{},partitions:[],evidence:[]};treeProfile=lastProfile;allJobs=[];$('creatorBanner').hidden=true;renderMetrics(lastProfile);renderPartitions();renderCharts();renderTree();renderContents();renderJobs();updateFilters();$('source').setAttribute('aria-busy','false');notice(isCreatorScope()?'Chọn một creator để xem hồ sơ.':'Chưa có phiên dữ liệu.');}
+function renderNoRun(){$('contextAvatar').hidden=true;$('contextAvatar').replaceChildren();$('contextTitle').textContent='Chưa chọn hồ sơ';requestId++;activeRequest=false;lastProfile={total_contents:0,processing_states:{},partitions:[],evidence:[]};treeProfile=lastProfile;allJobs=[];$('creatorBanner').hidden=true;renderMetrics(lastProfile);renderPartitions();renderCharts();renderTree();renderContents();renderJobs();updateFilters();$('source').setAttribute('aria-busy','false');if(!isCreatorScope())notice('Chưa có phiên dữ liệu.');else if(!profileErrorMessage)notice();}
 function renderMetrics(data){const s=data.processing_states,pending=(s.queued||0)+(s.running||0)+(s.awaiting_sink||0);$('metricTotal').textContent=fmt(data.total_contents);$('metricDone').textContent=fmt(s.completed);$('metricPending').textContent=fmt(pending);$('metricFailed').textContent=fmt(s.failed);$('doneNote').textContent=data.total_contents?((s.completed||0)/data.total_contents*100).toFixed(0)+'% số bài trong hồ sơ':'Chưa có bài được xử lý';$('failedNote').textContent=s.failed?'Xem chi tiết ở tiến độ xử lý':'Chưa ghi nhận lỗi xử lý';for(const[id,n]of[['doneLine',s.completed],['pendingLine',pending],['failedLine',s.failed]])$(id).style.width=(data.total_contents?(n||0)/data.total_contents*100:0)+'%';}
 function renderPartitions(){const s=$('partition');s.replaceChildren(...(treeProfile?.partitions||[]).map((p,i)=>{const o=new Option(p.taxonomy_version+' · '+modelLabel(p.model_version)+' · '+fmt(p.contents)+' bài',String(i));o.title=p.model_version;return o;}));if(!s.options.length)s.append(new Option('Chưa có kết quả phân loại',''));else s.value=String(partitionIndex);s.disabled=!treeProfile?.partitions.length;}
 function svgNode(tag,attrs={}){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const[k,v]of Object.entries(attrs))e.setAttribute(k,v);return e;}
@@ -720,7 +850,7 @@ function creatorInsightData(profile,partition,taxonomy){
   }).filter(node=>node.delta>0.0001).sort((a,b)=>b.delta-a.delta||a.name.localeCompare(b.name,'vi'));
   return {evidence:unique,classified,topics,end,recent,previous,changes};
 }
-let openTopicMonth=null;
+let openTopicMonth=null,monthlySignature="";
 const monthlyPercent=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:1});
 function monthlyTopicData(evidence,topic){
   const buckets=new Map();
@@ -742,10 +872,47 @@ function monthlyTopicData(evidence,topic){
   });
 }
 function monthlyLabel(month){return String(month%12+1).padStart(2,'0')+'/'+Math.floor(month/12);}
+function drawMonthlyChart(months,active,comparison){
+  const chart=$('monthlyChart');
+  chart.replaceChildren();
+  const first=months[0]?.month;
+  if(first===undefined)return;
+  const length=Math.min(12,first-months.at(-1).month+1),lookup=new Map(months.map(bucket=>[bucket.month,bucket]));
+  const series=Array.from({length},(_,i)=>lookup.get(first-length+1+i)||{month:first-length+1+i,ratio:null});
+  const canvas=svgNode('svg',{viewBox:'0 0 560 220',role:'img','aria-label':'Biểu đồ tỷ trọng chủ đề. Xem số liệu theo tháng ở bảng dưới.'});
+  const x=i=>length===1?300:58+i*480/(length-1);
+  const y=ratio=>180-ratio*1.54;
+  for(const share of [0,25,50,75,100]){
+    canvas.append(svgNode('line',{x1:52,x2:545,y1:y(share),y2:y(share),class:'month-axis'}));
+    const label=svgNode('text',{x:43,y:y(share)+4,'text-anchor':'end',class:'month-axis-label'});label.textContent=share+'%';canvas.append(label);
+  }
+  const selected=series.findIndex(bucket=>bucket.month===active);
+  if(selected!==-1)canvas.append(svgNode('line',{x1:x(selected),x2:x(selected),y1:20,y2:180,class:'month-marker'}));
+  const other=new Map(comparison.map(bucket=>[bucket.month,bucket.ratio]));
+  series.forEach((bucket,i)=>{
+    const value=other.get(bucket.month),previous=other.get(bucket.month-1);
+    if(value==null)return;
+    if(i&&previous!=null)canvas.append(svgNode('line',{x1:x(i-1),y1:y(previous),x2:x(i),y2:y(value),class:'month-trend comparison'}));
+    canvas.append(svgNode('circle',{cx:x(i),cy:y(value),r:3.4,class:'month-point comparison'}));
+  });
+  series.forEach((bucket,i)=>{
+    if(bucket.ratio!==null){
+      if(i&&series[i-1].ratio!==null)canvas.append(svgNode('line',{x1:x(i-1),y1:y(series[i-1].ratio),x2:x(i),y2:y(bucket.ratio),class:'month-trend'}));
+      canvas.append(svgNode('circle',{cx:x(i),cy:y(bucket.ratio),r:i===selected?6:4,class:'month-point'}));
+    }
+    if(length<=5||i===0||i===length-1||i===selected||(length>6&&i%3===0&&Math.abs(i-selected)>1)){
+      const label=svgNode('text',{x:x(i),y:203,'text-anchor':'middle',class:'month-axis-label'});label.textContent=monthlyLabel(bucket.month).slice(0,2)+'/'+monthlyLabel(bucket.month).slice(-2);canvas.append(label);
+    }
+  });
+  chart.append(canvas);
+}
 function renderMonthlyTopics(data,partition){
-  const panel=$('monthlyTopics'),select=$('monthlyTopic'),rows=$('monthlyRows'),sources=$('monthlySources');
-  panel.hidden=!isCreatorScope()||!hasSelection();
-  if(panel.hidden)return;
+  const panel=$('monthlyTopics'),select=$('monthlyTopic'),period=$('monthlyPeriod'),rows=$('monthlyRows'),sources=$('monthlySources'),highlight=$('monthHighlight');
+  panel.hidden=!hasSelection();
+  if(panel.hidden){monthlySignature='';return;}
+  const signature=JSON.stringify([activeCreator,$('run').value,partition?.taxonomy_version,partition?.model_version,data.topics.map(({id,name})=>[id,name]),data.evidence]);
+  if(signature===monthlySignature)return;
+  monthlySignature=signature;
   const previousTopic=select.value;
   select.replaceChildren(...data.topics.map(topic=>new Option(topic.name,topic.id)));
   select.disabled=!data.topics.length;
@@ -753,60 +920,59 @@ function renderMonthlyTopics(data,partition){
   if(!data.topics.length)select.append(new Option('Chưa có chủ đề',''));
   $('monthlyVersion').textContent=partition?partition.taxonomy_version+' · '+modelLabel(partition.model_version):'';
   const renderRows=()=>{
-    const topic=select.value;
-    const months=topic?monthlyTopicData(data.evidence,topic):[];
+    const months=select.value?monthlyTopicData(data.evidence,select.value):[];
+    const second=data.topics.find(topic=>topic.id!==select.value);
+    const comparison=second?monthlyTopicData(data.evidence,second.id):[];
+    period.replaceChildren(...months.map(bucket=>new Option(monthlyLabel(bucket.month),String(bucket.month))));
+    period.disabled=!months.length;
     rows.replaceChildren();
-    sources.hidden=true;
     sources.replaceChildren();
     $('monthlyLegend').textContent=months.length
-      ?'Theo ngày đăng (giờ Việt Nam). Tỷ trọng tính trên bài có nhãn trong tháng, chênh lệch so với tháng liền trước. Chọn tháng để mở bài nguồn.'
+      ?'Theo ngày đăng, giờ Việt Nam. Mẫu số là bài đã phân loại trong tháng. Một bài có thể thuộc nhiều chủ đề.'
       :'';
     if(!months.length){
-      rows.append(el('p','Chưa có bài với nhãn chủ đề và ngày đăng trong phạm vi này.','insight-empty'));
+      highlight.hidden=true;$('monthTable').hidden=true;
+      $('monthlyChart').replaceChildren();
+      sources.append(el('p','Chưa có bài với nhãn chủ đề và ngày đăng trong phạm vi này.','insight-empty'));
       return;
     }
+    highlight.hidden=false;$('monthTable').hidden=false;
     const buttons=new Map();
     const showSources=bucket=>{
-      sources.replaceChildren();
-      for(const [month,button] of buttons)button.setAttribute('aria-expanded',String(month===openTopicMonth));
-      sources.hidden=!bucket;
-      if(!bucket)return;
-      sources.append(el('strong','Bài nguồn tháng '+monthlyLabel(bucket.month)));
+      openTopicMonth=bucket.month;
+      period.value=String(bucket.month);
+      drawMonthlyChart(months,bucket.month,comparison);
+      sources.replaceChildren(el('h3','Bài nguồn tháng '+monthlyLabel(bucket.month)));
+      for(const [month,button] of buttons)button.setAttribute('aria-pressed',String(month===bucket.month));
+      const change=bucket.delta===null?'': ' · '+(bucket.delta>0?'+':'')+monthlyPercent.format(bucket.delta)+' điểm % so với tháng trước';
+      highlight.textContent=monthlyLabel(bucket.month)+' · '+select.selectedOptions[0].textContent+' · '+(bucket.ratio===null?'Chưa có bài đã phân loại':fmt(bucket.posts.length)+' / '+fmt(bucket.labeled)+' bài = '+monthlyPercent.format(bucket.ratio)+'%');
+      sources.append(el('p',bucket.ratio===null?'Tháng này chưa có bài đã phân loại.':monthlyPercent.format(bucket.ratio)+'% · '+fmt(bucket.posts.length)+'/'+fmt(bucket.labeled)+' bài'+change,'month-source-summary'));
+      if(!bucket.posts.length){
+        sources.append(el('p','Chưa có bài nguồn thuộc chủ đề này.','muted'));
+        return;
+      }
       const list=el('ul');
       for(const post of bucket.posts){
-        const item=el('li'),title=post.title||'Bài đăng';
-        item.append(sourceLink(post.url,title)||el('span',title));
-        list.append(item);
+        const item=el('li'),title=post.title||'Bài đăng',copy=el('div');
+        copy.append(el('small',date(post.published_at)),sourceLink(post.url,title)||el('span',title));
+        item.append(postPreview(post),copy);list.append(item);
       }
       sources.append(list);
     };
     for(const bucket of months){
       const button=el('button',undefined,'month-row');
-      button.type='button';button.disabled=!bucket.posts.length;
-      button.setAttribute('aria-controls','monthlySources');
-      const text=el('span'),bar=el('span',undefined,'month-bar'),fill=el('span');
-      bar.setAttribute('aria-hidden','true');fill.style.width=(bucket.ratio??0)+'%';bar.append(fill);
-      text.append(el('strong',bucket.ratio===null?'Chưa có nhãn':monthlyPercent.format(bucket.ratio)+'%'),bar,
-        el('span',fmt(bucket.posts.length)+' / '+fmt(bucket.labeled)+' bài có nhãn · '+fmt(bucket.total)+' đã xử lý','month-sample'));
-      const rounded=bucket.delta===null?null:(Math.round(bucket.delta*10)/10||0);
-      const change=rounded===null?'—':(rounded>0?'+':'')+monthlyPercent.format(rounded)+' điểm %';
-      const delta=el('span',change,'month-delta');
-      delta.title=rounded===null?'Chưa đủ dữ liệu so với tháng liền trước':'So với tháng liền trước';
-      button.append(el('strong',monthlyLabel(bucket.month)),text,delta);
-      buttons.set(bucket.month,button);
-      button.onclick=()=>{
-        openTopicMonth=openTopicMonth===bucket.month?null:bucket.month;
-        showSources(openTopicMonth===null?null:bucket);
-        if(openTopicMonth!==null)sources.scrollIntoView({block:'nearest'});
-      };
-      rows.append(button);
+      button.type='button';button.setAttribute('aria-controls','monthlySources');
+      const rounded=bucket.delta===null?null:Math.round(bucket.delta*10)/10;
+      button.append(el('strong',monthlyLabel(bucket.month)),
+        el('span',bucket.ratio===null?'Chưa có nhãn':monthlyPercent.format(bucket.ratio)+'% · '+fmt(bucket.posts.length)+' / '+fmt(bucket.labeled)+' bài'),
+        el('span',rounded===null?'—':(rounded>0?'+':'')+monthlyPercent.format(rounded)+' điểm %','month-delta'));
+      buttons.set(bucket.month,button);button.onclick=()=>showSources(bucket);rows.append(button);
     }
-    const selected=months.find(bucket=>bucket.month===openTopicMonth&&bucket.posts.length);
-    if(!selected)openTopicMonth=null;
-    showSources(selected);
+    if(second)$('monthlyLegend').append(el('span',second.name,'month-comparison-label'));
+    period.onchange=()=>{const month=months.find(bucket=>String(bucket.month)===period.value);if(month)showSources(month);};
+    showSources(months.find(bucket=>bucket.month===openTopicMonth)||months[0]);
   };
-  select.onchange=()=>{openTopicMonth=null;renderRows();};
-  renderRows();
+  select.onchange=renderRows;renderRows();
 }
 function renderCreatorInsights(){
   $('creatorInsights').hidden=!isCreatorScope()||!hasSelection();
@@ -938,13 +1104,17 @@ function renderManualSelections(){
     item.append(el('span',manualChoices.get(id)),remove);list.append(item);
   }
 }
-async function openManualLabel(job,key,run,title){
-  const request=++manualLabelRequest;
+async function openManualLabel(job,key,run,title,{focus=true}={}){
+  const request=++manualLabelRequest,dialog=$('manualLabelDialog');
+  if($('detailDialog').dataset.inline==='true'){
+    $('reviewInspector').append(dialog);dialog.dataset.inline='true';
+  }
   manualLabelTarget={job,key,run};manualTaxonomy=null;manualChoices=new Map();manualChildren=new Map();manualSelections.clear();
   $('manualLevels').replaceChildren();renderManualSelections();
   $('manualLabelPost').textContent=title;$('manualTaxonomyVersion').textContent='';
   $('manualLabelStatus').textContent='Đang tải cây chủ đề…';
-  $('manualAdd').disabled=$('manualSave').disabled=true;$('manualLabelDialog').showModal();
+  $('manualAdd').disabled=$('manualSave').disabled=true;
+  if(dialog.dataset.inline==='true'){dialog.open=true;if(focus)$('manualAnnotator').focus();}else if(!dialog.open)dialog.showModal();
   try{
     const data=await api('/dashboard/manual-taxonomy');
     if(request!==manualLabelRequest||!$('manualLabelDialog').open)return;
@@ -989,23 +1159,99 @@ $('manualLabelForm').onsubmit=async event=>{
     await showContent(key,result.job_id,run);loadAttentionPosts();loadOverview();
   }catch(error){
     status.textContent=error.message;
+    if(error.status===409){
+      const retry=el('button','Mở lại cây chủ đề','btn');retry.type='button';
+      retry.onclick=()=>openManualLabel(job,key,run,$('manualLabelPost').textContent);
+      status.append(' ',retry);
+    }
   }finally{$('manualSave').disabled=$('manualCancel').disabled=false;}
 };
 $('manualLabelDialog').addEventListener('cancel',event=>{if($('manualCancel').disabled)event.preventDefault();});
+let detailRequest=0,reviewTarget=null,reviewScroll=0;
+function laterFocus(element){if(element)element.focus({preventScroll:true});}
+function openReview(item,trigger,{updateUrl=true}={}){
+  const dialog=$('detailDialog');
+  if(!reviewTarget)reviewScroll=window.scrollY;
+  if($('manualLabelDialog').open)$('manualLabelDialog').close();
+  if(dialog.open&&dialog.dataset.inline!=='true')dialog.close();
+  reviewTarget={item,trigger};
+  if(updateUrl){
+    const url=new URL(location.href);url.hash='attention-posts';
+    url.searchParams.set('reviewPost',item.content_key);
+    url.searchParams.set('reviewJob',item.desired_job_id);
+    url.searchParams.set('reviewRun',item.run_id);
+    if(url.href!==location.href)history.pushState(null,'',url);
+  }
+  $('reviewInspector').hidden=false;
+  $('reviewInspector').prepend(dialog);$('reviewInspector').append($('attentionPostActionStatus'));dialog.dataset.inline='true';
+  $('reviewWorkspace').classList.add('has-inspector');
+  for(const row of $('attentionPostRows').children)row.classList.toggle('selected-review',row.dataset.jobId===item.desired_job_id);
+  showContent(item.content_key,item.desired_job_id,item.run_id);
+  laterFocus($('detailHeading'));
+  if(matchMedia('(max-width:760px)').matches)$('reviewInspector').scrollIntoView({block:'start'});
+}
+function restoreReview(){
+  if(!reviewTarget)return;
+  const {trigger,item}=reviewTarget;reviewTarget=null;
+  const url=new URL(location.href);
+  for(const name of ['reviewPost','reviewJob','reviewRun'])url.searchParams.delete(name);
+  if(url.href!==location.href)history.replaceState(null,'',url);
+  if($('manualLabelDialog').open)$('manualLabelDialog').close();
+  $('reviewInspector').hidden=true;$('reviewWorkspace').classList.remove('has-inspector');
+  const dialog=$('detailDialog');delete dialog.dataset.inline;$('detailHome').append(dialog);
+  $('reviewWorkspace').after($('attentionPostActionStatus'));
+  const rows=[...$('attentionPostRows').children];
+  for(const row of rows)row.classList.remove('selected-review');
+  const next=rows.find(row=>row.dataset.jobId===item.desired_job_id)?.querySelector('button');
+  window.scrollTo({top:reviewScroll,behavior:'instant'});
+  laterFocus(trigger?.isConnected?trigger:next||$('attentionPostsTitle'));
+}
+function closeReview(){
+  if($('manualCancel').disabled)return;
+  $('detailDialog').close();restoreReview();
+}
+$('detailDialog').addEventListener('close',()=>{if(!$('detailDialog').open)restoreReview();});
+$('manualLabelDialog').addEventListener('close',()=>{
+  const dialog=$('manualLabelDialog');if(dialog.open)return;
+  if(dialog.dataset.inline==='true'){delete dialog.dataset.inline;$('manualHome').append(dialog);}
+});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&reviewTarget&&!document.querySelector('dialog[open]:not([data-inline="true"])')){
+    if($('manualLabelDialog').open){if(!$('manualCancel').disabled)$('manualLabelDialog').close();}
+    else closeReview();
+  }
+});
 async function showContent(key,selectedJobId,selectedRun){
-  $('detailBody').replaceChildren(el('p','Đang tải chi tiết…','muted'));if(!$('detailDialog').open)$('detailDialog').showModal();const run=selectedRun??$('run').value;
-  try{const path=!selectedRun&&isCreatorScope()?accountPath()+'/contents/'+encodeURIComponent(key):'/contents/'+encodeURIComponent(key)+'?run_id='+encodeURIComponent(run);const data=await api(path);if(!$('detailDialog').open)return;const c=data.content.request.content,body=$('detailBody');body.replaceChildren(el('h3',c.title||c.caption||c.text||'Bài đăng không có tiêu đề','detail-title'));const link=sourceLink(c.url,'Mở bài đăng gốc ↗');if(link){link.className='btn';body.append(link);}
+  const dialog=$('detailDialog'),request=++detailRequest;
+  $('detailBody').replaceChildren(el('p','Đang tải chi tiết…','muted'));
+  if(!dialog.open){if(dialog.dataset.inline==='true')dialog.open=true;else dialog.showModal();}
+  const run=selectedRun??$('run').value;
+  try{const path=!selectedRun&&isCreatorScope()?accountPath()+'/contents/'+encodeURIComponent(key):'/contents/'+encodeURIComponent(key)+'?run_id='+encodeURIComponent(run);const data=await api(path);if(request!==detailRequest||!dialog.open)return;const c=data.content.request.content,body=$('detailBody');const title=el('h3',c.title||c.caption||c.text||'Bài đăng không có tiêu đề','detail-title');
+    body.replaceChildren(title);
+    if(reviewTarget?.item.thumbnail_url){const preview=postPreview(reviewTarget.item);preview.classList.add('detail-cover');body.prepend(preview);}
+    const intro=el('div',undefined,'detail-intro'),link=sourceLink(c.url,'Xem bài gốc ↗');
+    intro.append(el('span',sourceName(c.source)),el('span','Phiên '+shortRun(data.content.run_id||run)));
+    if(link)intro.append(link);body.append(intro);
     const section=el('section');section.append(el('h3','Phân tích chủ đề · '+data.history.length+' lượt'));body.append(section);
-    const dl=el('dl',undefined,'detail-meta');for(const[n,v]of[['Nền tảng',c.source],['Creator',c.creator_id],['Ngày đăng',date(c.published_at)],['Phiên hiện hành',data.content.run_id||run],['Revision nguồn',c.source_revision]])dl.append(el('dt',n),el('dd',v));body.append(dl);const description=c.text||c.caption||c.description;if(description)body.append(el('p',description,'detail-description'));
+    const dl=el('dl',undefined,'detail-meta');for(const[n,v]of[['Nền tảng',c.source],['Creator',c.creator_id],['Ngày đăng',date(c.published_at)],['Phiên hiện hành',data.content.run_id||run],['Revision nguồn',c.source_revision]])dl.append(el('dt',n),el('dd',v));
+    const description=c.text||c.caption||c.description;
+    if(reviewTarget){
+      const metadata=el('details',undefined,'review-metadata');
+      metadata.append(el('summary','Thông tin bài nguồn'),dl);
+      if(description)metadata.append(el('p',description,'detail-description'));
+      body.append(metadata);
+    }else{
+      body.append(dl);if(description)body.append(el('p',description,'detail-description'));
+    }
     if(commentsEnabled){const comments=el('section',undefined,'post-comments');body.append(comments);refreshComments.forPost(key,comments);}
     if(data.memberships){const section=el('section');section.append(el('h3','Đã ghi nhận qua '+data.memberships.length+' phiên nhập'));for(const m of data.memberships){const row=el('div',undefined,'history-item');row.append(el('strong',m.run_id),el('small','Quan sát '+date(m.observed_at)+' · Revision '+m.source_revision));section.append(row);}body.append(section);}
     if(data.imports?.length){const section=el('section');section.append(el('h3','Lượt thu thập trên Drive'));for(const m of data.imports){const row=el('div',undefined,'history-item');row.append(el('strong',m.source_run),el('small','Phiên '+m.run_id+' · Nhập '+date(m.created_at)));section.append(row);}body.append(section);}
     if(data.collections?.length){const section=el('section');section.append(el('h3','Thu thập tự động'));for(const m of data.collections){const row=el('div',undefined,'history-item');row.append(el('strong',m.url),el('small',date(m.created_at)+' · Lượt '+m.task_id+' · Dòng nguồn '+m.line_number));section.append(row);}body.append(section);}
-    let selectedRow;
+    let selectedRow,manualCurrent;
     data.history.forEach((j,index)=>{
       const current=data.content.desired_job_id?j.job_id===data.content.desired_job_id:index===0;
       const row=el(current?'div':'details',undefined,'history-item');
-      if(current)row.append(el('strong','Kết quả hiện hành'),pill(j.state));
+      if(current)row.append(el('strong','Kết quả hiện hành'),pill(j.state==='completed'?(j.result?.result?.analysis?.status||j.state):j.state));
       else{const summary=el('summary');row.open=j.job_id===selectedJobId;summary.append(el('span',(row.open?'Kết quả đang xem':'Lượt cũ')+' · '+dateTime(j.updated_at)),pill(j.state));row.append(summary);if(row.open)selectedRow=row;}
       row.append(el('small',dateTime(j.updated_at)+' · Lượt xử lý '+j.attempts+' | '+(j.run_id||run)));
       const a=j.result?.result?.analysis,p=j.result?.result?.processing_details;
@@ -1013,8 +1259,16 @@ async function showContent(key,selectedJobId,selectedRun){
       if(manual)row.append(el('small','Người gán: '+manual.annotator+' · '+dateTime(manual.reviewed_at)));
       if(selectedRun&&current&&(j.state==='failed'||a?.status==='needs_review')){
         const label=el('button','Gán chủ đề thủ công','btn');
-        label.type='button';label.onclick=()=>openManualLabel(j.job_id,key,run,body.firstChild.textContent);
+        label.type='button';label.onclick=()=>{
+          if($('manualLabelDialog').open&&manualLabelTarget?.job===j.job_id){$('manualAnnotator').focus();return;}
+          openManualLabel(j.job_id,key,run,title.textContent);
+        };
+        if(reviewTarget?.item.desired_job_id===j.job_id)manualCurrent=j.job_id;
         row.append(label);
+        if(reviewTarget?.item.desired_job_id===j.job_id){
+          const retry=el('button','Phân loại lại bài','btn');retry.type='button';
+          retry.onclick=()=>reprocessAttentionPost({...reviewTarget.item,title:title.textContent},retry);row.append(retry);
+        }
       }
       if(a){
         row.append(el('small',a.taxonomy_version+' · '+shortModel(a.model_version)));
@@ -1035,7 +1289,12 @@ async function showContent(key,selectedJobId,selectedRun){
       if(current)section.insertBefore(row,section.children[1]||null);else section.append(row);
     });if(selectedRow)section.insertBefore(selectedRow,section.children[1]);
     const details=el('details');details.append(el('summary','Dữ liệu và thông tin truy vết'),el('pre',JSON.stringify(data,null,2)));body.append(details);
-  }catch(e){$('detailBody').replaceChildren(el('p','Không tải được chi tiết: '+e.message,'muted'));}
+    if(manualCurrent&&!$('manualLabelDialog').open)openManualLabel(manualCurrent,key,run,title.textContent,{focus:false});
+  }catch(e){
+    if(request!==detailRequest||!dialog.open)return;
+    const retry=el('button','Thử lại','btn');retry.type='button';retry.onclick=()=>showContent(key,selectedJobId,selectedRun);
+    $('detailBody').replaceChildren(el('p','Không tải được chi tiết: '+e.message,'muted'),retry);
+  }
 }
 function openFilters(){$('creator').value=filters.creator_id||'';$('creator').closest('label').hidden=isCreatorScope();$('since').value=filters.since?.slice(0,10)||'';$('until').value=filters.until?.slice(0,10)||'';$('taxonomy').value=filters.taxonomy_version||'';$('model').value=filters.model_version||'';$('filtersDialog').showModal();}
 $('filtersForm').onsubmit=e=>{e.preventDefault();if($('since').value&&$('until').value&&$('since').value>=$('until').value){$('until').setCustomValidity('Ngày kết thúc phải sau ngày bắt đầu.');$('until').reportValidity();return;}$('until').setCustomValidity('');filters={creator_id:$('creator').value.trim(),taxonomy_version:$('taxonomy').value,model_version:$('model').value};for(const id of['since','until'])if($(id).value)filters[id]=$(id).value+'T00:00:00+07:00';selectedNode=null;page=1;$('filtersDialog').close();view();};
@@ -1047,40 +1306,96 @@ function clearNode(){selectedNode=null;page=1;view();}
 async function updateScope(){
   scopeSelection[previousScope]=activeCreator;previousScope=$('scope').value;activeCreator=scopeSelection[previousScope]||'';creatorPage=0;
   requestId++;selectedNode=null;page=1;modelVersions=new Set();filters.model_version='';
-  $('runField').hidden=isCreatorScope();$('accountField').hidden=!isCreatorScope();$('creatorDirectory').hidden=currentPage!=='creators'||!isCreatorScope();
+  $('runField').hidden=isCreatorScope();$('accountField').hidden=!isCreatorScope();syncCreatorPage();
   $('creatorBanner').hidden=true;updateFilters();try{if(isCreatorScope())await loadCreators(true);if(hasSelection())view();else renderNoRun();}catch(e){notice(e.message,true);}
 }
 $('scope').onchange=updateScope;
 $('creatorAccount').onchange=()=>chooseCreator($('creatorAccount').value);
 let creatorSearchTimer;
 $('creatorSearch').oninput=()=>{clearTimeout(creatorSearchTimer);creatorSearchTimer=setTimeout(()=>{creatorPage=0;loadCreators().catch(e=>notice(e.message,true));},250);};
+$('creatorPlatform').onchange=()=>{creatorPage=0;loadCreators().catch(e=>notice(e.message,true));};
 $('creatorPrev').onclick=()=>{creatorPage--;loadCreators().catch(e=>notice(e.message,true));};
 $('creatorNext').onclick=()=>{creatorPage++;loadCreators().catch(e=>notice(e.message,true));};
 $('reload').onclick=()=>currentPage==='comments'?refreshComments():reload();$('openFilters').onclick=openFilters;$('clearNode').onclick=clearNode;$('removeNode').onclick=clearNode;
 $('run').onchange=()=>{requestId++;selectedNode=null;page=1;modelVersions=new Set();filters.model_version='';if(hasSelection())view();else renderNoRun();};
 $('partition').onchange=()=>{partitionIndex=Number($('partition').value);renderCharts();renderTree();$('nodeTagName').textContent=selectedNode?nodeName(selectedNode):'';};
 $('treeSearch').oninput=renderTree;$('contentSearch').oninput=()=>{page=1;renderContents();};$('prevPage').onclick=()=>{page--;renderContents();};$('nextPage').onclick=()=>{page++;renderContents();};$('toggleJobs').onclick=()=>{showAllJobs=!showAllJobs;renderJobs();};
-document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).close());
-const mobileViewport=matchMedia('(max-width:760px)');
-function syncSidebar(){$('sidebar').inert=mobileViewport.matches&&!$('sidebar').classList.contains('open');}
-function closeSidebar(){$('sidebar').classList.remove('open');$('menu').setAttribute('aria-expanded','false');syncSidebar();}
-$('menu').onclick=()=>{const open=$('sidebar').classList.toggle('open');$('menu').setAttribute('aria-expanded',String(open));syncSidebar();};
-document.querySelectorAll('.nav-link[href],.brand').forEach(a=>a.addEventListener('click',closeSidebar));
-document.addEventListener('click',e=>{if(mobileViewport.matches&&!e.target.closest('.sidebar')&&!e.target.closest('#menu'))closeSidebar();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSidebar();});
-mobileViewport.addEventListener('change',closeSidebar);syncSidebar();
-
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{
+  if(b.dataset.close==='detailDialog'&&reviewTarget)closeReview();else $(b.dataset.close).close();
+});
+let watchSignature=null,selectedWatch=null,inspectorWatchSignature='',watchDetails=new Map();
+let watchHistoryRequest=0;
+async function loadWatchHistory(watchId,list){
+  const request=++watchHistoryRequest;
+  try{
+    const rows=await api('/automation/tasks?limit=50');
+    if(request!==watchHistoryRequest||!list.isConnected)return;
+    const recent=rows.filter(task=>task.watch_id===watchId).slice(0,3);
+    if(!recent.length){list.textContent='Chưa có lượt thu trong lịch sử gần đây.';return;}
+    list.replaceChildren(...recent.map(task=>{
+      const item=el('div',undefined,'watch-event');
+      item.append(pill(task.state),el('span',dateTime(task.updated_at||task.created_at)));
+      if(task.report)item.append(el('small',fmt(task.report.accepted)+' bài đã chuyển vào pipeline'));
+      if(task.error?.error_type)item.append(el('small',task.error.error_type,'source-issue'));
+      return item;
+    }));
+  }catch{if(request===watchHistoryRequest&&list.isConnected)list.textContent='Chưa tải được lịch sử các lượt thu.';}
+}
+function showWatchInspector(watchId,{focus=false}={}){
+  const target=$('watchInspector'),entry=watchDetails.get(watchId);
+  selectedWatch=entry?watchId:'';
+  target.hidden=!entry||!$('watchCreateSlot').hidden;
+  for(const row of $('watchRows').querySelectorAll('[data-watch]')){
+    const selected=row.dataset.watch===selectedWatch;
+    row.classList.toggle('selected-watch',selected);
+    row.querySelector('button')?.setAttribute('aria-pressed',String(selected));
+  }
+  if(!entry){inspectorWatchSignature='';target.replaceChildren();return;}
+  if(inspectorWatchSignature===JSON.stringify(entry.watch)){
+    if(focus)target.querySelector('h2')?.focus({preventScroll:true});
+    return;
+  }
+  inspectorWatchSignature=JSON.stringify(entry.watch);
+  const {watch,audit,action}=entry,heading=el('h2',entry.label);heading.tabIndex=-1;
+  const header=el('div',undefined,'watch-panel-heading'),close=el('button','Đóng','btn compact');
+  close.type='button';close.onclick=()=>{
+    const row=[...$('watchRows').children].find(node=>node.dataset.watch===watchId);
+    showWatchInspector('');row?.querySelector('button')?.focus();
+  };
+  header.append(el('span',sourceName(watch.source)||platform(watch.url),'source-platform'),close);
+  const section=el('div',undefined,'watch-panel-content'),meta=el('dl',undefined,'watch-meta');
+  for(const [label,value] of [['URL hồ sơ',sourceLink(watch.url,watch.url)],['Chu kỳ thu',watch.interval_hours+' giờ'],['Số bài mỗi lượt',fmt(watch.content_limit)+' bài']]){
+    const field=el('div'),text=el('dd');text.append(value||watch.url);field.append(el('dt',label),text);meta.append(field);
+  }
+  const classifier=watchClassifierFields(watch);classifier.open=true;
+  section.append(el('h3','Cấu hình nguồn thu'),meta,classifier,action);
+  const runs=el('section',undefined,'watch-history'),past=el('div','Đang đọc lịch sử…','watch-events');
+  runs.append(el('h3','Lượt thu gần nhất'),past,audit);
+  target.replaceChildren(header,heading,section,runs);
+  if(currentPage==='sources')loadWatchHistory(watchId,past);
+  if(focus){
+    heading.focus({preventScroll:true});
+    if(matchMedia('(max-width:760px)').matches)target.scrollIntoView({block:'nearest'});
+  }
+}
 async function loadAutomation(){
   try{
     const [status,watches]=await Promise.all([api('/automation/status'),api('/automation/watches')]);
     automationData={status,watches};renderOverview();const c=status.collector;$('collectorStatus').textContent=c.online&&c.available?(c.detail?.startsWith('backpressure')?'Collector đang chờ giảm hàng đợi hoặc giải phóng dung lượng.':c.detail==='running'?'Collector đang thu thập. Xem kết quả từng nguồn bên dưới.':'Collector online · Chờ nguồn đến lịch; online không có nghĩa đã thu được bài.') :c.online?'Collector chưa có mã crawler hoặc dependency; xem hướng dẫn cấu hình.':'Collector chưa kết nối. Nguồn theo dõi vẫn được lưu.';
-    $('watchRows').replaceChildren();
+    if(watchSignature===JSON.stringify(watches)){
+      return;
+    }
+    const previousRows=new Map([...$('watchRows').querySelectorAll('tr[data-watch]')].map(row=>[row.dataset.watch,row]));
+    const auditOpen=new Set([...previousRows].filter(([,row])=>row.querySelector('.watch-audit')?.open).map(([id])=>id));
+    const nextRows=[],nextDetails=new Map();
     for(const watch of watches){
-      const row=el('tr'),source=el('td'),link=sourceLink(watch.url,watch.url);if(link){link.textContent=new URL(watch.url).pathname.replace(/\/$/,'')||new URL(watch.url).hostname;link.title=watch.url;}source.append(link||el('span',watch.url));source.style.maxWidth='280px';source.style.overflowWrap='anywhere';
+      const itemSignature=JSON.stringify(watch),existing=previousRows.get(watch.watch_id);
+      if(existing?.dataset.signature===itemSignature){nextRows.push(existing);nextDetails.set(watch.watch_id,watchDetails.get(watch.watch_id));continue;}
+      const row=el('tr'),source=el('td'),link=sourceLink(watch.url,watch.url);row.dataset.watch=watch.watch_id;row.dataset.signature=itemSignature;if(link){link.textContent=new URL(watch.url).pathname.replace(/\/$/,'')||new URL(watch.url).hostname;link.title=watch.url;}source.append(link||el('span',watch.url));source.style.maxWidth='280px';source.style.overflowWrap='anywhere';
       const schedule=el('td');schedule.append(el('div','Mỗi '+watch.interval_hours+' giờ · Tối đa '+watch.content_limit+' bài'),el('div',watch.root_watch_id?'Nguồn liên quan được phát hiện tự động':'Nguồn bạn đăng ký','date'));
       if(watch.enabled&&watch.next_run_at)schedule.append(el('div','Airflow · Đến hạn: '+dateTime(watch.next_run_at),'date'));
       const progress=el('td');progress.append(pill(watch.enabled?(watch.last_state||'queued'):'paused'));if(watch.last_report)progress.append(el('div',(watch.last_report.accepted||0)+' bài đã chuyển vào pipeline · '+(watch.last_report.quarantined||0)+' bài thiếu metadata','date'));
-      const audit=el('details',undefined,'watch-audit'),detail=el('div');audit.append(el('summary','Chi tiết lượt thu thập'),detail);
+      const audit=el('details',undefined,'watch-audit'),detail=el('div');audit.open=auditOpen.has(watch.watch_id);audit.append(el('summary','Chi tiết lượt thu thập'),detail);
       if(watch.last_report?.profile)detail.append(el('div',watch.last_report.profile.status==='observed'?'Đã đọc hồ sơ · '+(watch.last_report.profile.related_watches||0)+' nguồn liên quan mới':'Chưa có dữ liệu hồ sơ để liên kết đa nền tảng','date'));
       const access=watch.last_report?.source_access;
       if(access)detail.append(el('div','Đã tìm '+access.discovered+' video công khai gần đây · Đọc được chi tiết '+access.metadata_ready+' video','date'));
@@ -1090,7 +1405,8 @@ async function loadAutomation(){
       if(issue)detail.append(el('div',issues[issue]||'Nguồn chưa trả đủ dữ liệu để hoàn tất lượt thu.','date'));
       else if(watch.last_report?.collection_exit_code)detail.append(el('div',(watch.last_report.accepted||0)===0?'Lượt trước chưa thu được bài; hệ thống đang chờ lịch tiếp theo.':'Một số bước thu thập chưa hoàn tất; dữ liệu hợp lệ đã được giữ.','date'));
       if(watch.last_updated_at)detail.append(el('div','Cập nhật lượt thu: '+dateTime(watch.last_updated_at),'date'));
-      if(watch.last_error)detail.append(el('div',watch.last_error.error_type||'Lỗi thu thập','date'));if(detail.childNodes.length)progress.append(audit);
+      if(watch.last_error)detail.append(el('div',watch.last_error.error_type||'Lỗi thu thập','date'));
+      if(!detail.childNodes.length)detail.append(el('p','Chưa có lượt thu.','muted'));
       const action=el('td'),controls=el('div',undefined,'watch-actions');
       const watchPath='/automation/watches/'+encodeURIComponent(watch.watch_id);
       const toggle=el('button',watch.enabled?'Tạm dừng':'Tiếp tục','btn');
@@ -1120,13 +1436,45 @@ async function loadAutomation(){
         return updateWatch(undefined,'DELETE');
       };
       controls.append(toggle,remove);action.append(controls);
-      source.append(watchClassifierFields(watch));row.append(source,schedule,progress,action);$('watchRows').append(row);
+      const label=link?.textContent||watch.url,select=el('button',label,'watch-select');
+      select.type='button';select.onclick=()=>{
+        if(!$('watchCreateSlot').hidden)$('watchDialog').close();
+        showWatchInspector(watch.watch_id,{focus:true});
+      };
+      source.replaceChildren(select);
+      if(issue&&issues[issue])progress.append(el('small',issues[issue],'source-issue'));
+      row.append(el('td',sourceName(watch.source)||platform(watch.url)),source,schedule,
+        el('td',dateTime(watch.last_updated_at),'watch-last-run'),progress);
+      nextDetails.set(watch.watch_id,{watch,label,audit,action:controls});nextRows.push(row);
     }
-    if(!watches.length)empty('watchRows','Chưa có nguồn theo dõi. Thêm link creator một lần để bắt đầu tự động.',4);
+    const table=$('watchRows');
+    nextRows.forEach((row,index)=>{if(table.children[index]!==row)table.insertBefore(row,table.children[index]||null);});
+    for(const row of [...table.children])if(!nextRows.includes(row))row.remove();
+    watchSignature=JSON.stringify(watches);
+    watchDetails=nextDetails;
+    if(!watches.length)empty('watchRows','Chưa có nguồn theo dõi. Thêm link creator để bắt đầu.',5);
+    showWatchInspector(selectedWatch===null||!watchDetails.has(selectedWatch)&&selectedWatch!==''?watches[0]?.watch_id:selectedWatch);
   }catch(e){automationData=null;renderOverview();$('collectorStatus').textContent='Không đọc được trạng thái tự động hóa: '+e.message;}
 }
-$('openWatch').onclick=()=>{$('watchStatus').textContent='';$('watchDialog').showModal();};
+$('openWatch').onclick=()=>{
+  const dialog=$('watchDialog');
+  $('watchStatus').textContent='';
+  if(dialog.open)return;
+  if(currentPage!=='sources'){dialog.showModal();return;}
+  $('watchCreateSlot').append(dialog);$('watchCreateSlot').hidden=false;
+  $('watchInspector').hidden=true;dialog.dataset.inline='true';dialog.open=true;
+  $('watchUrl').focus({preventScroll:true});
+  if(matchMedia('(max-width:760px)').matches)dialog.scrollIntoView({block:'start'});
+};
 $('openWatchTop').onclick=$('openWatch').onclick;
+$('watchDialog').addEventListener('close',()=>{
+  const dialog=$('watchDialog');
+  if(!dialog.dataset.inline||dialog.open)return;
+  delete dialog.dataset.inline;document.body.insertBefore(dialog,document.body.querySelector('script'));
+  $('watchCreateSlot').hidden=true;
+  showWatchInspector(selectedWatch);
+  if(currentPage==='sources')$('openWatchTop').focus({preventScroll:true});
+});
 $('watchForm').onsubmit=async e=>{
   e.preventDefault();$('saveWatch').disabled=true;
   try{
@@ -1266,48 +1614,111 @@ refreshComments.forPost=showPostComments;
 return refreshComments;
 })();
 const pages={
-  comments:['Bình luận','Đọc phản hồi của người xem trong các mẫu đã thu. Kết quả AI đang chờ duyệt.'],
-  overview:['Tổng quan hoạt động','Biết hệ thống đang làm gì, tiến độ đến đâu và có gì cần chú ý.'],
-  creators:['Creator theo dõi','Khám phá chủ đề và nội dung của từng creator.'],
-  operations:['Chi tiết vận hành','Quản lý nguồn thu thập và kiểm tra lịch sử xử lý.']
+  comments:['Bình luận','Đọc phản hồi của người xem trong các mẫu đã thu.'],
+  creators:['Khám phá creator','Tìm creator để xem xu hướng chủ đề và bài nguồn.'],
+  operations:['Bài cần xử lý','Rà soát, theo dõi hàng đợi và xem kết quả phân loại.'],
+  sources:['Nguồn theo dõi','Quản lý lịch thu, mô hình và lịch sử từng nguồn.']
 };
-function pageFromLocation(){const hash=location.hash.slice(1);return ['topics','source'].includes(hash)?'creators':['processing','attention-posts'].includes(hash)?'operations':pages[hash]?hash:!hash&&new URLSearchParams(location.search).has('creator')?'creators':'overview';}
-function setPage(name,{updateHash=true,focus=true}={}){
-  if(!pages[name]||(name==='comments'&&!commentsEnabled))name='overview';currentPage=name;
-  document.querySelectorAll('[data-page]').forEach(node=>{node.hidden=node.dataset.page!==name;});
-  document.querySelectorAll('[data-pages]').forEach(node=>{node.hidden=!node.dataset.pages.split(' ').includes(name);});
-  if(name==='creators')$('creatorProfile').prepend($('contextBar'));else if(name==='operations')$('operationHistory').insertBefore($('contextBar'),$('processing'));
-  if(name==='operations'){loadJobs();loadAttentionPosts();}
-  if(name==='comments')refreshComments();
-  $('openWatchTop').hidden=name==='comments'||name==='operations';
-  if(name==='creators')$('creatorDirectory').hidden=!isCreatorScope();
-  document.querySelectorAll('nav [data-view]').forEach(link=>{const active=link.dataset.view===name;link.classList.toggle('active',active);if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});
-  $('pageTitle').textContent=pages[name][0];$('pageDescription').textContent=pages[name][1];$('pageCrumb').textContent=name==='creators'?'Creator theo dõi':name==='operations'?'Vận hành':name==='comments'?'Bình luận':'Tổng quan';document.title=$('pageCrumb').textContent+' · KOL Intelligence';
-  if(updateHash&&location.hash!=='#'+name){const url=new URL(location.href);url.hash=name;history.pushState(null,'',url);}
-  closeSidebar();if(focus){$('pageTitle').focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
+function pageFromLocation(){
+  const hash=location.hash.slice(1);
+  if(['processing','attention-posts','overview','working','queued','results'].includes(hash))return 'operations';
+  return pages[hash]?hash:'creators';
 }
-document.querySelectorAll('[data-view]').forEach(link=>link.addEventListener('click',event=>{event.preventDefault();setPage(link.dataset.view);}));
+function syncCreatorPage(){
+  const here=currentPage==='creators',showProfile=here&&profileOpen;
+  $('creatorDirectory').hidden=!here||showProfile;
+  $('creatorProfile').hidden=!showProfile;
+  $('contextBar').hidden=here?!showProfile:currentPage!=='operations';
+  $('dashboard').classList.toggle('showing-profile',showProfile);
+  $('pageTitle').hidden=showProfile;
+  $('pageKicker').hidden=showProfile;
+  $('profileBreadcrumb').hidden=!showProfile;
+}
+function setPage(name,{updateHash=true,focus=true}={}){
+  if(!Object.hasOwn(pages,name)||(name==='comments'&&!commentsEnabled))name='creators';
+  if(currentPage!==name&&$('detailDialog').dataset.inline==='true')closeReview();
+  if(currentPage!==name&&$('watchDialog').dataset.inline==='true')$('watchDialog').close();
+  currentPage=name;
+  document.querySelectorAll('[data-page]').forEach(node=>{node.hidden=node.dataset.page!==name;});
+  if(name==='creators')$('creatorProfile').prepend($('contextBar'));
+  if(name==='operations'){
+    $('operationHistory').insertBefore($('contextBar'),$('processing'));
+    if(updateHash)chooseActivity('review',{updateHash:false});
+    if(activitySelection==='review')loadAttentionPosts();
+    loadJobs();loadOverview();
+  }
+  if(name==='sources'){
+    loadAutomation();
+    const past=$('watchInspector').querySelector('.watch-events');
+    if(past&&selectedWatch)loadWatchHistory(selectedWatch,past);
+  }
+  if(name==='comments')refreshComments();
+  $('openWatchTop').hidden=name!=='sources';
+  $('dashboard').dataset.workspace=name;
+  document.querySelectorAll('nav [data-view]').forEach(link=>{
+    if(link.dataset.view===name)link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  });
+  $('pageTitle').textContent=pages[name][0];$('pageDescription').textContent=pages[name][1];
+  $('pageKicker').textContent={creators:'Danh bạ creator',operations:'Vận hành pipeline',sources:'Vận hành pipeline',comments:''}[name];
+  document.title=pages[name][0]+' · Mạch Nội Dung';
+  syncCreatorPage();
+  if(updateHash&&location.hash!=='#'+name){const url=new URL(location.href);url.hash=name;history.pushState(null,'',url);}
+  if(focus){$(name==='creators'&&profileOpen?'contextTitle':'pageTitle').focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
+}
+function openDirectory(){
+  profileOpen=false;activeCreator='';scopeSelection[$('scope').value]='';requestId++;
+  $('scope').value='person';previousScope='person';scopeSelection.person='';creatorPage=0;
+  $('runField').hidden=true;$('accountField').hidden=false;
+  const url=new URL(location.href);url.searchParams.delete('creator');url.hash='creators';
+  if(url.href!==location.href)history.pushState(null,'',url);
+  setPage('creators',{updateHash:false});loadCreators().catch(e=>notice(e.message,true));
+}
+$('backToCreators').onclick=openDirectory;
+$('browseRuns').onclick=()=>{profileOpen=true;$('scope').value='run';syncCreatorPage();$('contextBar').querySelector('.advanced-controls').open=true;updateScope();$('run').focus();};
+document.querySelectorAll('[data-view]').forEach(link=>link.addEventListener('click',event=>{
+  if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+  event.preventDefault();
+  if(link.dataset.view==='creators')openDirectory();else setPage(link.dataset.view);
+}));
 function focusAttentionPosts(){
   $('attentionPostsTitle').focus({preventScroll:true});
   $('attention-posts').scrollIntoView({block:'start'});
 }
-$('openAttentionPosts').onclick=event=>{
-  event.preventDefault();
-  if(location.hash!=='#attention-posts'){
-    const url=new URL(location.href);url.hash='attention-posts';history.pushState(null,'',url);
+$('openAttentionPosts').onclick=event=>{event.preventDefault();chooseActivity('review');focusAttentionPosts();};
+function syncLocation(){
+  const hash=location.hash.slice(1),target=pageFromLocation();
+  if(target==='operations')chooseActivity(hash==='overview'?'working':['working','queued','results'].includes(hash)?hash:'review',{updateHash:false,load:false});
+  if(target==='creators'){
+    const key=new URLSearchParams(location.search).get('creator')||'';
+    profileOpen=!!key||['topics','source'].includes(hash);
+    if(key&&key!==activeCreator){
+      activeCreator=key;$('scope').value=key.startsWith('v1-')?'creator':'person';previousScope=$('scope').value;scopeSelection[previousScope]=key;
+      selectedNode=null;page=1;syncAccountSelect();view();
+    }
   }
-  attentionPostOffset=0;
-  setPage('operations',{updateHash:false,focus:false});focusAttentionPosts();
-};
-window.addEventListener('popstate',()=>{setPage(pageFromLocation(),{updateHash:false});if(location.hash==='#attention-posts')focusAttentionPosts();});
-window.addEventListener('hashchange',()=>{setPage(pageFromLocation(),{updateHash:false,focus:false});const target=location.hash.slice(1);if(target==='processing')$('operationHistory').open=true;if(target==='attention-posts')focusAttentionPosts();if(target==='topics')setCreatorTab('topics');if(target==='source')setCreatorTab('posts');if(['topics','source','processing'].includes(target))$(target).scrollIntoView();});
+  setPage(target,{updateHash:false,focus:false});
+  if(hash==='processing')$('operationHistory').open=true;
+  if(target==='operations'&&activitySelection==='review'){
+    const params=new URLSearchParams(location.search);
+    const [content_key,desired_job_id,run_id]=['reviewPost','reviewJob','reviewRun'].map(name=>params.get(name));
+    if(content_key&&desired_job_id&&run_id){
+      if(reviewTarget?.item.desired_job_id!==desired_job_id)openReview({content_key,desired_job_id,run_id},null,{updateUrl:false});
+    }else if(reviewTarget)closeReview();
+    else if(hash==='attention-posts')focusAttentionPosts();
+  }
+  if(hash==='topics')setCreatorTab('topics');
+  if(hash==='source')setCreatorTab('posts');
+}
+window.addEventListener('popstate',syncLocation);
+window.addEventListener('hashchange',syncLocation);
 async function loadOverview(){
   if(overviewRequest)return;overviewRequest=true;
   try{overviewData=await api('/dashboard/status');$('activityHero').dataset.stale='false';renderOverview();}
   catch{$('livePanel').classList.add('stale');$('liveScope').textContent='Mất kết nối · Trạng thái dưới đây có thể đã cũ';$('activityHero').dataset.stale='true';$('activityTitle').textContent='Chưa đọc được tiến độ hiện tại';$('activityDescription').textContent='Kiểm tra kết nối hoặc bấm Làm mới. Các số liệu đã tải có thể chưa phản ánh trạng thái mới nhất.';$('activityBadge').className='pill gray';$('activityBadge').textContent='Chưa cập nhật';$('overviewUpdated').textContent='Tự thử lại sau 15 giây';}
   finally{overviewRequest=false;}
 }
-let lastActiveItems=new Set(),activitySelection=null,activityPage=0,activitySignature='';
+let lastActiveItems=new Set(),activitySelection='review',activityPage=0,activitySignature='';
 const activityPageSize=4;
 const activityTabs=[...document.querySelectorAll('[data-activity-tab]')];
 function elapsed(timestamp){
@@ -1319,12 +1730,17 @@ function renderActivity(data){
   const active=data.active_items||[],counts=data.processing||{};
   const results=data.recent_results||(data.recent||[]).filter(item=>['completed','failed'].includes(item.state));
   const working=(counts.running||0)+(counts.awaiting_sink||0),queued=counts.queued||0;
-  const tab=activitySelection||(working?'working':queued?'queued':'results');
-  const items={working:active.filter(item=>item.state!=='queued'),queued:active.filter(item=>item.state==='queued'),results}[tab];
-  const totals={working,queued,results:results.length};
+  $('activityWorking').textContent=fmt(working);$('activityQueued').textContent=fmt(queued);
+  const tab=activitySelection;
   const finished=results.filter(item=>lastActiveItems.has(item.content_key));
   if(finished.length)$('liveNotice').textContent=finished.map(item=>(item.state==='completed'?'Đã xử lý xong: ':'Xử lý gặp lỗi: ')+item.title).join(' · ');
   lastActiveItems=new Set(active.map(item=>item.content_key));
+  if(tab==='review')return;
+  $('liveHeading').textContent={working:'Đường quy trình xử lý trực tiếp',queued:'Hàng đợi',results:'Kết quả gần đây'}[tab];
+  $('liveScope').textContent=tab==='working'?'Luồng chuẩn hóa và phân loại chủ đề':'Cập nhật mỗi 5 giây';
+  renderProcessingSummary(data);
+  const items={working:active.filter(item=>item.state!=='queued'),queued:active.filter(item=>item.state==='queued'),results}[tab];
+  const totals={working,queued,results:results.length};
   if($('activityHero').dataset.stale!=='true')$('liveScope').textContent='Cập nhật mỗi 5 giây';
   $('activityWorking').textContent=fmt(working);$('activityQueued').textContent=fmt(queued);
   for(const button of activityTabs){
@@ -1341,30 +1757,65 @@ function renderActivity(data){
   const signature=JSON.stringify([tab,visible,totals[tab]]);
   if(signature!==activitySignature){
     activitySignature=signature;
-    list.replaceChildren(...visible.map(item=>activityRow(item,tab)));
+    const oldRows=new Map([...list.querySelectorAll('[data-activity-key]')].map(row=>[row.dataset.activityKey,row]));
+    const focused=document.activeElement;
+    const focusedRow=focused?.closest('[data-activity-key]');
+    const anchor=[...oldRows.values()].find(row=>row.getBoundingClientRect().bottom>0);
+    const top=anchor?.getBoundingClientRect().top;
+    const nextRows=visible.map(item=>{
+      const key=item.desired_job_id||item.content_key,existing=oldRows.get(key);
+      const itemSignature=JSON.stringify([tab,item]);
+      if(existing?.dataset.activitySignature===itemSignature)return existing;
+      const row=activityRow(item,tab);
+      row.dataset.activityKey=key;row.dataset.activitySignature=itemSignature;
+      if(existing)row.classList.add('updated-row');
+      return row;
+    });
+    nextRows.forEach((row,index)=>{if(list.children[index]!==row)list.insertBefore(row,list.children[index]||null);});
+    for(const row of [...list.children])if(!nextRows.includes(row))row.remove();
+    if(focusedRow&&!focused.isConnected){
+      const replacement=nextRows.find(row=>row.dataset.activityKey===focusedRow.dataset.activityKey);
+      laterFocus(replacement?.querySelector(focused.matches('a')?'a':'button')||list);
+    }
+    if(anchor&&top!==undefined){
+      const replacement=nextRows.find(row=>row.dataset.activityKey===anchor.dataset.activityKey);
+      const shift=replacement?replacement.getBoundingClientRect().top-top:0;
+      if(shift&&list.getBoundingClientRect().top<0)window.scrollTo({top:window.scrollY+shift,behavior:'instant'});
+    }
     if(!visible.length){
       const emptyText={working:'Chưa có bài đang phân tích hoặc lưu kết quả.',queued:'Hàng đợi đang trống.',results:'Chưa có kết quả xử lý.'};
-      list.append(el('p',totals[tab]?'Ngoài 20 bài được hiển thị trong Tổng quan.':emptyText[tab],'activity-empty'));
+      list.append(el('p',totals[tab]?'Ngoài 20 bài đầu được trả về.':emptyText[tab],'activity-empty'));
     }
   }
   list.querySelectorAll('[data-live-time]').forEach(node=>{node.textContent='Chờ '+elapsed(node.dataset.liveTime);});
 }
+function renderProcessingSummary(data){
+  const results=data.recent_results||[];
+  const rows=$('processingRecent'),signature=JSON.stringify(results);
+  if(rows.dataset.signature!==signature){
+    rows.dataset.signature=signature;
+    rows.replaceChildren(...results.map(item=>activityRow(item,'results')));
+    if(!results.length)rows.append(el('p','Chưa có kết quả xử lý.','activity-empty'));
+  }
+}
 function activityRow(item,tab){
-  const row=el('article',undefined,'activity-row '+item.state);
+  const row=el('article',undefined,'activity-row '+item.state+(tab==='working'?' working-row':''));
   const link=sourceLink(item.url,''),title=link||el('div'),copy=el('div',undefined,'activity-item-copy');
   title.className='activity-item-title';
   let creator='';
   try{creator=new URL(item.url).pathname.match(/^\/@[^/]+/)?.[0].slice(1)||'';}catch{}
-  copy.append(el('strong',item.title),el('small',creator||item.source||''));
+  copy.append(el('strong',item.title),el('small',[creator||item.creator_id,item.source,item.run_id].filter(Boolean).join(' · ')));
   title.append(postPreview(item),copy);
-  const state=el('div',undefined,'activity-item-state');state.append(pill(item.state));
+  const state=el('div',undefined,'activity-item-state');state.append(pill(tab==='results'&&item.state==='completed'?(item.analysis_status||item.state):item.state));
   if(tab==='queued'&&item.created_at){const clock=el('small');clock.dataset.liveTime=item.created_at;state.append(clock);}
   if(tab==='results')state.append(el('small',dateTime(item.updated_at)));
+  if(item.content_key&&item.run_id){const detail=el('button','Mở chi tiết','btn');detail.type='button';detail.onclick=()=>showContent(item.content_key,item.desired_job_id,item.run_id);state.append(detail);}
   row.append(title,state);
   if(tab==='working'){
-    const steps=el('ol',undefined,'activity-steps'),current=item.state==='awaiting_sink'?2:1;
-    ['Chờ xử lý','Phân tích','Lưu kết quả'].forEach((name,index)=>{
-      const step=el('li',name);
+    const steps=el('ol',undefined,'activity-steps'),current=item.state==='awaiting_sink'?3:2;
+    ['Tiếp nhận','Chuẩn hóa','Phân tích','Lưu kết quả'].forEach((name,index)=>{
+      const step=el('li');
+      step.append(el('span',name),el('small',index<current?'Hoàn tất':index===current?'Đang thực hiện':'Chưa chạy'));
       if(index<current)step.className='done';
       if(index===current){step.className='current';step.setAttribute('aria-current','step');}
       steps.append(step);
@@ -1373,7 +1824,23 @@ function activityRow(item,tab){
   }
   return row;
 }
-function chooseActivity(tab){activitySelection=tab;activityPage=0;if(overviewData)renderActivity(overviewData);}
+function chooseActivity(tab,{updateHash=true,load=true}={}){
+  if(tab!=='review'&&$('detailDialog').dataset.inline==='true')closeReview();
+  activitySelection=tab;activityPage=0;
+  $('reviewWorkspace').hidden=tab!=='review';$('overview').hidden=tab==='review';
+  $('overview').setAttribute('role','tabpanel');$('overview').setAttribute('aria-labelledby','activity-'+tab);
+  for(const button of activityTabs){
+    const selected=button.dataset.activityTab===tab;
+    button.setAttribute('aria-selected',String(selected));button.tabIndex=selected?0:-1;
+  }
+  $('overview').dataset.activityView=tab;
+  if(updateHash){
+    const url=new URL(location.href);url.hash=tab==='review'?'attention-posts':tab;
+    if(url.href!==location.href)history.pushState(null,'',url);
+  }
+  if(load&&tab==='review')loadAttentionPosts();
+  if(overviewData)renderActivity(overviewData);
+}
 activityTabs.forEach((button,index)=>{
   button.onclick=()=>chooseActivity(button.dataset.activityTab);
   button.onkeydown=event=>{
@@ -1390,11 +1857,12 @@ function renderOverview(){
   renderActivity(overviewData);$('livePanel').classList.remove('stale');
   const data=overviewData,s=data.processing||{},c=data.current||{},running=s.running||0,queued=s.queued||0,saving=s.awaiting_sink||0;
   const collector=automationData?.status.collector,collecting=collector?.online&&collector?.available&&collector?.detail==='running';
-  $('globalTotal').textContent=fmt(c.total);$('globalDone').textContent=fmt(c.completed);$('globalRunning').textContent=fmt(running);$('globalQueued').textContent=fmt(queued);$('queueCount').textContent=fmt(running+queued+saving);
+  $('globalTotal').textContent=fmt(c.total);$('globalDone').textContent=fmt(c.completed);$('globalRunning').textContent=fmt(running);$('globalQueued').textContent=fmt(queued);$('attentionCount').textContent=fmt((c.failed||0)+(c.needs_review||0));
+  $('attentionSummary').replaceChildren(el('span',fmt(c.failed)+' lỗi','review-count error-count'),el('span',fmt(c.needs_review)+' cần rà soát','review-count needs-count'));
   let title='Hiện không có bài đang phân tích',description='Kết quả mới nhất đã được giữ trong hồ sơ creator.',badge='Chờ lượt tiếp theo',color='gray';
   if(running){title='Đang phân tích '+fmt(running)+' bài'+(queued?' · '+fmt(queued)+' bài chờ':'');description='Kết quả được cập nhật theo từng bài. Bạn có thể xem hồ sơ trong khi hệ thống xử lý.';badge='Đang hoạt động';color='green';}
   else if(saving){title='Đang lưu kết quả '+fmt(saving)+' bài';description=queued?fmt(queued)+' bài đang chờ đến lượt phân tích.':'Kết quả sẽ xuất hiện trong hồ sơ sau khi lưu xong.';badge='Đang lưu';color='orange';}
-  else if(queued){title=fmt(queued)+' bài đang chờ phân tích';description='Các bài đã được xếp hàng; chưa có bài ở bước chạy model. Xem Vận hành nếu trạng thái này kéo dài.';badge='Đang chờ xử lý';color='orange';}
+  else if(queued){title=fmt(queued)+' bài đang chờ phân tích';description='Các bài đã được xếp hàng; chưa có bài ở bước chạy model. Xem Chỉ số streaming nếu trạng thái này kéo dài.';badge='Đang chờ xử lý';color='orange';}
   else if(collecting){title='Đang thu thập bài mới';description='Các bài hợp lệ sẽ được chuyển sang phân tích ngay khi sẵn sàng.';badge='Đang thu thập';color='green';}
   else if(data.watches?.next_run_at){description='Lượt thu thập tiếp theo: '+dateTime(data.watches.next_run_at)+' · '+fmt(data.watches.enabled)+' nguồn đang theo dõi.';}
   else if(!data.watches?.enabled){description='Thêm creator để hệ thống bắt đầu thu thập và phân loại nội dung.';}
@@ -1406,10 +1874,10 @@ function renderOverview(){
   if(c.failed)attentionItem(fmt(c.failed)+' bài đang có lỗi','Tính theo trạng thái hiện hành, không cộng các lượt lỗi cũ đã được thay thế.','danger');
   if(c.needs_review)attentionItem(fmt(c.needs_review)+' bài cần rà soát','Có kết quả tự động cần người duyệt kiểm tra.','warning');
   const quarantined=(automationData?.watches||[]).reduce((n,w)=>n+(w.last_report?.quarantined||0),0);
-  if(quarantined)attentionItem(fmt(quarantined)+' bản ghi thiếu dữ liệu','Ở các lượt thu thập gần nhất; xem chi tiết nguồn trong Vận hành.','warning');
+  if(quarantined)attentionItem(fmt(quarantined)+' bản ghi thiếu dữ liệu','Ở các lượt thu thập gần nhất; xem chi tiết nguồn ở Nguồn theo dõi.','warning');
   const sourceProblems=(automationData?.watches||[]).filter(w=>w.enabled&&(w.last_error||w.last_report?.source_access?.issue_code||w.last_report?.issue_code||w.last_state==='failed'));
-  if(sourceProblems.length)attentionItem(fmt(sourceProblems.length)+' nguồn chưa thu thập thành công','Xem lỗi nguồn và lịch thu thập tiếp theo trong Vận hành.','warning');
-  if(collector&&(!collector.online||!collector.available))attentionItem('Chưa sẵn sàng thu thập','Nguồn vẫn được lưu. Kiểm tra kết nối hoặc cấu hình trong Vận hành.','warning');
+  if(sourceProblems.length)attentionItem(fmt(sourceProblems.length)+' nguồn chưa thu thập thành công','Xem lỗi nguồn và lịch thu thập tiếp theo ở Nguồn theo dõi.','warning');
+  if(collector&&(!collector.online||!collector.available))attentionItem('Chưa sẵn sàng thu thập','Nguồn vẫn được lưu. Kiểm tra kết nối hoặc cấu hình ở Nguồn theo dõi.','warning');
   if(automationData?.status.scheduler&&!automationData.status.scheduler.online)attentionItem('Airflow chưa cập nhật lịch','Chưa ghi nhận kiểm tra lịch trong 3 phút gần đây. Kiểm tra DAG kol_collection_schedule trong Airflow.','warning');
   if(!automationData)attentionItem('Chưa đọc được lịch nguồn','Tiến độ phân tích vẫn hiển thị theo dữ liệu xử lý đã tải.');
   if(!issues)attentionItem('Chưa có vấn đề cần xử lý','Các nhãn tự động vẫn cần được duyệt trước khi dùng làm nhãn chuẩn.');
@@ -1419,13 +1887,11 @@ for(const prefix of classifierPrefixes){
   const form=$(prefix+'Form'),grid=form.querySelector('.form-grid');
   grid.prepend(classifierFields(prefix));
 }
+$('partitionSlot').append($('partition'));
 loadClassifierOptions();
-setPage(pageFromLocation(),{updateHash:false,focus:false});
-if(location.hash==='#attention-posts')focusAttentionPosts();
-if(location.hash==='#processing')$('operationHistory').open=true;
-if(location.hash==='#topics')setCreatorTab('topics');if(location.hash==='#source')setCreatorTab('posts');
+syncLocation();
 reload();setInterval(()=>{if(!document.hidden&&!document.querySelector('dialog[open]')){if(currentPage==='comments'){refreshComments();checkHealth();return;}if((currentPage==='creators'||visibleJobHistory())&&!activeRequest&&hasSelection())view({quiet:true});if(currentPage==='creators'&&isCreatorScope())loadCreators(true).then(()=>{if(!activeRequest&&hasSelection()&&!lastProfile?.creator)view({quiet:true});}).catch(()=>{});loadAutomation();checkHealth();}},15000);
-setInterval(()=>{if(!document.hidden&&currentPage==='overview'&&!document.querySelector('dialog[open]'))loadOverview();},5000);
+setInterval(()=>{if(!document.hidden&&currentPage==='operations'&&!document.querySelector('dialog[open]'))loadOverview();},5000);
 </script>
 </body>
 </html>

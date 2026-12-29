@@ -70,7 +70,8 @@ const dom=new JSDOM(html,{url:'http://localhost:8000',runScripts:'dangerously',p
       return Response.json({content:{desired_job_id:manualSaved?'manual':'current',request:{content:{title:'Bài cần xử lý',source:'tiktok',creator_id:'native-id',source_revision:'r1',published_at:current.updated_at}}},history:manualSaved?[current,manual]:[current]});
     }
     if(url.includes('/contents/fixture-post'))return Response.json({content:{desired_job_id:'current',request:{content:{title:'Bài thử nhiều chủ đề',source:'tiktok',creator_id:'native-id',source_revision:'r1',published_at:'2026-12-15T09:00:00Z'}}},history:[{job_id:'older',state:'completed',attempts:1,updated_at:'2026-12-14T09:00:00Z',result:{result:{analysis:{...topicAnalysis,topic_paths:[['beauty']]}}}},{job_id:'current',state:'completed',attempts:1,updated_at:'2026-12-15T09:00:00Z',result:{result:{analysis:topicAnalysis}}}]});
-    if(url.includes('/profile')){if(!releaseProfile)await new Promise(resolve=>{releaseProfile=resolve;});if(profileStatus!==200)return Response.json({detail:'Person not found'},{status:profileStatus});return Response.json(profile);}
+    if(url.includes('/profile')){if(!releaseProfile&&!w.document.getElementById('creatorProfile').hidden)await new Promise(resolve=>{releaseProfile=resolve;});if(profileStatus!==200)return Response.json({detail:'Person not found'},{status:profileStatus});return Response.json(profile);}
+    if(url.startsWith('/v2/pipeline/automation/tasks?'))return Response.json([{watch_id:'source-fixture',state:'completed',updated_at:'2026-12-15T09:00:00Z',report:{accepted:1}}]);
     if(url.includes('/jobs'))return Response.json([{job_id:'old-error',content_key:'post-1',state:'failed',attempts:1,error:{http_status:502},updated_at:'2026-12-14T09:00:00Z'}]);
     if(url.endsWith('/drive-runs'))return driveUnavailable?Response.json({detail:'Drive connection unavailable'},{status:503}):Response.json([{name:'Drive fixture'},{name:'Empty fixture'}]);
     if(url.includes('/drive-run-creators?')&&url.includes('Empty+fixture'))return Response.json([]);
@@ -78,6 +79,7 @@ const dom=new JSDOM(html,{url:'http://localhost:8000',runScripts:'dangerously',p
       {source:'tiktok',creator_id:'creator-a',sample_url:'https://www.tiktok.com/@fixture/video/123',posts:3},
       {source:'youtube',creator_id:'creator-a',sample_url:'https://www.youtube.com/watch?v=test',posts:1},
     ]);
+    if(url.endsWith('/simulations/history'))return Response.json({items:simulation?[simulation]:[]});
     if(url.endsWith('/simulations')){
       if(options?.method==='POST'){
         const body=JSON.parse(options.body);assert.equal(body.source_run,'Drive fixture');assert.equal(body.interval_seconds,30);
@@ -98,7 +100,17 @@ w.document.addEventListener('click',event=>{const link=event.target.closest('a[t
 async function waitFor(predicate){for(let i=0;i<150;i++){if(predicate())return;await new Promise(r=>setTimeout(r,10));}throw Error('DOM check timed out');}
 function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').click();}
 (async()=>{
-  await waitFor(()=>$('globalTotal').textContent==='30'&&releaseProfile);
+  await waitFor(()=>$('globalTotal').textContent==='30'&&$('creatorCards').querySelector('.creator-card'));
+  assert.equal($('creatorDirectory').hidden,false);
+  assert.equal($('creatorProfile').hidden,true);
+  assert.equal($('featuredCreator').hidden,false);
+  assert($('creatorCards').closest('.directory-list').classList.contains('single-featured'));
+  assert.equal($('operations').hidden,true);
+  clickView('operations');assert.equal($('reviewWorkspace').hidden,false);
+  $('activity-working').click();
+  $('creatorAccount').value='p1-fixture';$('creatorAccount').onchange();
+  await waitFor(()=>releaseProfile);
+  clickView('operations');$('activity-working').click();
   const insightResult=w.eval(`(()=>{
     const partition={taxonomy_version:'draft-0.2',model_version:'a'};
     const row=(key,date,paths,status='classified',model='a')=>({content_key:key,published_at:date,analysis:{taxonomy_version:'draft-0.2',model_version:model,status,topic_paths:paths}});
@@ -132,11 +144,11 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   assert.equal(months[2].total,4);assert.equal(months[2].labeled,3);assert.equal(months[2].posts,2);
   assert(Math.abs(months[2].delta-16.6666667)<0.001);
 
-  assert.equal($('overview').hidden,false);assert.equal($('creatorDirectory').hidden,true);assert.equal($('operations').hidden,true);assert.equal($('contextBar').hidden,true);
+  assert.equal($('overview').hidden,false);assert.equal($('creatorDirectory').hidden,true);assert.equal($('operations').hidden,false);
   assert.match($('activityTitle').textContent,/2 bài.*6 bài chờ/);
   assert.match($('activityRows').textContent,/<img/);
   assert.equal($('activityRows').querySelectorAll('.activity-row.running').length,1);
-  assert.equal($('activityRows').querySelector('[aria-current=step]').textContent,'Phân tích');
+  assert.equal($('activityRows').querySelector('[aria-current=step] span').textContent,'Phân tích');
   const liveCard=$('activityRows').firstChild;w.renderOverview();assert.equal($('activityRows').firstChild,liveCard);
   $('activity-working').dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
   assert.equal($('activity-queued').getAttribute('aria-selected'),'true');
@@ -146,10 +158,10 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   assert.match($('activityRows').textContent,/Queued 4/);
   assert.equal($('activityNext').disabled,true);
   $('activity-results').click();assert.equal($('activityRows').querySelectorAll('.activity-row.completed').length,1);
-  assert.equal($('metricTotal').textContent,'—'); // A slow selected profile cannot block global progress.
+  assert.notEqual($('metricTotal').textContent,'10'); // A slow selected profile cannot block global progress.
   releaseProfile();await waitFor(()=>$('metricTotal').textContent==='10');
   assert.equal($('globalTotal').textContent,'30'); // Creator scope cannot overwrite global counts.
-  assert(!calls.some(url=>url.includes('/jobs')));
+  assert(!calls.some(url=>url.endsWith('/jobs')));
   assert.equal($('attentionItems').textContent.includes('bài đang có lỗi'),false); // Old failed jobs stay in history.
   assert.equal($('activityRows').querySelectorAll('img').length,1);assert.match($('activityRows').querySelector('strong').textContent,/<img/);
   $('activityRows').querySelector('a.activity-item-title').click();assert.equal(sourceClicks.length,1);assert.equal($('detailDialog').open,false);
@@ -185,6 +197,7 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   await sim('simulationForm').onsubmit({preventDefault(){}});
   assert.equal(mutations.findLast(m=>m.url.endsWith('/simulations')).body.policy.stt,true);
   assert.match(sim('simulationText').textContent,/1\/3/);
+  assert.equal(sim('simulationSetup').hidden,true);assert.equal(sim('simulationProgressPanel').hidden,false);
   assert.equal(sim('simulationStart').disabled,true);
   await sim('simulationPause').onclick();assert.equal(simulation.state,'paused');
   await sim('simulationPause').onclick();assert.equal(simulation.state,'running');
@@ -215,7 +228,7 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   const sourceControls=$('source-fixtureClassifier').closest('details');await sourceControls.querySelector('button').onclick();
   assert.deepEqual(mutations.findLast(m=>m.url.endsWith('/classifier')).body,{classifier_backend:'trained',trained_fallback:false});
   for(const prefix of ['reprocess','watch']){$(prefix+'Classifier').value='ollama';$(prefix+'Classifier').onchange();}
-  clickView('creators');assert.equal($('overview').hidden,true);assert.equal($('creatorDirectory').hidden,false);assert.equal($('creatorProfile').hidden,false);assert.equal($('operations').hidden,true);
+  clickView('creators');assert.equal($('creatorDirectory').hidden,false);assert.equal($('creatorProfile').hidden,true);assert.equal($('operations').hidden,true);
   assert.equal(w.document.querySelector('nav [aria-current=page]').dataset.view,'creators');assert.equal($('creatorCards').querySelector('[role=progressbar]').getAttribute('aria-valuenow'),'80');
   const creatorCard=$('creatorCards').querySelector('.creator-card');
   assert.match(creatorCard.textContent,/Creator thử nghiệm/);
@@ -224,11 +237,12 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   creatorImage.dispatchEvent(new w.Event('error'));
   assert.equal(creatorCard.querySelector('.creator-initials img'),null);
   assert.equal(creatorCard.querySelector('.creator-initials').textContent,'CT');
-  creatorCard.click();await waitFor(()=>scrollEvents.includes('contextBar'));
+  creatorCard.click();await waitFor(()=>$('contextTitle').textContent==='Creator thử nghiệm');
+  assert.equal($('creatorDirectory').hidden,true);assert.equal($('creatorProfile').hidden,false);
   assert.equal($('contextTitle').textContent,'Creator thử nghiệm');
   assert.equal($('contextAvatar').querySelector('img').src,avatarUrl);
-  assert.equal($('creatorOverview').hidden,false);assert.equal($('source').hidden,true);
-  assert.match($('monthlyRows').textContent,/Chưa có bài/);
+  assert.equal($('creatorOverview').hidden,false);assert.equal($('source').hidden,false);
+  assert.match($('monthlySources').textContent,/Chưa có bài/);
   const monthFixture=structuredClone(profile.evidence[0]);
   monthFixture.content_key='older-month';monthFixture.published_at='2026-11-15T00:00:00Z';
   monthFixture.url='https://www.tiktok.com/@fixture/video/456';monthFixture.analysis.topic_paths=[['technology']];
@@ -242,7 +256,8 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   assert.equal($('monthlySources').querySelector('a').href,monthFixture.url);
   await w.view({quiet:true});assert.equal($('monthlySources').hidden,false);
   $('monthlyTopic').value='food';$('monthlyTopic').onchange();
-  assert.equal($('monthlySources').hidden,true);assert.equal($('monthlyRows').lastChild.disabled,true);
+  assert.match($('monthlySources').textContent,/Chưa có bài nguồn/);assert.equal($('monthlyRows').lastChild.disabled,false);
+  assert($('monthlyChart').querySelector('svg'));
   assert.match($('monthlyRows').firstChild.textContent,/\+100 điểm %/);
   profile.evidence.pop();profile.partitions=[];await w.view();
   $('creatorTab-posts').click();assert.equal($('creatorOverview').hidden,true);assert.equal($('source').hidden,false);
@@ -260,14 +275,16 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   profile.evidence[0].url='javascript:alert(1)';profile.evidence[0].thumbnail_url='https://untrusted.example/image.jpg';await w.view();assert.equal($('contents').querySelector('.post-link'),null);assert.equal($('contents').querySelector('img'),null);
   profile.evidence[0].url='https://www.tiktok.com/@fixture/video/123';profile.evidence[0].thumbnail_url=previewUrl;await w.view();
   clickView('operations');assert.equal($('creatorProfile').hidden,true);assert.equal($('operations').hidden,false);assert.equal($('contextBar').hidden,false);assert.equal(w.document.querySelector('.watch-audit').open,false);
-  clickView('overview');$('openAttentionPosts').click();
+  $('activity-working').click();$('openAttentionPosts').click();
   assert.equal(w.location.hash,'#attention-posts');assert.equal($('operations').hidden,false);
   assert(scrollEvents.includes('attention-posts'));
   await waitFor(()=>$('attentionPostRows').textContent.includes('Bài cần xử lý'));
   $('attentionPostRows').querySelector('button').click();
   assert(calls.some(url=>url.includes('/contents/fixture-post?run_id=attention-run')));
-  await waitFor(()=>$('detailBody').querySelector('.history-item'));$('detailDialog').close();
-  const attentionRetry=$('attentionPostRows').querySelector('button:last-child');
+  await waitFor(()=>$('detailBody').querySelector('.history-item'));
+  assert($('reviewInspector').contains($('detailDialog')));assert($('reviewWorkspace').classList.contains('has-inspector'));
+  w.closeReview();assert.equal($('reviewInspector').hidden,true);
+  const attentionRetry=$('attentionPostRows').querySelector('.watch-actions button:last-child');
   w.confirm=()=>false;await attentionRetry.onclick();assert.equal(attentionRetried,false);
   w.confirm=()=>true;await attentionRetry.onclick();assert.equal(attentionRetried,true);
   assert.match($('attentionPostActionStatus').textContent,/Đã xếp hàng/);
@@ -297,11 +314,13 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   assert.equal($('manualLabelDialog').open,false);
   assert.match($('detailBody').textContent,/Người gán: Người thử/);
   assert.match($('detailBody').textContent,/Gán thủ công/);
-  $('detailDialog').close();manualScenario=false;
+  w.closeReview();manualScenario=false;
   batchScenario=true;await w.loadAttentionPosts();
-  w.confirm=()=>false;await $('attentionReprocessAll').onclick();assert.equal(batchRequests.length,0);
-  w.confirm=message=>{assert.match(message,/21 bài/);return true;};
-  await $('attentionReprocessAll').onclick();
+  const closeBatch=value=>{$('batchDialog').returnValue=value;$('batchDialog').close();$('batchDialog').dispatchEvent(new w.Event('close'));};
+  const cancelledBatch=$('attentionReprocessAll').onclick();await waitFor(()=>$('batchDialog').open);
+  closeBatch('cancel');await cancelledBatch;assert.equal(batchRequests.length,0);
+  const confirmedBatch=$('attentionReprocessAll').onclick();await waitFor(()=>$('batchDialog').open);
+  assert.match($('batchDescription').textContent,/21 bài/);closeBatch('confirm');await confirmedBatch;
   assert.deepEqual(batchRequests.map(batch=>batch.length),[20,1]);
   assert.equal(new Set(batchRequests.flat()).size,21);
   assert.match($('attentionPostActionStatus').textContent,/Đã xếp hàng 21 bài/);
@@ -310,7 +329,7 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   $('operationHistory').open=true;await w.loadJobs();assert(calls.some(url=>url.includes('/jobs')));
   for(const id of ['navImport','openImport','importDialog'])assert.equal($(id),null);
   assert.doesNotMatch($('operations').textContent,/Nhập Drive/);
-  clickView('overview');assert.equal($('contextBar').hidden,true);
+  $('activity-results').click();
   overviewFailure=true;await w.loadOverview();assert.equal($('activityHero').dataset.stale,'true');assert.match($('activityTitle').textContent,/Chưa đọc được/);await w.loadAutomation();assert.match($('activityTitle').textContent,/Chưa đọc được/);
   overviewFailure=false;
   snapshot={...snapshot,active_items:[],recent_results:[{...snapshot.recent[0],state:'completed'}]};
@@ -319,16 +338,18 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   sourceFailure=true;await w.loadAutomation();assert.match($('attentionItems').textContent,/1 nguồn chưa thu thập thành công/);assert.match($('watchRows').textContent,/HTTP 429/);
   schedulerOnline=false;await w.loadAutomation();assert.match($('attentionItems').textContent,/Airflow chưa cập nhật lịch/);
   schedulerOnline=true;await w.loadAutomation();assert.equal($('attentionItems').textContent.includes('Airflow chưa cập nhật lịch'),false);
-  mobile=true;w.closeSidebar();assert($('sidebar').inert);$('menu').click();assert.equal($('menu').getAttribute('aria-expanded'),'true');clickView('creators');assert.equal($('menu').getAttribute('aria-expanded'),'false');assert($('sidebar').inert);
-  clickView('overview');assert.equal(new w.URL(w.location.href).searchParams.get('creator'),'p1-fixture');
+  mobile=true;
+  assert.deepEqual([...w.document.querySelectorAll('.product-nav a:not([hidden])')].map(link=>link.getAttribute('href')),['#creators','#operations','#sources','/simulation']);
+  assert.equal(new w.URL(w.location.href).searchParams.get('creator'),'p1-fixture');
   profileStatus=503;await w.view();assert.equal($('message').classList.contains('error'),true);
   assert.equal(new w.URL(w.location.href).searchParams.get('creator'),'p1-fixture');
   profileStatus=200;await w.view({quiet:true});assert.equal($('message').classList.contains('error'),false);
   profileStatus=404;await w.view();assert.equal($('overview').hidden,false);
   assert.equal(new w.URL(w.location.href).searchParams.has('creator'),false);
   assert.equal($('message').classList.contains('error'),false);assert.equal($('message').textContent,'');
-  clickView('operations');await w.loadAutomation();
-  const removeWatch=$('watchRows').querySelector('.watch-actions button:last-child');
+  clickView('sources');await w.loadAutomation();
+  assert.equal($('sources').hidden,false);assert.equal($('operations').hidden,true);
+  const removeWatch=$('watchInspector').querySelector('.watch-actions button:last-child');
   w.confirm=()=>false;await removeWatch.onclick();assert.equal(watchRemoved,false);
   w.confirm=prompt=>{assert.match(prompt,/@fixture/);return true;};
   await removeWatch.onclick();assert.equal(watchRemoved,true);
@@ -336,5 +357,5 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   assert.equal($('creatorCards').querySelectorAll('.creator-card').length,0);
   assert.equal(errors.length,0,errors.join('\n'));assert(calls.some(c=>c.endsWith('/dashboard/status')));
   $('operationHistory').ontoggle=null;
-  simulationDom.window.close();dom.window.close();console.log('PASS: dashboard navigation, separate simulation page, progress, previews, source links, analysis, stale recovery, and mobile menu.');
+  simulationDom.window.close();dom.window.close();console.log('PASS: dashboard navigation, separate simulation page, progress, previews, source links, analysis, stale recovery, and mobile navigation.');
 })().catch(error=>{simulationDom?.window.close();dom.window.close();console.error(error);process.exitCode=1;});

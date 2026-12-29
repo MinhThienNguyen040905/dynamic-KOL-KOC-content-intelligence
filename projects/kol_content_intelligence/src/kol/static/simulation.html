@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kiểm thử streaming · KOL Intelligence</title>
+<title>Phòng thử · Mạch Nội Dung</title>
 <link rel="stylesheet" href="/assets/ui.css">
 <style>
-.standalone main { max-width: 810px; }
+
 .form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 18px; }
 .form-grid .full { grid-column: 1 / -1; min-width: 0; }
 .form-field { display: grid; gap: 6px; }
@@ -23,35 +23,63 @@
 @media(max-width:560px) { .form-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
-<body class="standalone">
+<body class="standalone product-v2">
+<header class="product-header"><a class="product-brand" href="/">Mạch Nội Dung<span class="product-subtitle"> · Dynamic KOL/KOC V2</span></a><nav class="product-nav" aria-label="Điều hướng chính"><a href="/#creators"><span class="desktop-label">Khám phá</span><span class="mobile-label">Khám phá</span></a><a href="/#operations"><span class="desktop-label">Bài cần xử lý</span><span class="mobile-label">Xử lý</span></a><a href="/#sources"><span class="desktop-label">Nguồn theo dõi</span><span class="mobile-label">Nguồn</span></a><a href="/simulation" aria-current="page"><span class="desktop-label">Phòng thử</span><span class="mobile-label">Phòng thử</span></a></nav></header>
 <main>
-<header class="page-intro">
-<a href="/">← Về dashboard</a>
-<h1>Kiểm thử streaming</h1>
-<p>Phát bài đã thu từ Drive theo nhịp để kiểm tra quá trình xử lý.</p>
-</header>
-<section aria-labelledby="simulationHeading">
-<h2 id="simulationHeading">Phát lại bài từ Drive</h2>
+<header class="page-head"><div><span class="page-kicker" id="simulationCrumb">Phòng thử · Cấu hình phiên chạy</span><h1 id="simulationPageTitle">Tạo phiên Drive</h1></div><div class="simulation-page-actions">
+<button id="simulationNew" type="button">Phiên mới</button>
+<button id="simulationRefresh" type="button">Làm mới</button></div></header>
+<ol class="simulation-steps" aria-label="Tiến trình giả lập">
+<li id="simulationSourceStep" aria-current="step">Nguồn dữ liệu</li><li id="simulationConfigStep">Cấu hình</li>
+<li id="simulationTrackingStep">Theo dõi phiên</li>
+</ol>
+<div id="simulationMessage" role="status" aria-live="polite"></div>
+<div class="simulation-layout">
+<section id="simulationSetup" aria-labelledby="simulationHeading">
+<h2 id="simulationHeading" class="visually-hidden" tabindex="-1">Thông tin tạo phiên</h2>
 <form id="simulationForm">
-<div class="form-grid">
+<fieldset><legend><span>01</span>Nguồn dữ liệu Drive</legend><div class="form-grid">
+<div><label class="form-field">Lượt dữ liệu Drive<select id="simulationDrive" aria-describedby="simulationDriveStatus" required disabled><option value="">Chọn lượt dữ liệu</option></select></label>
+<p class="form-help" id="simulationDriveStatus" role="status"></p><button class="btn" id="simulationDriveRetry" type="button" hidden>Tải lại danh sách Drive</button></div>
+<div><label class="form-field">Creator<select id="simulationCreator" aria-describedby="simulationCreatorStatus" disabled><option value="">Chọn lượt Drive trước</option></select></label>
+<p class="form-help" id="simulationCreatorStatus" role="status"></p><button class="btn" id="simulationCreatorRetry" type="button" hidden>Tải lại danh sách creator</button></div>
+</div></fieldset>
+<fieldset><legend><span>02</span>Chế độ và nhịp phát</legend><div class="form-grid">
+<div class="simulation-mode"><span>Chế độ gửi bài</span><input id="simulationContinuous" type="checkbox" checked hidden>
+<div class="simulation-segment" role="group" aria-label="Chế độ gửi bài"><button type="button" id="simulationFinite" aria-pressed="false">Giới hạn số bài</button><button type="button" id="simulationLoop" aria-pressed="true">Liên tục</button></div></div>
+<label class="form-field" id="simulationLimitField" hidden>Số bài tối đa<input id="simulationLimit" type="number" min="1" max="1000" value="10" required></label>
+<label class="form-field">Gửi một bài mỗi (giây)<input id="simulationInterval" type="number" min="1" max="3600" value="30" required></label>
+</div><p class="form-help">Chế độ liên tục kiểm tra bài mới mỗi phút sau khi phát hết bài hiện có.</p></fieldset>
+<fieldset><legend><span>03</span>Mô hình và xử lý nội dung</legend><div class="form-grid">
 <label class="form-field full">Mô hình phân tích<select id="simulationClassifier"><option value="ollama">Ollama (chữ và ảnh)</option><option value="trained" disabled>Model đã train (văn bản)</option></select></label>
 <p class="form-help full" id="simulationClassifierNote"></p>
 <label class="check-row full" id="simulationFallbackRow" hidden><input id="simulationFallback" type="checkbox" checked>Dùng Ollama nếu model đã train gặp lỗi</label>
-<div class="full"><label class="form-field">Lượt dữ liệu Drive<select id="simulationDrive" aria-describedby="simulationDriveStatus" required disabled><option value="">Chọn lượt dữ liệu</option></select></label>
-<p class="form-help" id="simulationDriveStatus" role="status"></p><button class="btn" id="simulationDriveRetry" type="button" hidden>Tải lại danh sách Drive</button></div>
-<div class="full"><label class="form-field">Creator<select id="simulationCreator" aria-describedby="simulationCreatorStatus" disabled><option value="">Chọn lượt Drive trước</option></select></label>
-<p class="form-help" id="simulationCreatorStatus" role="status"></p><button class="btn" id="simulationCreatorRetry" type="button" hidden>Tải lại danh sách creator</button></div>
-<label class="check-row full"><input id="simulationContinuous" type="checkbox" checked>Chạy liên tục đến khi tạm dừng hoặc dừng</label><label class="form-field" id="simulationLimitField" hidden>Số bài tối đa<input id="simulationLimit" type="number" min="1" max="1000" value="10" required></label>
-<label class="form-field">Gửi một bài mỗi (giây)<input id="simulationInterval" type="number" min="1" max="3600" value="30" required></label>
 <label class="check-row"><input id="simulationOcr" type="checkbox" checked>Đọc chữ trong ảnh</label>
-<label class="check-row"><input id="simulationStt" type="checkbox" checked>STT qua API ngoài (có thể dùng quota)</label></div>
-<p class="form-help">Chạy liên tục sẽ kiểm tra bài mới trong lượt Drive mỗi phút sau khi phát hết bài hiện có. Các bài đã gửi được ghi nhớ để tránh phát trùng.</p>
+<label class="check-row"><input id="simulationStt" type="checkbox" checked>STT qua API ngoài (có thể dùng quota)</label>
+</div></fieldset>
 <button class="btn primary" id="simulationStart" type="submit" disabled>Bắt đầu gửi bài</button>
 </form>
-<div id="simulationMessage" role="status" aria-live="polite"></div>
-<div id="simulationProgress" hidden><p id="simulationText"></p><progress id="simulationBar" max="1" value="0" aria-label="Bài đã bàn giao vào pipeline"></progress>
-<p id="simulationJobs" class="muted"></p><button id="simulationPause" class="btn" type="button">Tạm dừng</button><button id="simulationStop" class="btn" type="button">Dừng gửi thêm</button></div>
 </section>
+<section id="simulationProgressPanel" hidden aria-labelledby="simulationProgressHeading">
+<h2 id="simulationProgressHeading" tabindex="-1">Tiến độ phiên</h2>
+<p class="simulation-empty" id="simulationEmpty">Chưa có phiên giả lập.</p>
+<div id="simulationProgress" hidden><div class="simulation-progress-heading"><p id="simulationText"></p><strong id="simulationSent"></strong></div>
+<progress id="simulationBar" max="1" value="0" aria-label="Bài đã bàn giao vào pipeline"></progress>
+<p id="simulationJobs" class="muted"></p>
+<button id="simulationPause" class="btn" type="button">Tạm dừng</button>
+<button id="simulationStop" class="btn" type="button">Dừng gửi thêm</button></div>
+</section>
+<section id="simulationEvents" hidden aria-labelledby="simulationEventsTitle"><h2 id="simulationEventsTitle">Dòng sự kiện</h2><ul id="simulationEventRows"></ul></section>
+<div class="simulation-sidebar" id="simulationSidebar">
+<section class="simulation-session-summary" aria-labelledby="runSummaryHeading"><h2 id="runSummaryHeading">Tóm tắt phiên</h2>
+<p class="session-highlight" id="runSummaryLead">Chọn lượt dữ liệu Drive để xem tóm tắt.</p>
+<dl id="runSummaryFields"></dl></section>
+<section id="simulationSummary" aria-labelledby="simulationHistoryHeading">
+<h2 id="simulationHistoryHeading">Các phiên gần đây</h2>
+<p id="simulationHistoryStatus" role="status">Đang tải lịch sử…</p>
+<ul id="simulationHistory"></ul>
+</section></div>
+</div>
 </main>
 <script>
 
@@ -88,27 +116,108 @@ async function loadClassifierOptions(){
   }catch{}
 }
 $('simulationClassifier').onchange=updateClassifierNote;
-let simulation=null;
+const labels={paused:'Đã tạm dừng phát bài',waiting:'Chờ dữ liệu mới trên Drive',queued:'Chờ chuẩn bị dữ liệu Drive',preparing:'Đang đọc dữ liệu Drive',running:'Đang gửi bài theo nhịp',sent:'Đã bàn giao hết bài',stopped:'Đã dừng gửi thêm bài',failed:'Lượt giả lập gặp lỗi'};
+let simulation=null,simulationView=null,simulationRequest=0,simulationBusy=false,historySignature='';
+function showSimulationView(view,focus=false){
+  simulationView=view;
+  const tracking=view==='tracking';
+  $('simulationPageTitle').textContent=tracking?'Theo dõi phiên Drive':'Tạo phiên Drive';
+  $('simulationCrumb').textContent=tracking?'Phòng thử · Theo dõi phiên chạy':'Phòng thử · Cấu hình phiên chạy';
+  $('simulationNew').hidden=!tracking;
+  $('simulationHistoryHeading').closest('section').hidden=!tracking;
+  $('simulationSourceStep').parentElement.hidden=!tracking;
+  $('simulationSetup').hidden=tracking;$('simulationProgressPanel').hidden=!tracking;
+  $('simulationEvents').hidden=!tracking||!simulation;
+  for(const [id,active] of [['simulationSourceStep',!tracking],['simulationTrackingStep',tracking]]){
+    if(active)$(id).setAttribute('aria-current','step');else $(id).removeAttribute('aria-current');
+  }
+  renderRunSummary();
+  if(focus)$(tracking?'simulationProgressHeading':'simulationHeading').focus();
+}
+function renderRunSummary(){
+  const session=simulationView==='tracking'?simulation:null;
+  const draft=$('simulationDrive'),candidate=$('simulationCreator');
+  const source=session?.source_run||draft.value;
+  const creator=session?(session.creator_id?session.creator_source+' · '+session.creator_id:'Tất cả creator')
+    :(candidate.value?candidate.selectedOptions[0].textContent:!candidate.disabled?'Tất cả creator':'—');
+  const continuous=session?session.continuous:$('simulationContinuous').checked;
+  const limit=session?.content_limit??$('simulationLimit').value;
+  const interval=session?.interval_seconds??$('simulationInterval').value;
+  const policy=session?.policy;
+  const backend=policy?.classifier_backend??$('simulationClassifier').value;
+  const stt=policy?.stt??$('simulationStt').checked,ocr=policy?.ocr??$('simulationOcr').checked;
+  $('runSummaryLead').textContent=source?(session?(labels[session.state]||session.state):(draft.disabled?'Đang đọc Drive':'Phiên phát lại từ Drive')):'Chọn lượt dữ liệu Drive để xem tóm tắt.';
+  const fields=[['Lượt Drive',source||'—'],['Creator',creator],['Số lượng',continuous?'Liên tục':fmt(limit)+' bài'],['Nhịp phát',fmt(interval)+' giây/bài'],['Mô hình',backend==='trained'?'Model văn bản':'Ollama'],['Tiền xử lý',[stt?'STT':null,ocr?'OCR':null].filter(Boolean).join(' và ')||'—']];
+  $('runSummaryFields').replaceChildren(...fields.map(([label,value])=>{
+    const row=document.createElement('div'),term=document.createElement('dt'),data=document.createElement('dd');
+    term.textContent=label;data.textContent=value;row.append(term,data);return row;
+  }));
+}
+$('simulationForm').addEventListener('input',renderRunSummary);
+async function loadSimulationHistory(){
+  try{
+    const {items}=await api('/simulations/history');
+    const signature=JSON.stringify(items);
+    $('simulationHistoryStatus').textContent=items.length?'':'Chưa có phiên giả lập.';
+    if(signature===historySignature)return;
+    historySignature=signature;
+    $('simulationHistory').replaceChildren(...items.map(item=>{
+      const li=document.createElement('li'),name=document.createElement('strong'),meta=document.createElement('div');
+      name.textContent=item.source_run+(item.creator_id?' · '+item.creator_source+' / '+item.creator_id:'');
+      meta.textContent=(labels[item.state]||item.state)+' · '+fmt(item.sent)+' bài đã gửi';
+      li.append(name,meta);return li;
+    }));
+  }catch{
+    $('simulationHistoryStatus').textContent='Chưa tải được lịch sử phiên. Bấm Làm mới để thử lại.';
+  }
+}
+$('simulationNew').onclick=()=>showSimulationView('setup',true);
+$('simulationRefresh').onclick=()=>{loadSimulation();loadSimulationHistory();};
 let creatorListRun=null,creatorListRequest=0;
 function simulationIsActive(){return ['queued','preparing','running','waiting','paused'].includes(simulation?.state);}
+function renderSimulationEvents(){
+  const session=simulation,list=$('simulationEventRows');
+  $('simulationEvents').hidden=simulationView!=='tracking'||!session;
+  if(!session)return;
+  const entries=[
+    [session.updated_at,(labels[session.state]||session.state)+' · '+fmt(session.sent)+' bài đã gửi'],
+    [session.created_at,'Tạo phiên từ '+session.source_run],
+  ].filter(([when])=>when);
+  list.replaceChildren(...entries.map(([when,text])=>{
+    const row=document.createElement('li'),label=document.createElement('span'),time=document.createElement('time');
+    label.textContent=text;time.dateTime=when;
+    time.textContent=new Date(when).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
+    row.append(label,time);return row;
+  }));
+}
 function updateSimulationStart(){
-  $('simulationStart').disabled=simulationIsActive()||creatorListRun!==$('simulationDrive').value;
+  $('simulationStart').disabled=simulationBusy||simulationIsActive()||!creatorListRun||creatorListRun!==$('simulationDrive').value;
+  $('simulationNew').disabled=simulationBusy||simulationIsActive();
+  renderRunSummary();
 }
 async function loadSimulation(){
+  const request=++simulationRequest;
   try{
-    simulation=(await api('/simulations')).simulation;
+    const {simulation:loaded}=await api('/simulations');
+    if(request!==simulationRequest)return;
+    simulation=loaded;
     updateSimulationStart();
+    if(simulationView===null)showSimulationView(simulation?'tracking':'setup');
+    renderSimulationEvents();
+    $('simulationEmpty').hidden=!!simulation;
     if(!simulation){$('simulationProgress').hidden=true;return;}
     const s=simulation,active=simulationIsActive();
-    const labels={paused:'Đã tạm dừng phát bài',waiting:'Chờ dữ liệu mới trên Drive',queued:'Chờ chuẩn bị dữ liệu Drive',preparing:'Đang đọc dữ liệu Drive',running:'Đang gửi bài theo nhịp',sent:'Đã bàn giao hết bài của lượt này',stopped:'Đã dừng gửi thêm bài',failed:'Lượt giả lập gặp lỗi'};
     $('simulationProgress').hidden=false;
     $('simulationText').textContent=(labels[s.state]||s.state)+' · '+s.sent+'/'+(s.total??s.content_limit)+' bài'+(s.continuous?' hiện có · Chạy liên tục':'')+' · '+s.source_run+(s.creator_id?' · '+s.creator_source+' / '+s.creator_id:'');
+    $('simulationSent').textContent=fmt(s.sent)+' bài đã gửi';
+    $('simulationBar').hidden=s.continuous;
     $('simulationBar').max=s.total||s.content_limit;$('simulationBar').value=s.sent;
+    renderRunSummary();
     $('simulationPause').hidden=!active;$('simulationPause').textContent=s.state==='paused'?'Tiếp tục':'Tạm dừng';
     $('simulationStop').hidden=!active;
     const processing=s.processing||{};
     $('simulationJobs').textContent='Đã xử lý '+(processing.completed||0)+' · Đang phân tích '+(processing.running||0)+' · Đang chờ '+(processing.queued||0)+' · Đang lưu '+(processing.awaiting_sink||0)+' · Lỗi '+(processing.failed||0)+(s.report?.quarantined?' · '+s.report.quarantined+' bản ghi thiếu dữ liệu':'')+(s.error_code?' · '+s.error_code:'');
-  }catch{$('simulationMessage').textContent='Chưa đọc được trạng thái giả lập. Bấm Làm mới để thử lại.';}
+  }catch{if(request===simulationRequest)$('simulationMessage').textContent='Chưa đọc được trạng thái giả lập. Bấm Làm mới để thử lại.';}
 }
 async function loadSimulationDriveRuns(){
   const drive=$('simulationDrive'),status=$('simulationDriveStatus'),retry=$('simulationDriveRetry');
@@ -173,36 +282,49 @@ $('simulationDrive').onchange=loadSimulationCreators;
 $('simulationCreatorRetry').onclick=loadSimulationCreators;
 $('simulationForm').onsubmit=async event=>{
   event.preventDefault();if($('simulationStart').disabled)return;
-  $('simulationStart').disabled=true;
+  simulationBusy=true;updateSimulationStart();$('simulationMessage').textContent='Đang tạo phiên…';
   try{
     const selected=$('simulationCreator').value;
     await api('/simulations',{source_run:$('simulationDrive').value,creator:selected?JSON.parse(selected):null,limit:Number($('simulationLimit').value),continuous:$('simulationContinuous').checked,interval_seconds:Number($('simulationInterval').value),policy:{stt:$('simulationStt').checked,ocr:$('simulationOcr').checked,...classifierPolicy()}});
     $('simulationMessage').textContent='Đã tạo lượt giả lập. Dừng gửi thêm sẽ giữ các bài đã bàn giao tiếp tục được phân tích.';
-    await loadSimulation();
-  }catch(e){$('simulationMessage').textContent=e.message;updateSimulationStart();}
-};
-$('simulationContinuous').onchange=()=>{$('simulationLimitField').hidden=$('simulationContinuous').checked;};
-$('simulationPause').onclick=async()=>{
-  if(!simulation)return;
-  $('simulationPause').disabled=true;
-  try{
-    const action=simulation.state==='paused'?'resume':'pause';
-    await api('/simulations/'+encodeURIComponent(simulation.simulation_id)+'/'+action,{});
-    await loadSimulation();
+    showSimulationView('tracking',true);await loadSimulation();loadSimulationHistory();
   }catch(e){$('simulationMessage').textContent=e.message;}
-  finally{$('simulationPause').disabled=false;}
+  finally{simulationBusy=false;updateSimulationStart();}
 };
-$('simulationStop').onclick=async()=>{
-  if(!simulation)return;
-  $('simulationStop').disabled=true;
-  try{await api('/simulations/'+encodeURIComponent(simulation.simulation_id)+'/stop',{});await loadSimulation();$('simulationMessage').textContent='Đã dừng gửi thêm. Các bài đã bàn giao tiếp tục được xử lý.';}
-  catch(e){$('simulationMessage').textContent=e.message;}
-  finally{$('simulationStop').disabled=false;}
+$('simulationContinuous').onchange=()=>{
+  const continuous=$('simulationContinuous').checked;
+  $('simulationLimitField').hidden=continuous;
+  $('simulationFinite').setAttribute('aria-pressed',String(!continuous));
+  $('simulationLoop').setAttribute('aria-pressed',String(continuous));
+  renderRunSummary();
 };
-
+$('simulationFinite').onclick=()=>{$('simulationContinuous').checked=false;$('simulationContinuous').onchange();};
+$('simulationLoop').onclick=()=>{$('simulationContinuous').checked=true;$('simulationContinuous').onchange();};
+async function controlSimulation(action){
+  if(!simulationIsActive()||simulationBusy)return;
+  simulationBusy=true;updateSimulationStart();
+  const controls=[$('simulationPause'),$('simulationStop')];
+  for(const button of controls)button.disabled=true;
+  $('simulationMessage').textContent='Đang gửi yêu cầu…';
+  try{
+    await api('/simulations/'+encodeURIComponent(simulation.simulation_id)+'/'+action,{});
+    $('simulationMessage').textContent=action==='stop'
+      ?'Đã dừng gửi thêm. Các bài đã bàn giao tiếp tục được xử lý.'
+      :action==='pause'?'Đã tạm dừng gửi bài.':'Đã tiếp tục phiên.';
+    await loadSimulation();loadSimulationHistory();
+    if(action==='stop')$('simulationProgressHeading').focus({preventScroll:true});
+  }catch(e){$('simulationMessage').textContent=e.message;}
+  finally{
+    simulationBusy=false;updateSimulationStart();
+    for(const button of controls)button.disabled=false;
+  }
+}
+$('simulationPause').onclick=()=>controlSimulation(simulation?.state==='paused'?'resume':'pause');
+$('simulationStop').onclick=()=>controlSimulation('stop');
 loadSimulation();
+loadSimulationHistory();
 loadSimulationDriveRuns();
 loadClassifierOptions();
-setInterval(()=>{if(!document.hidden)loadSimulation();},5000);
+setInterval(()=>{if(!document.hidden&&!simulationBusy){loadSimulation();loadSimulationHistory();}},5000);
 </script>
 </body></html>

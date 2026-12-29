@@ -15,7 +15,8 @@ NEEDS_REVIEW = "state='completed' AND result->'result'->'analysis'->>'status'='n
 
 RECENT_POSTS = (
     CANONICAL
-    + """SELECT content_key,source,state,updated_at,desired_job_id,
+    + """SELECT content_key,source,creator_id,run_id,state,updated_at,desired_job_id,
+      result->'result'->'analysis'->>'status' AS analysis_status,
       request->'content'->>'url' AS url,
       coalesce(result->'request',request)->'content'->'media' AS media,
       coalesce(nullif(request->'content'->>'title',''),
@@ -28,7 +29,8 @@ def attention_posts(limit, offset):
     with connect() as conn:
         rows = conn.execute(
             CANONICAL
-            + f"""SELECT content_key,run_id,desired_job_id,source,updated_at,
+            + f"""SELECT content_key,run_id,desired_job_id,source,creator_id,updated_at,
+            coalesce(result->'request',request)->'content'->'media' AS media,
             coalesce(nullif(request->'content'->>'title',''),
                 nullif(request->'content'->>'caption',''),nullif(request->'content'->>'text',''),
                 'Bài đăng chưa có tiêu đề') AS title,
@@ -38,7 +40,12 @@ def attention_posts(limit, offset):
             ORDER BY updated_at DESC NULLS LAST,content_key LIMIT %s OFFSET %s""",
             (limit + 1, offset),
         ).fetchall()
-    return {"items": rows[:limit], "has_more": len(rows) > limit}
+    items = rows[:limit]
+    for item in items:
+        item["thumbnail_url"] = thumbnail_url(
+            {"media": item.pop("media") or []}, item["desired_job_id"]
+        )
+    return {"items": items, "has_more": len(rows) > limit}
 
 
 def attention_reprocess_candidates():
@@ -175,7 +182,7 @@ def snapshot():
                 CASE state WHEN 'running' THEN 0 WHEN 'awaiting_sink' THEN 1 ELSE 2 END,
                 created_at,job_id) AS rank
               FROM v2_jobs WHERE state IN ('queued','running','awaiting_sink')
-            ) SELECT content_key,job_id AS desired_job_id,state,updated_at,created_at,
+            ) SELECT content_key,run_id,job_id AS desired_job_id,state,updated_at,created_at,
                 request->'content'->>'source' AS source,
                 request->'content'->>'creator_id' AS creator_id,
                 request->'content'->>'url' AS url,
@@ -189,7 +196,7 @@ def snapshot():
         ).fetchall()
         for item in recent + active_items + recent_results:
             content = {"media": item.pop("media") or []}
-            item["thumbnail_url"] = thumbnail_url(content, item.pop("desired_job_id"))
+            item["thumbnail_url"] = thumbnail_url(content, item["desired_job_id"])
         watches = conn.execute(
             """SELECT count(*) FILTER(WHERE enabled) AS enabled,
               min(next_run_at) FILTER(WHERE enabled) AS next_run_at FROM v2_watches"""

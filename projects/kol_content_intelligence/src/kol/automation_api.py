@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from kol import automation, identity_links
 from kol.db import connect
+from kol.multimodal import Source
 
 router = APIRouter(prefix="/v2/pipeline", tags=["Automation"])
 
@@ -113,8 +114,11 @@ def people(
     limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
     hide_unfollowed: bool = False,
+    source: Source | None = None,
 ):
-    return identity_links.people(search, limit, offset, hide_unfollowed=hide_unfollowed)
+    return identity_links.people(
+        search, limit, offset, hide_unfollowed=hide_unfollowed, source=source
+    )
 
 
 @router.get("/people/{person_key}/profile")

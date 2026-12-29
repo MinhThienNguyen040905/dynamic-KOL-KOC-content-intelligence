@@ -193,6 +193,8 @@ def test_active_progress_deduplicates_jobs_for_same_post_and_prioritizes_running
     ]
     assert len(selected) == 1
     assert selected[0]["state"] == "running"
+    assert selected[0]["run_id"] == first.run_id
+    assert selected[0]["desired_job_id"] == first.job_id
     assert selected[0]["title"] == (
         first.request.content.title or first.request.content.caption or first.request.content.text
     )

@@ -41,10 +41,22 @@ def create(source_run, limit, interval, policy, continuous=False, *, creator=Non
     return sid
 
 
+def recent_sessions(limit=8):
+    with connect() as conn:
+        return conn.execute(
+            """SELECT simulation_id, source_run, creator_source, creator_id, state, sent,
+                      content_limit, continuous, created_at,
+                      jsonb_array_length(prepared) AS total
+               FROM v2_stream_simulations
+               ORDER BY created_at DESC, simulation_id DESC LIMIT %s""",
+            (limit,),
+        ).fetchall()
+
+
 def status():
     with connect() as conn:
         row = conn.execute("""SELECT simulation_id,run_id,source_run,state,sent,creator_source,creator_id,
-            continuous,next_scan_at,content_limit,interval_seconds,report,error_code,next_send_at,created_at,updated_at,
+            continuous,next_scan_at,content_limit,interval_seconds,policy,report,error_code,next_send_at,created_at,updated_at,
             jsonb_array_length(prepared) AS total FROM v2_stream_simulations
             ORDER BY created_at DESC LIMIT 1""").fetchone()
         if row:

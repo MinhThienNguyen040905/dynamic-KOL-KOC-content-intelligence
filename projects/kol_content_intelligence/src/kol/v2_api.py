@@ -51,6 +51,13 @@ def simulation_status():
     return {"simulation": status()}
 
 
+@router.get("/simulations/history")
+def simulation_history(limit: int = Query(default=8, ge=1, le=30)):
+    from kol.stream_simulation import recent_sessions
+
+    return {"items": recent_sessions(limit)}
+
+
 @router.post("/simulations")
 def start_simulation(body: SimulationRequest):
     from kol.stream_simulation import create
@@ -336,8 +343,11 @@ def creators(
     limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
     hide_unfollowed: bool = False,
+    source: Source | None = None,
 ):
-    return creator_profiles.creators(search.strip(), limit, offset, hide_unfollowed=hide_unfollowed)
+    return creator_profiles.creators(
+        search.strip(), limit, offset, hide_unfollowed=hide_unfollowed, source=source
+    )
 
 
 @router.get("/creators/{creator_key}/profile")

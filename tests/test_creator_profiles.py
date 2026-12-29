@@ -248,6 +248,10 @@ def test_http_creator_profile_filters_jobs_detail_and_stable_deep_link(account):
     base = "/v2/pipeline/creators/" + key
     directory = client.get("/v2/pipeline/creators", params={"search": account[0]}).json()
     assert directory[0]["creator_key"] == key
+    for route in ("creators", "people"):
+        url = f"/v2/pipeline/{route}"
+        assert client.get(url, params={"search": account[0], "source": "synthetic"}).json()
+        assert client.get(url, params={"search": account[0], "source": "tiktok"}).json() == []
     p = client.get(base + "/profile").json()
     assert p["total_contents"] == 2 and p["scope"] == "creator_across_runs"
     assert client.get(base + "/profile", params={"node_id": "food"}).json()["evidence"] == []

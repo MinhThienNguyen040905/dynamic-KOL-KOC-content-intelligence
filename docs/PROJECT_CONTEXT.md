@@ -2,6 +2,14 @@
 
 **Cập nhật: 29/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md) và đối chiếu code, artifact hiện tại.
 
+### Giao diện V2 Mạch Nội Dung — 29/12/2026
+
+- Tinh chỉnh độ dễ đọc trên dữ liệu thật. Khi danh bạ chỉ có một creator, trang đầu hiển thị một hồ sơ với xu hướng và bài nguồn gần đây thay cho hàng hồ sơ lặp. Tăng cỡ chữ ở bảng và điều khiển, giảm chiều rộng khu nội dung, sửa lớp ảnh đại diện dự phòng và làm rõ trạng thái điều hướng mobile. Các tỷ trọng vẫn lấy từ cùng phân vùng taxonomy/model của hồ sơ.
+- Sau phản hồi về độ giống Stitch, dựng lại các vùng hiển thị theo bộ frame đã duyệt. Thêm hồ sơ nổi bật và dải xu hướng trên danh bạ, biểu đồ hai chuỗi cùng bảng bài nguồn, bố cục bảng và khung rà soát, sổ nguồn với khung cấu hình/thêm nguồn, và bố cục Phòng thử có tóm tắt cùng mốc thời gian đã ghi nhận. Đối chiếu ảnh trình duyệt và ảnh Stitch ở desktop và mobile. Dữ liệu ví dụ của Stitch chỉ dùng để so bố cục.
+- Áp dụng phương án Stitch đã duyệt. Trang mặc định mở Khám phá creator. Hồ sơ hiển thị biểu đồ tỷ trọng theo tháng cạnh bài nguồn, với bộ lọc nền tảng ở danh bạ. Bài cần xử lý có bốn tab và khung rà soát mở cạnh bảng trên desktop, toàn chiều rộng trên mobile. Nguồn theo dõi và Phòng thử có lối vào riêng. Phòng thử tách tạo phiên và theo dõi phiên, hiển thị lịch sử đã lưu. Trang Chỉ số streaming truy cập từ khu Bài cần xử lý.
+- Gán nhãn theo cây, phân loại lại từng bài hoặc toàn bộ, theo dõi nguồn và điều khiển phiên vẫn dùng hợp đồng V2. URL rà soát lưu cả bài, job và phiên. Chu kỳ và giới hạn của nguồn hiện có hiển thị theo cấu hình đã lưu. Cách tính hồ sơ và phạm vi bình luận giữ theo quyết định hiện hành.
+- Đã build image ứng dụng và triển khai riêng API. Bộ DOM dùng dữ liệu mô phỏng đạt, cùng 61 test trong schema PostgreSQL riêng. Kiểm tra trình duyệt chỉ đọc ở 1440 px và 390 px qua danh bạ, hồ sơ, rà soát, hàng đợi, nguồn, Phòng thử và Chỉ số streaming. Không tạo lượt Drive hay thay đổi dữ liệu thật trong lúc kiểm tra. [Thiết kế đã áp dụng và bảng đối chiếu](v2-stitch-handoff.md)
+
 ### Ảnh đại diện và tên công khai của creator — 29/12/2026
 
 - Thẻ creator và đầu hồ sơ hiển thị ảnh đại diện cùng tên công khai từ hồ sơ nguồn. Chỉ dùng URL ảnh HTTPS của CDN nền tảng; ảnh thiếu hoặc lỗi dùng chữ viết tắt. Lần thu hồ sơ nguồn tiếp theo sẽ cập nhật metadata ảnh.

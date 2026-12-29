@@ -1,6 +1,6 @@
 # Mạch Nội Dung · Thiết kế lại V2
 
-[Project Stitch riêng tư](https://stitch.withgoogle.com/projects/8843937009140540171) · [Bộ màn hình và storyboard](../.stitch/index.html) · [Hệ thống thị giác](../.stitch/DESIGN.md). Thiết kế chờ duyệt. Tên, bài đăng và số liệu trên màn hình là minh họa.
+[Project Stitch riêng tư](https://stitch.withgoogle.com/projects/8843937009140540171) · [Bộ màn hình và storyboard](../.stitch/index.html) · [Hệ thống thị giác](../.stitch/DESIGN.md). Phương án A đã được duyệt và áp dụng vào V2. Tên, bài đăng và số liệu trong Stitch là minh họa.
 
 ## Hai cấu trúc đã cân nhắc
 
@@ -77,7 +77,7 @@ Trong lượt thiết kế, các bản xuất HTML tĩnh của hồ sơ, rà so�
 
 - Điều hướng bàn phím qua bốn mục, bảng và biểu đồ. Chọn/xóa nhánh sâu đến cấp 4, đổi cấp cha xóa lựa chọn con, kiểm tra nhãn thủ công đã lưu và lịch sử AI.
 - Kiểm tra 1440 px, 390 px và zoom 200%. Thử mở/đóng một bài sau khi cuộn, đổi bộ lọc nhiều lần, polling lúc đang đọc và các lỗi 409/422/503. Kiểm tra trình đọc màn hình và `prefers-reduced-motion`.
-- Hành vi và API tham chiếu từ [V2 pipeline](19-v2-pipeline.md), [streaming](23-streaming-handoff.md), [lịch thu](28-airflow-collection-scheduling.md), [dashboard](26-dashboard-workspaces.md) và [predictor](30-trained-classifier.md). Đây là tài liệu thiết kế và điều kiện nghiệm thu frontend, chưa có thay đổi mã nguồn ứng dụng.
+- Hành vi và API tham chiếu từ [V2 pipeline](19-v2-pipeline.md), [streaming](23-streaming-handoff.md), [lịch thu](28-airflow-collection-scheduling.md) và [predictor](30-trained-classifier.md). Giao diện dùng các phân vùng và kết quả hiện hành của V2.
 
 ### Điểm nối API hiện có
 
@@ -87,4 +87,4 @@ Trong lượt thiết kế, các bản xuất HTML tĩnh của hồ sơ, rà so�
 | Bài cần xử lý | `/v2/pipeline/dashboard/status`, `/dashboard/attention-posts`, `/jobs/{job_id}`, cùng `/streaming/metrics` và `/streaming/profile`. Mỗi chi tiết bám đúng job và phiên đã chọn. |
 | Thao tác rà soát | Xếp hàng một bài qua `/dashboard/attention-posts/{job_id}/reprocess`. Lấy tập ứng viên hiện hành rồi chia lô qua `/reprocess-candidates` và `/reprocess-batch` dưới đường dẫn `/dashboard/attention-posts`. Lấy cây và checksum từ `/dashboard/manual-taxonomy` khi mở form, gửi tên và node ID qua `/dashboard/attention-posts/{job_id}/manual-label`. |
 | Nguồn | `/v2/pipeline/automation/watches`, PATCH trạng thái bật/tắt, `/automation/watches/{watch_id}/classifier`, `/automation/tasks` và tiến độ từng task. Xóa theo dõi dùng DELETE của nguồn và giữ lịch sử. |
-| Phòng thử | `/v2/pipeline/drive-runs`, `/drive-run-creators`, `/simulations` và thao tác `pause`, `resume`, `stop` theo ID phiên. Dành số bài tối đa cho lượt hữu hạn, cộng dồn số đã gửi vào pipeline riêng với kết quả xử lý. |
+| Phòng thử | `/v2/pipeline/drive-runs`, `/drive-run-creators`, `/simulations`, `/simulations/history` và thao tác `pause`, `resume`, `stop` theo ID phiên. Dành số bài tối đa cho lượt hữu hạn, cộng dồn số đã gửi vào pipeline riêng với kết quả xử lý. |

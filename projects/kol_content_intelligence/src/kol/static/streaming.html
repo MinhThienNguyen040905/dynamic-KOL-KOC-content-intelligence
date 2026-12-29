@@ -1,17 +1,19 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Streaming · KOL Intelligence</title><link rel="stylesheet" href="/assets/ui.css"></head><body class="standalone">
-<aside class="app-sidebar"><a class="app-brand" href="/"><span class="app-brand-mark">KI</span>KOL Intelligence</a><nav class="app-nav" aria-label="Điều hướng chính"><a href="/#overview">Tổng quan</a><a href="/#creators">Creator theo dõi</a><a href="/#operations">Vận hành</a><a href="/streaming" aria-current="page">Streaming</a></nav><div class="app-sidebar-foot">Dự án SE363<br>Content Intelligence</div></aside><div class="app-shell"><header class="app-topbar">Không gian làm việc / Streaming</header><main><header class="page-intro"><h1>Theo dõi streaming</h1><p>Hàng đợi, tốc độ xử lý và kết quả cập nhật theo luồng.</p></header>
-<form id="filter" class="filter-toolbar"><label>Phiên dữ liệu<input id="run" placeholder="Tất cả phiên"></label><button type="submit">Áp dụng</button><span id="updated" class="muted"></span></form>
+<title>Chỉ số streaming · Mạch Nội Dung</title><link rel="stylesheet" href="/assets/ui.css"></head><body class="standalone product-v2">
+<header class="product-header"><a class="product-brand" href="/">Mạch Nội Dung<span class="product-subtitle"> · Dynamic KOL/KOC V2</span></a><nav class="product-nav" aria-label="Điều hướng chính"><a href="/#creators"><span class="desktop-label">Khám phá</span><span class="mobile-label">Khám phá</span></a><a href="/#operations" aria-current="page"><span class="desktop-label">Bài cần xử lý</span><span class="mobile-label">Xử lý</span></a><a href="/#sources"><span class="desktop-label">Nguồn theo dõi</span><span class="mobile-label">Nguồn</span></a><a href="/simulation"><span class="desktop-label">Phòng thử</span><span class="mobile-label">Phòng thử</span></a></nav></header>
+<div class="app-shell"><main><header class="page-head"><div><a class="page-kicker" href="/#working">Bài cần xử lý / Chỉ số streaming</a><h1>Chỉ số streaming</h1></div></header>
+<form id="filter" class="filter-toolbar metrics-filter"><label>Phiên dữ liệu<input id="run" placeholder="Tất cả phiên"></label><button type="submit">Áp dụng</button><span id="updated" class="muted"></span></form>
 <p id="error" role="status" aria-live="polite"></p>
-<div class="grid"><div class="card">Bài/job đang chờ xử lý<strong id="pending">—</strong></div><div class="card">Tuổi chờ lâu nhất (giây)<strong id="age">—</strong></div><div class="card">Sự kiện chờ gửi<strong id="outbox">—</strong></div></div>
-<section><h2>Bộ thu thập</h2><p id="collector">Đang tải…</p><small>Hàng đợi đầy hoặc dung lượng trống thấp sẽ tạm hoãn thu bài. Những bài đã nhận tiếp tục được xử lý.</small></section>
-<section class="scroll"><h2>Hiệu suất trong 60 phút</h2><p class="scope-note">Theo phiên đang chọn · Tự cập nhật mỗi 5 giây. Hàng đợi phía trên có phạm vi toàn hệ thống.</p>
-<table><thead><tr><th>Chế độ</th><th>Job hoàn tất</th><th>Độ trễ p50 (giây)</th><th>Độ trễ p95 (giây)</th><th>Job/giây</th></tr></thead><tbody id="timings"></tbody></table>
-<p id="states"></p><small>Độ trễ tính từ lúc vào pipeline đến khi lưu kết quả. Job phân loại lại có thể tính cùng bài thêm lần nữa. Backlog không phải Kafka offset lag.</small></section>
-<details><summary>Chi tiết hồ sơ cập nhật theo luồng</summary><section class="scroll">
+<div class="metrics-grid">
+<section class="metrics-tile"><h2>Backlog toàn hệ thống</h2><p class="metric-large"><strong id="pending">—</strong> mục</p><p>Tuổi chờ lâu nhất: <span id="age">—</span> giây</p><small id="collector">Đang tải bộ thu thập…</small></section>
+<section class="metrics-tile"><h2>Outbox chờ gửi</h2><p class="metric-large"><strong id="outbox">—</strong> sự kiện</p><dl id="outboxTopics"></dl></section>
+<section class="metrics-tile"><h2>Độ trễ p50 / p95 và tốc độ</h2><div class="metrics-timing" id="timingCards"></div><small>Theo phiên đang chọn · 60 phút gần nhất</small></section>
+</div>
+<section class="scroll"><h2>Trạng thái job</h2><table><thead><tr><th>Trạng thái</th><th>Số lượng</th></tr></thead><tbody id="states"></tbody></table><small>Độ trễ tính từ lúc vào pipeline đến khi lưu kết quả. Backlog đếm công việc và sự kiện chưa được tiếp nhận.</small></section>
+<section class="scroll"><h2>Hồ sơ theo ngày</h2>
 <p id="projection">Đang tải…</p><p class="scope-note">Số đếm hiện hành trên toàn hệ thống, độc lập bộ lọc phiên. Các phiên bản cây và model được thống kê riêng.</p>
 <table><thead><tr><th>Tài khoản</th><th>Ngày đăng</th><th>Cây chủ đề</th><th>Model</th><th>Loại</th><th>Chủ đề/trạng thái</th><th>Số bài</th></tr></thead><tbody id="buckets"></tbody></table>
-</section></details><footer class="app-footer">KOL Content Intelligence · Dự án SE363</footer></main></div>
+</section><footer class="app-footer">Mạch Nội Dung · Dự án SE363</footer></main></div>
 <script>
 const el=id=>document.getElementById(id);let run=new URLSearchParams(location.search).get('run_id')||'',busy=false;
 el('run').value=run;
@@ -23,11 +25,20 @@ el('pending').textContent=num(m.global_backlog.pending);el('age').textContent=nu
 const collectorLabels={ready:'Sẵn sàng, chờ lịch thu thập',running:'Đang thu thập'};
 el('collector').textContent=(a.collector.online?'Đã kết nối':'Chưa kết nối')+' · '+(collectorLabels[a.collector.detail]||a.collector.detail);
 const stateLabels={completed:'Hoàn tất',queued:'Đang chờ',running:'Đang phân tích',awaiting_sink:'Đang lưu',failed:'Lỗi',superseded:'Đã thay thế'};
-el('states').textContent=m.states.map(r=>(stateLabels[r.state]||r.state)+': '+r.jobs).join(' · ')||'Chưa có job trong phạm vi này.';
-el('timings').replaceChildren();for(const r of m.timings){const tr=document.createElement('tr');for(const v of [({live:'Nguồn thực',replay:'Giả lập'}[r.stream_mode]||r.stream_mode||'Chưa xác định'),r.completed_samples,r.latency_p50_seconds,r.latency_p95_seconds,r.completed_per_second]){const td=document.createElement('td');td.textContent=typeof v==='string'?v:num(v);tr.append(td)}el('timings').append(tr)}
+const make=(tag,text)=>{const node=document.createElement(tag);node.textContent=text;return node;};
+el('states').replaceChildren(...m.states.map(r=>{const row=document.createElement('tr');row.append(make('td',stateLabels[r.state]||r.state),make('td',num(r.jobs)));return row;}));
+if(!m.states.length){const row=document.createElement('tr'),cell=make('td','Chưa có job trong phạm vi này.');cell.colSpan=2;row.append(cell);el('states').append(row);}
+el('outboxTopics').replaceChildren(...m.global_outbox.map(r=>{const item=document.createElement('div');item.append(make('dt',r.topic),make('dd',num(r.pending)));return item;}));
+if(!m.global_outbox.length)el('outboxTopics').append(make('dt','Không có sự kiện đang chờ gửi.'));
+const streams=new Map(m.timings.map(row=>[row.stream_mode,row]));
+el('timingCards').replaceChildren(...[['live','Nguồn thực'],['replay','Giả lập']].map(([mode,label])=>{
+  const data=streams.get(mode),column=document.createElement('div');
+  column.append(make('strong',label),make('p',num(data?.latency_p50_seconds)+' / '+num(data?.latency_p95_seconds)+' giây'),
+    make('p',num(data?.completed_per_second)+' job/giây'),make('small','Mẫu: '+num(data?.completed_samples)));
+  return column;
+}));
 el('projection').textContent='Hiển thị '+p.buckets.length+'/'+p.limit+' nhóm số đếm hiện hành; phân trang đầy đủ qua API.';
 el('buckets').replaceChildren();for(const r of p.buckets){const tr=document.createElement('tr');for(const v of [r.source+'/'+r.creator_id,r.published_day,r.taxonomy_id+' / '+r.taxonomy_version,r.model_version,r.kind,r.label,r.contents]){const td=document.createElement('td');td.textContent=String(v);td.title=String(v);tr.append(td)}el('buckets').append(tr)}
-if(!m.timings.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.textContent='Chưa có job hoàn tất trong khoảng thời gian này.';tr.append(td);el('timings').append(tr)}
 if(!p.buckets.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=7;td.textContent='Chưa có dữ liệu hồ sơ.';tr.append(td);el('buckets').append(tr)}
 el('updated').textContent='Cập nhật: '+new Date().toLocaleString('vi-VN');el('error').textContent='';
 }catch(e){el('error').textContent='Không cập nhật được: '+e.message}finally{busy=false}}

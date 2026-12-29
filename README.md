@@ -75,9 +75,11 @@ docker compose ps -a
 | Airflow UI | http://localhost:8080 |
 | Theo dõi streaming | http://localhost:8000/streaming |
 
-Dashboard gồm **Tổng quan**, **Creator theo dõi** và **Vận hành**: tiến độ toàn hệ
-thống hiển thị ngay đầu trang; chi tiết job và lịch nguồn nằm trong
-Vận hành. Xem [bố cục và ý nghĩa số liệu](docs/26-dashboard-workspaces.md).
+Dashboard **Mạch Nội Dung** mở vào **Khám phá creator**. Hồ sơ đặt tỷ trọng
+theo tháng cạnh các bài nguồn. **Bài cần xử lý** có rà soát, công việc đang chạy,
+hàng đợi và kết quả. **Nguồn theo dõi** quản lý nguồn và các lượt thu.
+**Phòng thử** dùng để tạo và theo dõi phiên phát lại Drive.
+Xem [bố cục và đặc tả giao diện V2](docs/v2-stitch-handoff.md).
 
 Airflow dùng tài khoản `admin`; mật khẩu khởi tạo lấy từ `AIRFLOW_ADMIN_PASSWORD` trong `.env`, mặc định local là `airflow_local_dev`. Volume auth giữ mật khẩu sau lần đầu.
 

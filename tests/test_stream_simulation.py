@@ -40,9 +40,13 @@ def test_pacing_atomic_cursor_and_stop(simulation):
     with ThreadPoolExecutor(max_workers=3) as pool:
         sent = list(pool.map(lambda _: sim.send_one(), range(3)))
     assert sum(sent) == 1
-    assert sim.status()["sent"] == 1
+    current = sim.status()
+    assert current["sent"] == 1
     with connect() as conn:
-        rows = conn.execute("SELECT * FROM v2_outbox").fetchall()
+        rows = conn.execute(
+            "SELECT * FROM v2_outbox WHERE topic='content.v2.raw' AND body->>'run_id'=%s",
+            (current["run_id"],),
+        ).fetchall()
     assert len(rows) == 1
     assert rows[0]["topic"] == "content.v2.raw"
     assert rows[0]["body"]["mode"] == "replay"
@@ -50,6 +54,11 @@ def test_pacing_atomic_cursor_and_stop(simulation):
     assert sim.stop(sid)
     assert not sim.send_one()
     assert sim.status()["state"] == "stopped"
+    assert sim.status()["policy"]["stt"] is False
+    next_id = sim.create("another-source", 2, 30, ProcessingPolicy())
+    history = sim.recent_sessions(limit=2)
+    assert [row["simulation_id"] for row in history] == [next_id, sid]
+    assert history[1]["state"] == "stopped" and history[1]["sent"] == 1
 
 
 def test_prepare_and_finish_with_mock_drive(simulation, monkeypatch, tmp_path):

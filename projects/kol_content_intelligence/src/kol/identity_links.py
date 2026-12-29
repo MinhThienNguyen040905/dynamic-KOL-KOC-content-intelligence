@@ -186,7 +186,7 @@ def person_presentation(keys, profiles, fallback):
     return name, None
 
 
-def people(search="", limit=100, offset=0, *, hide_unfollowed=False):
+def people(search="", limit=100, offset=0, *, hide_unfollowed=False, source=None):
     # Existing account records are untouched; this is a reversible presentation layer.
     accounts = {r["creator_key"]: r for r in creator_profiles.creators(limit=100000)}
     profiles, adjacency, _ = graph()
@@ -220,6 +220,8 @@ def people(search="", limit=100, offset=0, *, hide_unfollowed=False):
         members = [k for k in component(key, adjacency) if k in accounts]
         seen.update(members)
         if hidden.issuperset(members):
+            continue
+        if source and not any(accounts[k]["source"] == source and k not in hidden for k in members):
             continue
         anchor = members[0]
         label, avatar = person_presentation(

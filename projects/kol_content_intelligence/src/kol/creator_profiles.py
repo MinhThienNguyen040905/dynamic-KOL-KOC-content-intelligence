@@ -82,7 +82,7 @@ def unfollowed_accounts(conn):
     return {row["creator_key"] for row in rows}
 
 
-def creators(search="", limit=100, offset=0, *, hide_unfollowed=False):
+def creators(search="", limit=100, offset=0, *, hide_unfollowed=False, source=None):
     with connect() as conn:
         hidden = (
             [account_identity(key) for key in unfollowed_accounts(conn)] if hide_unfollowed else []
@@ -112,6 +112,7 @@ def creators(search="", limit=100, offset=0, *, hide_unfollowed=False):
                 OR position(lower(%s) in lower(k.source))>0
                 OR position(lower(%s) in lower(p.display_name))>0
                 OR position(lower(%s) in lower(k.request->'content'->>'url'))>0)
+            AND (%s::text IS NULL OR k.source=%s)
             AND NOT EXISTS (
                 SELECT 1 FROM unnest(%s::text[],%s::text[]) AS hidden(source,creator_id)
                 WHERE hidden.source=k.source AND hidden.creator_id=k.creator_id
@@ -124,7 +125,9 @@ def creators(search="", limit=100, offset=0, *, hide_unfollowed=False):
                 search,
                 search,
                 search,
-                [source for source, _ in hidden],
+                source,
+                source,
+                [platform for platform, _ in hidden],
                 [creator_id for _, creator_id in hidden],
                 limit,
                 offset,
