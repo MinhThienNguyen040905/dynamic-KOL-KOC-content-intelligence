@@ -423,8 +423,21 @@ a.activity-item-title:hover strong {color:#176b56;text-decoration:underline}
 </dialog>
 </div>
 <dialog id="watchDialog" aria-labelledby="watchTitle"><div class="dialog-head"><h2 id="watchTitle">Theo dõi creator tự động</h2><button class="icon-btn" data-close="watchDialog" aria-label="Đóng theo dõi creator">×</button></div><form id="watchForm" class="dialog-body">
-<p class="dialog-intro">Nhập link tài khoản một lần. Hệ thống thu bài mới theo lịch, xử lý và cập nhật hồ sơ khi máy đang chạy.</p>
-<div class="form-grid"><label class="form-field full">Link kênh / tài khoản<input id="watchUrl" type="url" placeholder="https://www.tiktok.com/@ten_tai_khoan" required maxlength="500"></label><label class="form-field">Lặp lại mỗi (giờ)<input id="watchInterval" type="number" min="1" max="168" value="6" required></label><label class="form-field">Số bài mới tối đa / lượt<input id="watchLimit" type="number" min="1" max="30" value="10" required></label><label class="check-row full"><input id="watchRelated" type="checkbox" checked><span>Tìm tài khoản liên quan<small>Tự theo dõi tối đa 3 tài khoản bổ sung khi có liên kết hồ sơ hai chiều và tên khớp.</small></span></label><label class="check-row full"><input id="watchStt" type="checkbox" checked><span>Transcript qua STT<small>Dùng kết nối STT đã cấu hình; có thể tiêu quota API.</small></span></label><label class="check-row full"><input id="watchOcr" type="checkbox" checked><span>Đọc chữ trong ảnh / thumbnail</span></label></div><p class="form-help">Mỗi file tối đa 50 MB, video tối đa 10 phút. Nguồn yêu cầu đăng nhập hoặc thiếu ID tác giả sẽ có trạng thái lỗi/chờ xử lý, không tạo metadata giả.</p><div id="watchStatus" class="inline-status" role="status"></div><div class="dialog-actions"><button class="btn" type="button" data-close="watchDialog">Đóng</button><button class="btn primary" type="submit" id="saveWatch">Bắt đầu theo dõi</button></div>
+<label class="form-field">Link kênh hoặc tài khoản<input id="watchUrl" type="url" placeholder="Dán đường dẫn hồ sơ creator" required maxlength="500" autofocus aria-describedby="watchHelp"></label>
+<p id="watchHelp" class="form-help">Hệ thống thu bài mới theo lịch khi đang chạy.</p>
+<details id="watchSettings">
+  <summary>Cài đặt nâng cao</summary>
+  <div class="form-grid">
+    <label class="form-field">Chu kỳ thu (giờ)<input id="watchInterval" type="number" min="1" max="168" value="6" required></label>
+    <label class="form-field">Số bài tối đa mỗi lượt<input id="watchLimit" type="number" min="1" max="30" value="10" required></label>
+    <label class="check-row full"><input id="watchRelated" type="checkbox" checked><span>Tìm tài khoản liên quan<small>Tối đa 3 tài khoản có liên kết hai chiều và tên khớp.</small></span></label>
+    <label class="check-row full"><input id="watchStt" type="checkbox" checked><span>Chuyển lời nói thành văn bản (STT)<small>Có thể dùng quota của dịch vụ STT.</small></span></label>
+    <label class="check-row full"><input id="watchOcr" type="checkbox" checked><span>Đọc chữ trong ảnh bìa (OCR)</span></label>
+  </div>
+  <p class="form-help">Giới hạn mỗi tệp 50 MB và mỗi video 10 phút.</p>
+</details>
+<div id="watchStatus" class="inline-status" role="status"></div>
+<div class="dialog-actions"><button class="btn primary" type="submit" id="saveWatch">Bắt đầu theo dõi</button></div>
 </form></dialog>
 <script>
 'use strict';
@@ -1487,6 +1500,7 @@ $('openWatch').onclick=()=>{
   const dialog=$('watchDialog');
   $('watchStatus').textContent='';
   if(dialog.open)return;
+  $('watchSettings').open=false;
   if(currentPage!=='sources'){dialog.showModal();return;}
   $('watchCreateSlot').append(dialog);$('watchCreateSlot').hidden=false;
   $('watchInspector').hidden=true;dialog.dataset.inline='true';dialog.open=true;
@@ -1502,6 +1516,10 @@ $('watchDialog').addEventListener('close',()=>{
   showWatchInspector(selectedWatch);
   if(currentPage==='sources')$('openWatchTop').focus({preventScroll:true});
 });
+$('watchForm').addEventListener('invalid',event=>{
+  const settings=$('watchSettings');
+  if(settings.contains(event.target))settings.open=true;
+},true);
 $('watchForm').onsubmit=async e=>{
   e.preventDefault();$('saveWatch').disabled=true;
   try{

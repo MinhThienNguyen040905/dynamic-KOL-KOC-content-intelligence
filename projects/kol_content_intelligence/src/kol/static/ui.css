@@ -439,6 +439,12 @@ body.standalone { margin: 0; padding: 0; max-width: none; background: var(--bg);
 .product-v2 .source-layout:has(#watchInspector[hidden]):has(#watchCreateSlot[hidden]) {grid-template-columns:minmax(0,1fr)}
 .product-v2 #watchCreateSlot {min-width:0}
 .product-v2 #watchDialog[data-inline=true] {position:static;width:100%;max-width:none;max-height:none;margin:0;background:white;scroll-margin-top:70px}
+.product-v2 #watchHelp {margin:6px 0 14px}
+.product-v2 #watchSettings {border-block:1px solid var(--line)}
+.product-v2 #watchSettings summary {padding:10px 0;color:var(--purple);font-weight:600;cursor:pointer}
+.product-v2 #watchSettings .form-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.product-v2 #watchSettings .check-row {padding:6px 0;background:transparent}
+.product-v2 #watchStatus:empty {display:none}
 .product-v2 .watch-event {display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line);font-size:12px}
 .product-v2 .watch-event small {flex-basis:100%;color:var(--muted)}
 .product-v2 #watchPanel .table-scroll {margin:0!important}

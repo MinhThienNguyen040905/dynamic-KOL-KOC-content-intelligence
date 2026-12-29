@@ -235,8 +235,16 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   await sim('simulationStop').onclick();
   await $('reprocessForm').onsubmit({preventDefault(){}});
   assert.equal(mutations.findLast(m=>m.url.endsWith('/reprocess')).body.policy.trained_fallback,false);
+  assert.equal($('watchSettings').open,false);
+  $('watchInterval').value='0';
+  assert.equal($('watchInterval').checkValidity(),false);
+  assert.equal($('watchSettings').open,true);
+  $('watchInterval').value='6';
   await $('watchForm').onsubmit({preventDefault(){}});
-  assert.equal(mutations.findLast(m=>m.url.endsWith('/automation/watches')).body.classifier_backend,'trained');
+  const watchRequest=mutations.findLast(m=>m.url.endsWith('/automation/watches')).body;
+  assert.equal(watchRequest.classifier_backend,'trained');
+  assert.equal(watchRequest.interval_hours,6);
+  assert.equal(watchRequest.content_limit,10);
   $('source-fixtureClassifier').value='trained';$('source-fixtureClassifier').onchange();
   $('source-fixtureFallback').checked=false;
   const sourceControls=$('source-fixtureClassifier').closest('details');await sourceControls.querySelector('button').onclick();

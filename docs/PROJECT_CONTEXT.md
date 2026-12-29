@@ -4,6 +4,7 @@
 
 ### Giao diện V2 Mạch Nội Dung — 29/12/2026
 
+- Thu gọn form thêm nguồn theo dõi. Hiện ô nhập link và nút bắt đầu, gập cấu hình mô hình, lịch thu và tùy chọn xử lý vào Cài đặt nâng cao. Giữ giá trị mặc định và hợp đồng API. Kiểm tra DOM đạt và đã triển khai riêng API.
 - Bỏ bộ lọc nền tảng khỏi Khám phá. Danh bạ hiển thị creator từ mọi nền tảng và vẫn hỗ trợ tìm kiếm, phân trang. Đã kiểm tra DOM và dashboard trên API cục bộ.
 - Bỏ nhãn nền tảng dưới tên creator trên thẻ nổi bật và đầu hồ sơ. Thẻ nổi bật hiển thị số bài. Đã kiểm tra DOM và triển khai riêng API.
 - Lịch sử xử lý dùng nút Trang trước và Trang sau, mỗi trang tối đa 5 lượt. Đã triển khai riêng API và kiểm tra chuyển trang trên trình duyệt ở 1440 px và 390 px.
