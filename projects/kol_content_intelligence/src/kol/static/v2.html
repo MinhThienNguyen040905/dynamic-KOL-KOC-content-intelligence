@@ -622,7 +622,8 @@ function renderFeatured(creator){
   const header=el('div',undefined,'featured-header');
   header.append(el('strong','Hồ sơ nổi bật'),el('small',creator.last_observed_at?'Cập nhật '+date(creator.last_observed_at):''));
   const main=el('div',undefined,'featured-main'),copy=el('div',undefined,'featured-signal');
-  const identity=creatorIdentity(creator);identity.lastChild.append(el('span',sourceName(creator.source)+' · '+fmt(creator.total_contents)+' bài','creator-platform'));
+  const identity=creatorIdentity(creator);
+  identity.lastChild.append(el('span',fmt(creator.total_contents)+' bài','creator-platform'));
   const open=el('button','Mở hồ sơ →','btn primary');open.type='button';open.onclick=()=>chooseCreator(creator.creator_key);
   const legend=el('div',undefined,'featured-caption'),label=el('span','Xu hướng chủ đề'),metric=el('strong','Đang đọc hồ sơ…');
   legend.append(label,metric);copy.append(legend);main.append(identity,copy,open);
@@ -814,9 +815,10 @@ async function view({quiet=false}={}){
     renderMetrics(data);renderCharts();renderTree();renderContents();updateFilters();$('updated').textContent='Cập nhật '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'});
     $('contextTitle').textContent=isCreatorScope()?(data.creator?.display_name||data.creator?.creator_id||'Creator đã chọn'):'Phiên nhập · '+$('run').value;
     $('profileCrumb').textContent=$('contextTitle').textContent;
-    $('profileByline').textContent=isCreatorScope()&&data.creator
-      ?[data.creator.creator_id!==data.creator.display_name?data.creator.creator_id:'',sourceName(data.creator.source)].filter(Boolean).join(' · ')
-      :'';
+    const byline=$('profileByline');
+    byline.textContent=isCreatorScope()&&data.creator&&data.creator.creator_id!==data.creator.display_name
+      ?data.creator.creator_id||'':'';
+    byline.hidden=!byline.textContent;
     const avatarSlot=$('contextAvatar');avatarSlot.hidden=!isCreatorScope()||!data.creator;
     avatarSlot.replaceChildren(...(avatarSlot.hidden?[]:[creatorAvatar(data.creator)]));
     if(isCreatorScope()){const c=data.creator;$('creatorBanner').hidden=false;$('creatorBanner').replaceChildren(el('strong',c.display_name||c.creator_id),el('p',c.source+' · '+fmt(data.total_contents)+' bài gốc · '+fmt(data.coverage.with_analysis)+' bài có kết quả trong khoảng xem.'));

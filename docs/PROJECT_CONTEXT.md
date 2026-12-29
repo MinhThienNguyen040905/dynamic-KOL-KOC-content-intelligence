@@ -4,6 +4,7 @@
 
 ### Giao diện V2 Mạch Nội Dung — 29/12/2026
 
+- Bỏ nhãn nền tảng dưới tên creator trên thẻ nổi bật và đầu hồ sơ. Thẻ nổi bật hiển thị số bài. Đã kiểm tra DOM và triển khai riêng API.
 - Lịch sử xử lý dùng nút Trang trước và Trang sau, mỗi trang tối đa 5 lượt. Đã triển khai riêng API và kiểm tra chuyển trang trên trình duyệt ở 1440 px và 390 px.
 - Căn lại ảnh, tên creator, nút lọc và bảng trong khung Lịch sử xử lý theo cùng khoảng cách tới mép khung. Đã triển khai riêng API và đo vị trí trên trình duyệt ở 1440 px và 390 px.
 - Thu gọn Lịch sử xử lý thành thanh chọn phạm vi và bảng, dùng tiêu đề hoặc nội dung bài của đúng lượt. Nút phân loại lại theo phiên chỉ hiện khi chọn phiên. Đã triển khai riêng API, kiểm tra DOM, 20 test PostgreSQL trong schema riêng và trình duyệt ở 1440 px, 390 px. Kiểm tra live chỉ đọc.

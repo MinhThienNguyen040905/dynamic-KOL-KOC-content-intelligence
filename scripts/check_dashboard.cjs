@@ -114,6 +114,7 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   ]).model_version,'trained/main');
   assert.equal(w.preferredPartition([{model_version:'ollama/fallback',contents:1}]).model_version,'ollama/fallback');
   assert.equal($('featuredCreator').hidden,false);
+  assert.equal($('featuredCreator').querySelector('.creator-platform').textContent,'10 bài');
   assert($('creatorCards').closest('.directory-list').classList.contains('single-featured'));
   assert.equal($('operations').hidden,true);
   clickView('operations');assert.equal($('reviewWorkspace').hidden,false);
@@ -254,6 +255,7 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   assert.equal($('creatorDirectory').hidden,true);assert.equal($('creatorProfile').hidden,false);
   assert.equal($('contextTitle').textContent,'Creator thử nghiệm');
   assert.equal($('contextAvatar').querySelector('img').src,avatarUrl);
+  assert.equal($('profileByline').textContent,'native-id');
   assert.equal($('creatorOverview').hidden,false);assert.equal($('source').hidden,false);
   assert.match($('monthlySources').textContent,/Chưa có bài/);
   const monthFixture=structuredClone(profile.evidence[0]);
