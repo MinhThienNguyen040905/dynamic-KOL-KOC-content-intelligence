@@ -17,6 +17,7 @@ const mutations=[];
 let manualScenario=false,manualSaved=false,batchScenario=false;
 const batchRequests=[];
 let releaseProfile, holdProfile=false, overviewFailure=false, sourceFailure=false, mobile=false, schedulerOnline=true, profileStatus=200;
+let releaseSecondProfile;
 let snapshot={checked_at:'2026-12-15T09:00:00Z',current:{total:30,completed:22,failed:0,needs_review:0},processing:{running:2,queued:4},watches:{enabled:1,next_run_at:'2026-12-15T15:00:00Z'},recent:[{title:'<img src=x onerror=alert(1)>',source:'tiktok',state:'running',updated_at:'2026-12-15T09:00:00Z'}]};
 snapshot.recent[0].url='https://www.tiktok.com/@fixture/video/123';snapshot.recent[0].thumbnail_url=previewUrl;
 snapshot.recent[0].content_key='active-post';snapshot.active_items=[{...snapshot.recent[0],created_at:'2026-12-15T08:59:00Z'}];
@@ -71,6 +72,10 @@ const dom=new JSDOM(html,{url:'http://localhost:8000',runScripts:'dangerously',p
       return Response.json({content:{desired_job_id:manualSaved?'manual':'current',request:{content:{title:'Bài cần xử lý',source:'tiktok',creator_id:'native-id',source_revision:'r1',published_at:current.updated_at}}},history:manualSaved?[current,manual]:[current]});
     }
     if(url.includes('/contents/fixture-post'))return Response.json({content:{desired_job_id:'current',request:{content:{title:'Bài thử nhiều chủ đề',source:'tiktok',creator_id:'native-id',source_revision:'r1',published_at:'2026-12-15T09:00:00Z'}}},history:[{job_id:'older',state:'completed',attempts:1,updated_at:'2026-12-14T09:00:00Z',result:{result:{analysis:{...topicAnalysis,topic_paths:[['beauty']]}}}},{job_id:'current',state:'completed',attempts:1,updated_at:'2026-12-15T09:00:00Z',result:{result:{analysis:topicAnalysis}}}]});
+    if(url.includes('/people/p1-second/profile')){
+      await new Promise(resolve=>{releaseSecondProfile=resolve;});
+      return Response.json({...profile,creator:{...profile.creator,display_name:'Creator thứ hai',creator_id:'second-id',avatar_url:null}});
+    }
     if(url.includes('/profile')){if(!releaseProfile&&holdProfile)await new Promise(resolve=>{releaseProfile=resolve;});if(profileStatus!==200)return Response.json({detail:'Person not found'},{status:profileStatus});return Response.json(profile);}
     if(url.startsWith('/v2/pipeline/automation/tasks?'))return Response.json([{watch_id:'source-fixture',state:'completed',updated_at:'2026-12-15T09:00:00Z',report:{accepted:1}}]);
     if(url.includes('/jobs'))return Response.json(Array.from({length:11},(_,index)=>({
@@ -259,13 +264,22 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   creatorImage.dispatchEvent(new w.Event('error'));
   assert.equal(creatorCard.querySelector('.creator-initials img'),null);
   assert.equal(creatorCard.querySelector('.creator-initials').textContent,'CT');
-  creatorCard.click();await waitFor(()=>$('contextTitle').textContent==='Creator thử nghiệm');
+  creatorCard.click();await waitFor(()=>$('profileLoading').hidden&&$('contextTitle').textContent==='Creator thử nghiệm');
   assert.equal($('creatorDirectory').hidden,true);assert.equal($('creatorProfile').hidden,false);
   assert.equal($('contextTitle').textContent,'Creator thử nghiệm');
   assert.equal($('contextAvatar').querySelector('img').src,avatarUrl);
   assert.equal($('profileByline').textContent,'native-id');
   assert.equal($('creatorOverview').hidden,false);assert.equal($('source').hidden,false);
   assert.match($('monthlySources').textContent,/Chưa có bài/);
+  w.chooseCreator('p1-second');
+  await waitFor(()=>releaseSecondProfile);
+  assert.equal($('creatorProfile').dataset.profilePending,'true');
+  assert.equal($('contextTitle').textContent,'Hồ sơ creator');
+  assert.equal($('contextAvatar').querySelector('img'),null);
+  releaseSecondProfile();
+  await waitFor(()=>$('profileLoading').hidden&&$('contextTitle').textContent==='Creator thứ hai');
+  w.chooseCreator('p1-fixture');
+  await waitFor(()=>$('profileLoading').hidden&&$('contextTitle').textContent==='Creator thử nghiệm');
   const monthFixture=structuredClone(profile.evidence[0]);
   monthFixture.content_key='older-month';monthFixture.published_at='2026-11-15T00:00:00Z';
   monthFixture.url='https://www.tiktok.com/@fixture/video/456';monthFixture.analysis.topic_paths=[['technology']];
@@ -403,8 +417,10 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   assert.equal($('message').classList.contains('error'),false);assert.equal($('message').textContent,'');
   clickView('sources');await w.loadAutomation();
   assert.equal($('sources').hidden,false);assert.equal($('operations').hidden,true);
-  const removeWatch=$('watchInspector').querySelector('.watch-actions button:last-child');
-  w.confirm=()=>false;await removeWatch.onclick();assert.equal(watchRemoved,false);
+  const removeWatch=$('watchRows').querySelector('.watch-remove');
+  const removeFromDetails=$('watchInspector').querySelector('.watch-actions button:last-child');
+  assert.equal(removeWatch.getAttribute('aria-label'),removeFromDetails.getAttribute('aria-label'));
+  w.confirm=()=>false;await removeFromDetails.onclick();assert.equal(watchRemoved,false);
   w.confirm=prompt=>{assert.match(prompt,/@fixture/);return true;};
   await removeWatch.onclick();assert.equal(watchRemoved,true);
   assert.match($('watchRows').textContent,/Chưa có nguồn theo dõi/);

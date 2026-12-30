@@ -182,6 +182,7 @@ a.activity-item-title:hover strong {color:#176b56;text-decoration:underline}
 .creator-workspace {display:grid;grid-template-columns:250px minmax(0,1fr);gap:26px;align-items:start}
 .creator-workspace:has(#creatorDirectory[hidden]) {grid-template-columns:1fr}
 .creator-detail-column,#creatorProfile {min-width:0}
+#creatorProfile[data-profile-pending] > :is(.monthly-topics,.creator-tabs,[data-creator-panel],.creator-sections) {display:none}
 .creator-directory {position:sticky;top:78px;margin:0;background:#fff}
 .creator-directory .panel-head {padding:20px 16px 0;display:block}
 .creator-directory .panel-head h2 {font-size:15px;margin-bottom:14px}
@@ -323,6 +324,7 @@ a.activity-item-title:hover strong {color:#176b56;text-decoration:underline}
   </section>
 </section>
 <div class="creator-detail-column"><section id="creatorProfile" data-page="creators" hidden aria-label="Hồ sơ và nội dung creator">
+<p id="profileLoading" class="muted" role="status" hidden></p>
 <section class="panel monthly-topics" id="monthlyTopics" aria-labelledby="monthlyTitle" hidden>
 <div class="panel-head"><div><h2 id="monthlyTitle">Tỷ trọng chủ đề theo tháng</h2><p id="monthlyVersion"></p></div>
 <div class="month-filters"><label class="field-inline">Chủ đề<select id="monthlyTopic"></select></label><label class="field-inline">Tháng<select id="monthlyPeriod"></select></label></div></div>
@@ -685,7 +687,7 @@ function chooseCreator(key,{stayHere=false}={}){
   syncCreatorPage();scopeSelection[$('scope').value]=activeCreator;syncAccountSelect();renderCreatorCards();if(hasSelection())view().then(loaded=>{if(loaded&&activeCreator===key&&currentPage==='creators')$('contextTitle').focus({preventScroll:true});});else renderNoRun();
 }
 function profileQuery(){const q=new URLSearchParams(isCreatorScope()?{}:{run_id:$('run').value});for(const[k,v]of Object.entries(filters))if(v&&(!isCreatorScope()||k!=='creator_id'))q.set(k,v);return q;}
-let profileErrorMessage='',jobsRequest=0,jobsScope='';
+let profileErrorMessage='',loadedProfileScope='',jobsRequest=0,jobsScope='';
 const jobsPageSize=5;
 let jobsPage=0;
 function visibleJobHistory(){return currentPage==='operations'&&$('operationHistory').open;}
@@ -819,6 +821,21 @@ $('attentionPostPrev').onclick=()=>loadAttentionPosts(Math.max(0,attentionPostOf
 $('attentionPostNext').onclick=()=>loadAttentionPosts(attentionPostOffset+attentionPostPageSize);
 async function view({quiet=false}={}){
   if(!hasSelection())return;const id=++requestId,q=profileQuery();if(selectedNode)q.set('node_id',selectedNode);activeRequest=true;$('source').setAttribute('aria-busy','true');
+  const profileScope=isCreatorScope()?accountPath():'run/'+$('run').value;
+  const profilePanel=$('creatorProfile'),loading=$('profileLoading');
+  if(profileScope!==loadedProfileScope){
+    loadedProfileScope='';
+    lastProfile=treeProfile=null;
+    const creator=isCreatorScope()?creatorRows.find(row=>row.creator_key===activeCreator):null;
+    const title=creator?.display_name||creator?.creator_id||(isCreatorScope()?'Hồ sơ creator':'Phiên nhập · '+$('run').value);
+    $('contextTitle').textContent=$('profileCrumb').textContent=title;
+    $('contextAvatar').replaceChildren(...(creator?[creatorAvatar(creator)]:[]));
+    $('contextAvatar').hidden=!creator;
+    $('profileByline').textContent='';$('profileByline').hidden=true;
+    $('creatorBanner').hidden=true;
+    profilePanel.dataset.profilePending='true';
+    loading.textContent='Đang tải hồ sơ…';loading.hidden=false;
+  }
   loadJobs();
   try{const tq=new URLSearchParams(q);tq.delete('node_id');const[data,unfiltered]=await Promise.all([api(scopedPath('profile',q)),selectedNode?api(scopedPath('profile',tq)):Promise.resolve(null)]);if(id!==requestId)return;
     lastProfile=data;treeProfile=unfiltered||data;
@@ -837,6 +854,8 @@ async function view({quiet=false}={}){
       syncAccountSelect();}else $('creatorBanner').hidden=true;
     if(!quiet||(profileErrorMessage&&$('message').textContent===profileErrorMessage))notice();
     profileErrorMessage='';
+    loadedProfileScope=profileScope;
+    delete profilePanel.dataset.profilePending;loading.hidden=true;
     return true;
   }catch(e){
     if(id===requestId){
@@ -845,12 +864,13 @@ async function view({quiet=false}={}){
         if(currentPage!=='creators')notice();
       }else{
         profileErrorMessage=e.name==='TimeoutError'?'Tải hồ sơ quá lâu. Trang sẽ tự thử lại.':'Không tải được hồ sơ: '+e.message;
+        if(profilePanel.dataset.profilePending){loading.textContent=profileErrorMessage;}
         notice(profileErrorMessage,true);
       }
     }
   }finally{if(id===requestId){activeRequest=false;$('source').setAttribute('aria-busy','false');}}
 }
-function renderNoRun(){$('contextAvatar').hidden=true;$('contextAvatar').replaceChildren();$('contextTitle').textContent='Chưa chọn hồ sơ';requestId++;activeRequest=false;lastProfile={total_contents:0,processing_states:{},partitions:[],evidence:[]};treeProfile=lastProfile;allJobs=[];$('creatorBanner').hidden=true;renderMetrics(lastProfile);renderCharts();renderTree();renderContents();renderJobs();updateFilters();$('source').setAttribute('aria-busy','false');if(!isCreatorScope())notice('Chưa có phiên dữ liệu.');else if(!profileErrorMessage)notice();}
+function renderNoRun(){$('contextAvatar').hidden=true;$('contextAvatar').replaceChildren();$('contextTitle').textContent='Chưa chọn hồ sơ';requestId++;activeRequest=false;loadedProfileScope='';delete $('creatorProfile').dataset.profilePending;$('profileLoading').hidden=true;lastProfile={total_contents:0,processing_states:{},partitions:[],evidence:[]};treeProfile=lastProfile;allJobs=[];$('creatorBanner').hidden=true;renderMetrics(lastProfile);renderCharts();renderTree();renderContents();renderJobs();updateFilters();$('source').setAttribute('aria-busy','false');if(!isCreatorScope())notice('Chưa có phiên dữ liệu.');else if(!profileErrorMessage)notice();}
 function renderMetrics(data){const s=data.processing_states,pending=(s.queued||0)+(s.running||0)+(s.awaiting_sink||0);$('metricTotal').textContent=fmt(data.total_contents);$('metricDone').textContent=fmt(s.completed);$('metricPending').textContent=fmt(pending);$('metricFailed').textContent=fmt(s.failed);$('doneNote').textContent=data.total_contents?((s.completed||0)/data.total_contents*100).toFixed(0)+'% số bài trong hồ sơ':'Chưa có bài được xử lý';$('failedNote').textContent=s.failed?'Xem chi tiết ở tiến độ xử lý':'Chưa ghi nhận lỗi xử lý';for(const[id,n]of[['doneLine',s.completed],['pendingLine',pending],['failedLine',s.failed]])$(id).style.width=(data.total_contents?(n||0)/data.total_contents*100:0)+'%';}
 function svgNode(tag,attrs={}){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const[k,v]of Object.entries(attrs))e.setAttribute(k,v);return e;}
 function creatorInsightData(profile,partition,taxonomy){
@@ -1447,13 +1467,17 @@ async function loadAutomation(){
       if(watch.last_updated_at)detail.append(el('div','Cập nhật lượt thu: '+dateTime(watch.last_updated_at),'date'));
       if(watch.last_error)detail.append(el('div',watch.last_error.error_type||'Lỗi thu thập','date'));
       if(!detail.childNodes.length)detail.append(el('p','Chưa có lượt thu.','muted'));
-      const action=el('td'),controls=el('div',undefined,'watch-actions');
+      const controls=el('div',undefined,'watch-actions');
       const watchPath='/automation/watches/'+encodeURIComponent(watch.watch_id);
       const toggle=el('button',watch.enabled?'Tạm dừng':'Tiếp tục','btn');
       const remove=el('button','Xóa theo dõi','btn');
-      remove.setAttribute('aria-label','Xóa theo dõi '+(link?.textContent||watch.url));
+      const removeFromList=el('button','Xóa theo dõi','watch-remove text-link');
+      for(const button of [remove,removeFromList]){
+        button.type='button';
+        button.setAttribute('aria-label','Xóa theo dõi '+(link?.textContent||watch.url));
+      }
       async function updateWatch(body,method){
-        toggle.disabled=remove.disabled=true;
+        toggle.disabled=remove.disabled=removeFromList.disabled=true;
         try{
           await api(watchPath,body,method);
           await loadAutomation();
@@ -1467,21 +1491,21 @@ async function loadAutomation(){
         }catch(e){
           notice(e.message,true);
         }finally{
-          toggle.disabled=remove.disabled=false;
+          toggle.disabled=remove.disabled=removeFromList.disabled=false;
         }
       }
       toggle.onclick=()=>updateWatch({enabled:!watch.enabled},'PATCH');
-      remove.onclick=()=>{
+      remove.onclick=removeFromList.onclick=()=>{
         if(!window.confirm('Xóa theo dõi '+watch.url+'? Hệ thống sẽ dừng thu thập cho tài khoản này và giữ các bài, kết quả đã có.'))return;
         return updateWatch(undefined,'DELETE');
       };
-      controls.append(toggle,remove);action.append(controls);
+      controls.append(toggle,remove);
       const label=link?.textContent||watch.url,select=el('button',label,'watch-select');
       select.type='button';select.onclick=()=>{
         if(!$('watchCreateSlot').hidden)$('watchDialog').close();
         showWatchInspector(watch.watch_id,{focus:true});
       };
-      source.replaceChildren(select);
+      source.replaceChildren(select,removeFromList);
       if(issue&&issues[issue])progress.append(el('small',issues[issue],'source-issue'));
       row.append(el('td',sourceName(watch.source)||platform(watch.url)),source,schedule,
         el('td',dateTime(watch.last_updated_at),'watch-last-run'),progress);

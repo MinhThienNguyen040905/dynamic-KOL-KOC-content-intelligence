@@ -67,6 +67,8 @@ docker compose up -d
 docker compose ps -a
 ```
 
+Trên máy Windows có cấu hình PhoBERT cục bộ, chạy `.\scripts\start.ps1` để nạp PhoBERT và khởi động Docker Compose. Lệnh `docker compose up -d` chỉ khởi động các dịch vụ trong Docker.
+
 | Giao diện | Địa chỉ |
 | --- | --- |
 | Dashboard V2 | http://localhost:8000 |

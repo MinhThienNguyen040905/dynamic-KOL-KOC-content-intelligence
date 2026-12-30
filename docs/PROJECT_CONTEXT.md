@@ -6,6 +6,19 @@
 
 - Thêm hướng dẫn dừng phiên hiện tại trước khi tạo phiên mới. API cục bộ đã phục vụ giao diện cập nhật, kiểm tra DOM đạt. Phiên liên tục hiện có đã gửi 100 bài và đang chờ dữ liệu Drive.
 
+### Nguồn theo dõi — 30/12/2026
+
+- Bổ sung tên công khai và ảnh đại diện Vật Vờ Studio từ hồ sơ TikTok `@vatvostudio` sau khi đối chiếu ID tác giả với bài đã lưu. API danh bạ trả tên và ảnh, CDN trả JPEG HTTP 200.
+- Thêm nút Xóa theo dõi bên dưới từng tài khoản trong danh sách nguồn. Nút dùng chung xác nhận và API với khung chi tiết. Kiểm tra DOM đạt và đã xác nhận giao diện trên API cục bộ.
+
+### Chuyển hồ sơ creator — 30/12/2026
+
+- Khi chọn hồ sơ khác, hiển thị tên và ảnh từ danh bạ trong thời gian tải. Ẩn biểu đồ và bài của hồ sơ trước cho đến khi dữ liệu mới sẵn sàng. Kiểm tra DOM với API phản hồi chậm, đối chiếu kết quả API cho Đỗ Kim Phúc và Vật Vờ Studio, rồi triển khai lại API cục bộ.
+
+### Khôi phục PhoBERT cục bộ — 30/12/2026
+
+- Sáu bài đầu hoàn tất của phiên Vật Vờ Studio chuyển sang Qwen với lý do `trained_classifier_unavailable` và được đánh dấu cần rà soát. Khởi động lại predictor PhoBERT 016 bằng launcher có sẵn. `/ready` trả HTTP 200 từ container AI và launcher xác nhận digest checkpoint. Dùng `scripts/start.ps1` để khởi động cả predictor Windows và Compose.
+
 ### Giao diện V2 Mạch Nội Dung — 29/12/2026
 
 - Thu gọn form thêm nguồn theo dõi. Hiện ô nhập link và nút bắt đầu, gập cấu hình mô hình, lịch thu và tùy chọn xử lý vào Cài đặt nâng cao. Giữ giá trị mặc định và hợp đồng API. Kiểm tra DOM đạt và đã triển khai riêng API.

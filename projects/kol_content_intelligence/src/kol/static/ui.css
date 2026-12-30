@@ -451,6 +451,7 @@ body.standalone { margin: 0; padding: 0; max-width: none; background: var(--bg);
 .product-v2 #watchPanel :is(th,td) {padding:11px 12px}
 .product-v2 #watchPanel th {background:var(--paper-shaded);white-space:nowrap}
 .product-v2 #watchPanel td {font-size:12px;overflow-wrap:anywhere}
+.product-v2 #watchPanel .watch-remove {display:block;margin-top:5px;padding:4px 0;color:var(--danger);font-size:12px;text-align:left}
 .product-v2 .selected-watch {background:var(--paper-shaded);box-shadow:inset 3px 0 var(--purple)}
 .product-v2 .source-issue {display:block;color:var(--danger);margin-top:3px}
 .product-v2 .watch-inspector {padding:18px 22px;min-width:0;overflow-wrap:anywhere}
