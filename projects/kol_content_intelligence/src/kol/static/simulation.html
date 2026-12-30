@@ -66,6 +66,7 @@
 <div id="simulationProgress" hidden><div class="simulation-progress-heading"><p id="simulationText"></p><strong id="simulationSent"></strong></div>
 <progress id="simulationBar" max="1" value="0" aria-label="Bài đã bàn giao vào pipeline"></progress>
 <p id="simulationJobs" class="muted"></p>
+<p id="simulationActiveHint" class="form-help" hidden>Để tạo phiên mới, bấm Dừng gửi thêm ở phiên hiện tại. Các bài đã gửi vẫn được xử lý.</p>
 <button id="simulationPause" class="btn" type="button">Tạm dừng</button>
 <button id="simulationStop" class="btn" type="button">Dừng gửi thêm</button></div>
 </section>
@@ -215,6 +216,7 @@ async function loadSimulation(){
     renderRunSummary();
     $('simulationPause').hidden=!active;$('simulationPause').textContent=s.state==='paused'?'Tiếp tục':'Tạm dừng';
     $('simulationStop').hidden=!active;
+    $('simulationActiveHint').hidden=!active;
     const processing=s.processing||{};
     $('simulationJobs').textContent='Đã xử lý '+(processing.completed||0)+' · Đang phân tích '+(processing.running||0)+' · Đang chờ '+(processing.queued||0)+' · Đang lưu '+(processing.awaiting_sink||0)+' · Lỗi '+(processing.failed||0)+(s.report?.quarantined?' · '+s.report.quarantined+' bản ghi thiếu dữ liệu':'')+(s.error_code?' · '+s.error_code:'');
   }catch{if(request===simulationRequest)$('simulationMessage').textContent='Chưa đọc được trạng thái giả lập. Bấm Làm mới để thử lại.';}

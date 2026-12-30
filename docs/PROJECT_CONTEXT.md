@@ -2,6 +2,10 @@
 
 **Cập nhật: 29/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md) và đối chiếu code, artifact hiện tại.
 
+### Trang giả lập streaming — 30/12/2026
+
+- Thêm hướng dẫn dừng phiên hiện tại trước khi tạo phiên mới. API cục bộ đã phục vụ giao diện cập nhật, kiểm tra DOM đạt. Phiên liên tục hiện có đã gửi 100 bài và đang chờ dữ liệu Drive.
+
 ### Giao diện V2 Mạch Nội Dung — 29/12/2026
 
 - Thu gọn form thêm nguồn theo dõi. Hiện ô nhập link và nút bắt đầu, gập cấu hình mô hình, lịch thu và tùy chọn xử lý vào Cài đặt nâng cao. Giữ giá trị mặc định và hợp đồng API. Kiểm tra DOM đạt và đã triển khai riêng API.
