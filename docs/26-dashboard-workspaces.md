@@ -69,22 +69,24 @@ Mỗi lần hiển thị thêm 10 bình luận có kết quả. Thẻ ghi trạn
 Chi tiết model ở trong từng thẻ; tiến độ theo bài, bảng tổng hợp theo phiên bản và ngân sách API mở theo nhu cầu.
 
 Phiên nhập, bộ lọc phạm vi và phiên bản model/taxonomy nằm trong các mục mở rộng.
-Đầu hồ sơ creator có **Tổng quan nội dung creator**, tính trực tiếp từ evidence
-hiện hành của profile trong cùng taxonomy/model đang chọn. Mỗi content được tính
-một lần cho mỗi nhóm cấp 1. Ba nhóm nổi bật có số bài/tỷ lệ trên tổng bài classified,
-bài minh họa và nút lọc danh sách bài theo nhóm. Tỷ lệ có thể cộng vượt 100% do đa nhãn.
+Tab **Tổng quan** hiển thị trực tiếp mục **Tổng quan nội dung creator**, tính từ bài
+hiện hành của profile trong cùng taxonomy/model đang chọn. Biểu đồ tròn chia tỷ trọng
+theo tổng lượt gán chủ đề cấp 1, với tối đa ba chủ đề nổi bật và một lát gộp các chủ đề
+còn lại nếu có. Mỗi bài được tính một lượt cho mỗi nhóm cấp 1 của bài. Bấm tên một
+chủ đề nổi bật để lọc danh sách bài theo nhóm.
 Phần thay đổi so sánh hai cửa sổ 30 ngày liên tiếp, chốt tại ngày đăng mới nhất
-trong dữ liệu của phiên bản và bộ lọc thời gian đang xem (UTC+7). Hiển thị thay đổi
-tỷ trọng theo điểm phần trăm, kèm tử/mẫu số từng kỳ. Một kỳ không có bài có nhãn
+trong dữ liệu của phiên bản và bộ lọc thời gian đang xem (UTC+7). Hiển thị tối đa
+ba chủ đề tăng nhiều nhất và ba chủ đề giảm nhiều nhất theo điểm phần trăm, kèm
+số bài thuộc chủ đề và số bài có nhãn từng kỳ. Một kỳ không có bài có nhãn
 thì báo chưa đủ dữ liệu để so sánh. Các bài review/thiếu dữ liệu không đóng góp chủ đề.
 Tóm tắt độc lập với bộ lọc nhánh đang mở nhưng vẫn theo bộ lọc ngày và phiên bản.
 Không gọi model để tạo phần tóm tắt.
 
-Trong tab **Tổng quan** của từng creator, mục **Tỷ trọng chủ đề theo tháng**
+Phía trên các tab hồ sơ, mục **Tỷ trọng chủ đề theo tháng**
 hiển thị nhóm cấp 1 đang chọn theo tháng đăng, giờ Việt Nam. Mỗi hàng có tỷ
 trọng, số bài có chủ đề, số bài có nhãn và tổng số bài đã xử lý của tháng
 trong phiên bản đang xem. Mỗi bài đóng góp tối đa một lần cho mỗi chủ đề.
-Chênh lệch tính theo điểm phần trăm khi cả tháng đó và tháng liền trước có
+Chênh lệch hiện cạnh tỷ trọng của tháng đang xem, tính theo điểm phần trăm khi cả tháng đó và tháng liền trước có
 bài được gán nhãn. Bấm hàng có bài thuộc chủ đề để xem các liên kết nguồn.
 Biểu đồ dùng cùng bộ lọc ngày, model và taxonomy với hồ sơ và cập nhật theo
 chu kỳ làm mới dashboard.

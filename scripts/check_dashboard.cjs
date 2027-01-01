@@ -146,14 +146,19 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
     const months=monthlyTopicData([...result.evidence,boundary,gap],'technology');
     return {classified:result.classified.length,evidence:result.evidence.length,
       recent:result.recent.length,previous:result.previous.length,top:result.topics[0].id,
-      topCount:result.topics[0].posts.length,delta:result.changes[0].delta,
+      topCount:result.topics[0].posts.length,deltas:result.changes.map(({id,delta})=>({id,delta})),
       months:months.map(m=>({label:monthlyLabel(m.month),total:m.total,labeled:m.labeled,posts:m.posts.length,ratio:m.ratio,delta:m.delta})),
       empty:creatorInsightData({evidence:[]},partition,trees[0].document).topics.length};
   })()`);
   assert.equal(insightResult.classified,5);assert.equal(insightResult.evidence,6);
   assert.equal(insightResult.top,'technology');assert.equal(insightResult.topCount,3);
   assert.equal(insightResult.recent,3);assert.equal(insightResult.previous,2);
-  assert(Math.abs(insightResult.delta-16.6666667)<0.001);assert.equal(insightResult.empty,0);
+  assert.equal(insightResult.deltas.length,2);
+  assert.equal(insightResult.deltas[0].id,'technology');
+  assert(Math.abs(insightResult.deltas[0].delta-16.6666667)<0.001);
+  assert.equal(insightResult.deltas[1].id,'food');
+  assert(Math.abs(insightResult.deltas[1].delta+16.6666667)<0.001);
+  assert.equal(insightResult.empty,0);
   const months=JSON.parse(JSON.stringify(insightResult.months));
   assert.deepEqual(months.map(m=>m.label),['03/2027','01/2027','12/2026','11/2026']);
   assert.equal(months[0].ratio,null);assert.equal(months[0].delta,null);
@@ -287,6 +292,11 @@ function clickView(name){w.document.querySelector('nav [data-view="'+name+'"]').
   profile.partitions=[{taxonomy_version:'draft-0.2',model_version:'fixture-only',contents:2,nodes:{technology:2,food:1,beauty:1,travel:1},statuses:{classified:2}}];
   await w.view();
   assert.equal($('monthlyTopic').value,'technology');
+  assert.equal($('creatorInsights').closest('details'),null);
+  assert.equal($('creatorInsights').hidden,false);
+  assert.match($('insightsTopics').querySelector('.insight-pie').style.backgroundImage,/conic-gradient/);
+  assert.match($('insightsTopics').querySelector('.insight-topic').textContent,/2 lượt · 40%/);
+  assert.match($('insightsTopics').querySelector('.insight-other').textContent,/Các chủ đề còn lại1 lượt · 20%/);
   assert.equal($('monthlyRows').querySelectorAll('button').length,2);
   assert.equal($('monthlyChart').querySelectorAll('.month-trend').length,1);
   const technologyStart=$('monthlyChart').querySelector('.month-trend').getAttribute('y1');

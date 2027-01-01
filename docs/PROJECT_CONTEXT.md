@@ -1,6 +1,25 @@
 # Ngữ cảnh và tiến độ dự án cho phiên làm việc mới
 
-**Cập nhật: 29/12/2026, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md) và đối chiếu code, artifact hiện tại.
+**Cập nhật: 01/01/2027, giờ Việt Nam.** Đây là bản bàn giao tổng hợp cho chat mới/AI agent. Đọc cùng [AGENTS.md](../AGENTS.md) và đối chiếu code, artifact hiện tại.
+
+### Biểu đồ tròn phân bố chủ đề — 01/01/2027
+
+- Tab Tổng quan hiển thị biểu đồ tròn theo lượt gán chủ đề cấp 1, gồm tối đa ba chủ đề phổ biến nhất và lát gộp các chủ đề còn lại nếu có. Mỗi bài đóng góp một lượt cho mỗi chủ đề được gán. Biểu đồ đường theo tháng và so sánh tăng giảm tiếp tục tính theo tỷ trọng trên bài có nhãn.
+- Đã build image và triển khai lại riêng API. Kiểm thử DOM đạt, gồm dữ liệu đa nhãn và lát gộp. Kiểm chứng với API thật xác nhận cả biểu đồ tròn và biểu đồ tháng xuất hiện trong hồ sơ Đỗ Kim Phúc và Vật Vờ Studio.
+
+### Tỷ trọng và thay đổi chủ đề trong hồ sơ — 01/01/2027
+
+- Hiện trực tiếp các thanh tỷ trọng chủ đề nổi bật trong tab Tổng quan. So sánh hai kỳ 30 ngày hiển thị cả các chủ đề tăng và giảm, theo điểm phần trăm. Biểu đồ theo tháng hiện chênh lệch cạnh tỷ trọng tháng đang chọn khi cả hai tháng liền kề có bài đã phân loại.
+- Đã khôi phục Docker Desktop và triển khai lại riêng API với image mới. Kiểm thử DOM đạt. Đối chiếu HTML đã triển khai với API thật xác nhận Đỗ Kim Phúc có 5 tháng, Vật Vờ Studio có 3 tháng và cả hai có mục tăng lẫn giảm. Duy Luân Dễ Thương chưa có bài đã phân loại để tính tỷ trọng lúc kiểm tra.
+
+### Làm mới ảnh đại diện — 01/01/2027
+
+- Hai URL ảnh TikTok của Đỗ Kim Phúc và Vật Vờ Studio đã hết hạn, nên dashboard hiện chữ viết tắt. Đã lấy lại hồ sơ công khai, xác minh ID nguồn và lưu snapshot bằng luồng lưu hồ sơ hiện có. API danh bạ trả lại tên và URL ảnh mới, cả hai URL trả HTTP 200 JPEG. Link mới có hạn đến 16:00 ngày 03/01/2027, giờ Việt Nam.
+
+### Khởi động hệ thống — 01/01/2027
+
+- Đã khởi động Docker Desktop và chạy `scripts/start.ps1`. Launcher xác nhận PhoBERT nạp đúng checkpoint cấu hình, Compose hoàn tất `--wait` và ba container khởi tạo thoát mã 0.
+- Dashboard, trang giả lập, pipeline health và AI readiness trả HTTP 200. Airflow báo metadatabase, scheduler, triggerer và DAG processor healthy. API chạy với `COMMENTS_ENABLED=0`, hai service bình luận vẫn dừng. Phép kiểm tra xác nhận trạng thái khởi động và readiness.
 
 ### Trang giả lập streaming — 30/12/2026
 
